@@ -1,0 +1,6 @@
+{
+  "name": "量化实验室",
+  "description": "面向量化入门者的行情查询、策略研究与 Python 在线运行平台。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

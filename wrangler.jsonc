@@ -1,0 +1,7 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "quantdash-marketlab",
+  "pages_build_output_dir": "./dist-cloudflare",
+  "compatibility_date": "2026-10-20",
+  "compatibility_flags": ["nodejs_compat"]
+}

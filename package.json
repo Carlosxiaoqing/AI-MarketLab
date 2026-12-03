@@ -1,0 +1,51 @@
+{
+  "name": "marketlab",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx server.ts",
+    "start": "node scripts/start.mjs",
+    "build": "vite build && node scripts/build.mjs",
+    "preview": "vite preview",
+    "clean": "rm -rf dist server.js",
+    "lint": "tsc --noEmit",
+    "test": "node --import tsx --test tests/strategyEngine.test.ts tests/quoteSnapshot.test.ts tests/klineData.test.ts tests/klineLoading.test.ts tests/security.test.ts tests/runnerBroker.test.ts tests/cloudflarePreview.test.ts tests/browserPython.test.ts tests/reliability.test.ts tests/authenticatedMarket.test.ts tests/unusualActivity/engine.test.ts tests/unusualActivity/regulatory.test.ts tests/unusualActivity/service.test.ts tests/stockSearch.test.ts tests/ashareBoard.test.ts tests/reviewSession.test.ts tests/workspaceRoute.test.ts",
+    "python:browser:prepare": "node scripts/prepare-browser-python.mjs",
+    "test:browser-python": "node --import tsx scripts/check-browser-python.mjs",
+    "worker": "node dist-server/worker.js",
+    "user": "node dist-server/manage-users.js",
+    "test:security": "node --import tsx --test tests/security.test.ts tests/runnerBroker.test.ts",
+    "trial:load": "node scripts/trial-load.mjs",
+    "build:cloudflare": "node scripts/build-cloudflare-preview.mjs",
+    "deploy:cloudflare": "wrangler pages deploy dist-cloudflare --project-name quantdash-marketlab --branch main",
+    "test:browser-export": "node --import tsx scripts/check-browser-python.mjs",
+    "test:browser-export-ui": "node scripts/check-browser-export-ui.mjs",
+    "test:cloudflare-artifacts": "node scripts/check-cloudflare-artifacts.mjs",
+    "test:authenticated-ui": "node scripts/check-authenticated-market-ui.mjs"
+  },
+  "dependencies": {
+    "dotenv": "^17.2.3",
+    "express": "^4.21.2",
+    "lucide-react": "^0.546.0",
+    "motion": "^12.23.24",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.1",
+    "autoprefixer": "^10.4.21",
+    "esbuild": "^0.25.0",
+    "playwright": "^1.64.1",
+    "tailwindcss": "^4.3.3",
+    "tsx": "^4.21.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.0",
+    "wrangler": "^4.151.2"
+  }
+}

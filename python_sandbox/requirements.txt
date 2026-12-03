@@ -1,0 +1,7 @@
+# Dependencies preinstalled for the Python execution environment.
+numpy>=1.26,<3
+pandas>=2.1,<4
+quantdash==0.1.0
+requests>=2.31,<3
+openpyxl>=3.1,<4
+httpx>=0.28,<0.29

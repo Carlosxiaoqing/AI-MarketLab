@@ -1,0 +1,468 @@
+import { applyQuoteSnapshot, markQuoteFailure, hasConfirmedQuote } from './utils/quoteSnapshot';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Header } from './components/Header';
+import { StockSearchSelector } from './components/StockSearchSelector';
+import { CandleChart } from './components/CandleChart';
+import { CodeGeneratorDrawer } from './components/CodeGeneratorDrawer';
+import { StrategyShowcase } from './components/StrategyShowcase';
+import { StrategyBacktestModal } from './components/StrategyBacktestModal';
+import { TokenConfigModal } from './components/TokenConfigModal';
+import { UnusualActivityTool } from './components/UnusualActivityTool';
+import { QuickStartModal } from './components/QuickStartModal';
+import { ToolsList } from './components/ToolsList';
+import { ReviewSessionPanel } from './components/ReviewSessionPanel';
+import { STRATEGY_TEMPLATES } from './data/strategyTemplates';
+import { StockSymbol, KlineInterval, KlineBar, IntradayMinutePoint } from './types/stock';
+import { ALL_SUPPORTED_STOCKS, resolveStockSymbol } from './services/quantdashService';
+import { QuantDashMarketClient, MARKET_POLL_MS, retryDelay, MarketApiError } from './services/authenticatedMarketService';
+import { asAShare } from './services/unusualActivityService';
+import { generateKlineData } from './data/mockStocks';
+import {
+  parseWorkspaceHash,
+  serializeWorkspaceHash,
+  sameRoute,
+  type AppRoute,
+  type Workspace,
+} from './utils/workspaceRoute';
+import {
+  addToReviewBasket,
+  isInReviewBasket,
+  loadRecentViews,
+  loadReviewBasket,
+  recordRecentView,
+  removeFromReviewBasket,
+  type ReviewItem,
+} from './utils/reviewSession';
+
+const STRATEGY_DEMO_STOCK = ALL_SUPPORTED_STOCKS[0];
+
+function initialRoute(): AppRoute {
+  return parseWorkspaceHash(typeof window !== 'undefined' ? window.location.hash : '');
+}
+
+function stockFromRoute(route: AppRoute): StockSymbol {
+  if (route.symbol) {
+    const resolved = resolveStockSymbol(route.symbol);
+    return { ...resolved, quoteStatus: 'loading', quoteTimestamp: undefined, quoteSource: undefined };
+  }
+  return { ...ALL_SUPPORTED_STOCKS[0], quoteStatus: 'loading' };
+}
+
+export default function App() {
+  const [route, setRoute] = useState<AppRoute>(initialRoute);
+  const activeWorkspace = route.workspace;
+  const [currentStock, setCurrentStock] = useState<StockSymbol>(() => stockFromRoute(initialRoute()));
+  const [basket, setBasket] = useState<ReviewItem[]>(() => loadReviewBasket());
+  const [recent, setRecent] = useState<ReviewItem[]>(() => loadRecentViews());
+  const [strategyBars] = useState<KlineBar[]>(() => generateKlineData(STRATEGY_DEMO_STOCK, '1d', 240));
+  const [interval, setKlineInterval] = useState<KlineInterval>('1d');
+  // Credentials live in this page's memory only, never in durable browser storage.
+  const [apiKey, setApiKey] = useState('');
+  const [icpRecord, setIcpRecord] = useState('');
+  useEffect(() => {
+    try { localStorage.removeItem('quantdash_api_key'); } catch {}
+    const controller = new AbortController();
+    fetch('/api/config', { signal: controller.signal }).then((r) => r.ok ? r.json() : null)
+      .then((data) => { if (typeof data?.icpRecord === 'string') setIcpRecord(data.icpRecord); }).catch(() => {});
+    return () => controller.abort();
+  }, []);
+  const [isKeyModalOpen, setIsKeyModalOpen] = useState(false);
+  const [isQuickStartOpen, setIsQuickStartOpen] = useState(false);
+  const [isStrategyModalOpen, setIsStrategyModalOpen] = useState(false);
+  const [strategyModalSource, setStrategyModalSource] = useState<'teaching' | 'market'>('teaching');
+  const [activeStrategyId, setActiveStrategyId] = useState<string>('dual_ma');
+  const [drawerExternalCode, setDrawerExternalCode] = useState<string>('');
+  const [drawerLoadTrigger, setDrawerLoadTrigger] = useState<number>(0);
+
+  const handleOpenStrategyModal = useCallback((strategyId?: string, source: 'teaching' | 'market' = 'teaching') => {
+    setStrategyModalSource(source);
+    if (strategyId) {
+      setActiveStrategyId(strategyId);
+    }
+    setIsStrategyModalOpen(true);
+  }, []);
+
+  const handleLoadStrategyCodeToDrawer = useCallback(
+    (strategyId: string) => {
+      const tmpl = STRATEGY_TEMPLATES.find((t) => t.id === strategyId);
+      if (tmpl) {
+        const code = tmpl.getPythonCode(STRATEGY_DEMO_STOCK, '', '1d', strategyBars.length);
+        setDrawerExternalCode(code);
+        setDrawerLoadTrigger((prev) => prev + 1);
+        navigate({ workspace: 'python', toolsView: 'list' });
+      }
+    },
+    [strategyBars.length]
+  );
+
+  const [isLoading, setIsLoading] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isAutoPolling, setIsAutoPolling] = useState(false);
+  const pollingRef = useRef(isAutoPolling); pollingRef.current = isAutoPolling;
+  const [lastUpdatedTime, setLastUpdatedTime] = useState('尚未查询');
+  const [bars, setBars] = useState<KlineBar[]>([]);
+  const [minutePoints, setMinutePoints] = useState<IntradayMinutePoint[]>([]);
+  const [chartTradeDate, setChartTradeDate] = useState('');
+  const [prevClose, setPrevClose] = useState(0);
+  const [latencyMs, setLatencyMs] = useState(0);
+  const [chartIsStale, setChartIsStale] = useState(false);
+  const [chartLoadedAt, setChartLoadedAt] = useState<string | null>(null);
+  const [apiSource, setApiSource] = useState('请先设置行情 Key');
+  const [quoteError, setQuoteError] = useState('');
+  const [refreshNonce, setRefreshNonce] = useState(0);
+  const currentStockRef = useRef(currentStock); currentStockRef.current = currentStock;
+  const barsRef = useRef(bars); barsRef.current = bars;
+  const previousKeyRef = useRef('');
+  const handleSaveKey = (key: string) => setApiKey(key);
+  const handleClearKey = useCallback(() => setApiKey(''), []);
+
+  const navigate = useCallback((next: AppRoute, options?: { replace?: boolean }) => {
+    setRoute((current) => {
+      const hash = serializeWorkspaceHash(next);
+      if (options?.replace) {
+        window.history.replaceState(null, '', hash);
+      } else if (!sameRoute(current, next)) {
+        window.history.pushState(null, '', hash);
+      }
+      return next;
+    });
+  }, []);
+
+  const rememberStock = useCallback((stock: Pick<StockSymbol, 'symbol' | 'name' | 'market'>) => {
+    setRecent((items) => recordRecentView(items, stock));
+  }, []);
+
+  const addBasket = useCallback((stock: Pick<StockSymbol, 'symbol' | 'name' | 'market'>) => {
+    setBasket((items) => addToReviewBasket(items, stock));
+  }, []);
+
+  const removeBasket = useCallback((symbol: string) => {
+    setBasket((items) => removeFromReviewBasket(items, symbol));
+  }, []);
+
+  const handleSelectWorkspace = useCallback((workspace: Workspace) => {
+    if (workspace === 'tools') {
+      navigate({ workspace: 'tools', toolsView: 'list' });
+      return;
+    }
+    if (workspace === 'market') {
+      navigate({ workspace: 'market', toolsView: 'list', symbol: currentStockRef.current.symbol });
+      return;
+    }
+    navigate({ workspace, toolsView: 'list' });
+  }, [navigate]);
+
+  useEffect(() => {
+    const sync = () => setRoute(parseWorkspaceHash(window.location.hash));
+    window.addEventListener('popstate', sync);
+    window.addEventListener('hashchange', sync);
+    return () => {
+      window.removeEventListener('popstate', sync);
+      window.removeEventListener('hashchange', sync);
+    };
+  }, []);
+
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem('marketlab_quickstart_dismissed') !== 'true') setIsQuickStartOpen(true);
+    } catch {
+      setIsQuickStartOpen(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    const client = new QuantDashMarketClient(apiKey);
+    let active = true, historyTimer: ReturnType<typeof setTimeout>, quoteTimer: ReturnType<typeof setTimeout>;
+    let historyFailures = 0, quoteFailures = 0;
+    const stock = currentStockRef.current;
+    const keyChanged = previousKeyRef.current !== apiKey;
+    previousKeyRef.current = apiKey;
+    if (keyChanged || !apiKey) {
+      setBars([]); setMinutePoints([]); setChartTradeDate(''); setPrevClose(0);
+      setChartLoadedAt(null); setChartIsStale(false); setLastUpdatedTime('尚未查询');
+      setCurrentStock(previous => ({ ...previous, quoteStatus: 'loading', quoteTimestamp: undefined, quoteSource: undefined }));
+    }
+    setQuoteError('');
+    if (!apiKey) {
+      setIsLoading(false); setIsRefreshing(false); setApiSource('请先设置行情 Key');
+      return () => { active = false; client.dispose(); };
+    }
+    if (activeWorkspace !== 'market') {
+      setIsLoading(false); setIsRefreshing(false);
+      return () => { active = false; client.dispose(); };
+    }
+    const errorText = (error: unknown) => error instanceof MarketApiError ? error.message : '行情暂不可用，请检查网络后重试。';
+    const historyPoll = async (first = false) => {
+      if (!active) return;
+      if (!first && !pollingRef.current) return;
+      if (!first && document.hidden) return;
+      const started = Date.now(); let delay = MARKET_POLL_MS;
+      if (first) setIsLoading(true);
+      setIsRefreshing(true);
+      try {
+        const response = await client.history(stock, interval);
+        if (!active) return;
+        setBars(response.data.bars); setMinutePoints(response.data.minutePoints || []);
+        setChartTradeDate(response.data.tradeDate || ''); setLatencyMs(response.latencyMs);
+        setApiSource(response.source); setChartIsStale(false); setChartLoadedAt(new Date().toISOString());
+        setLastUpdatedTime(new Date().toLocaleTimeString('zh-CN', { hour12: false }));
+        historyFailures = 0;
+      } catch (error) {
+        if (!active) return;
+        setChartIsStale(true); setApiSource(errorText(error));
+        delay = retryDelay(error, ++historyFailures);
+      } finally {
+        if (active) {
+          setIsLoading(false); setIsRefreshing(false);
+          if (isAutoPolling && Number.isFinite(delay)) historyTimer = setTimeout(historyPoll, Math.max(0, started + delay - Date.now()));
+        }
+      }
+    };
+    const quotePoll = async (first = false) => {
+      if (!active) return;
+      if (!first && !pollingRef.current) return;
+      if (!first && document.hidden) return;
+      const started = Date.now(); let delay = MARKET_POLL_MS;
+      try {
+        // Query only the selected symbol, within the snapshot frequency in the current plan.
+        const quotes = await client.quotes([stock]);
+        if (!active) return;
+        const quote = quotes[stock.symbol];
+        setCurrentStock(previous => previous.symbol !== stock.symbol ? previous : quote ? applyQuoteSnapshot(previous, quote) : markQuoteFailure(previous));
+        if (quote) setPrevClose(quote.prevClose);
+        setQuoteError(quote ? '' : '接口未返回当前标的报价，请检查查询权限。'); quoteFailures = 0;
+      } catch (error) {
+        if (!active) return;
+        setCurrentStock(previous => markQuoteFailure(previous)); setQuoteError(errorText(error));
+        delay = retryDelay(error, ++quoteFailures);
+      } finally {
+        if (active && isAutoPolling && Number.isFinite(delay)) quoteTimer = setTimeout(quotePoll, Math.max(0, started + delay - Date.now()));
+      }
+    };
+    void historyPoll(true); void quotePoll(true);
+    const visible = () => { if (!document.hidden && pollingRef.current) setRefreshNonce(n => n + 1); };
+    document.addEventListener('visibilitychange', visible);
+    return () => { active = false; clearTimeout(historyTimer); clearTimeout(quoteTimer); client.dispose(); document.removeEventListener('visibilitychange', visible); };
+  }, [apiKey, currentStock.symbol, interval, refreshNonce, isAutoPolling, activeWorkspace]);
+
+  const clearChart = () => { setBars([]); setMinutePoints([]); setChartTradeDate(''); setChartLoadedAt(null); setChartIsStale(false); };
+  const applyStock = (stock: StockSymbol, record = true) => {
+    if (stock.symbol !== currentStockRef.current.symbol) {
+      clearChart(); setPrevClose(0); setApiSource(apiKey ? '行情加载中' : '请先设置行情 Key');
+      const selected: StockSymbol = { ...stock, quoteStatus: 'loading', quoteTimestamp: undefined, quoteSource: undefined };
+      currentStockRef.current = selected; setCurrentStock(selected);
+    }
+    if (record) rememberStock(stock);
+  };
+  const handleSelectStock = (stock: StockSymbol) => {
+    applyStock(stock);
+    if (route.workspace === 'market') {
+      navigate({ workspace: 'market', toolsView: 'list', symbol: stock.symbol }, { replace: true });
+    }
+  };
+
+  useEffect(() => {
+    if (route.workspace !== 'market' || !route.symbol) return;
+    if (route.symbol.toUpperCase() === currentStockRef.current.symbol.toUpperCase()) return;
+    applyStock(resolveStockSymbol(route.symbol));
+  }, [route.workspace, route.symbol]);
+
+  const openMarketForItem = (item: { symbol: string; name: string }) => {
+    const resolved = resolveStockSymbol(item.symbol);
+    const stock = { ...resolved, name: item.name || resolved.name };
+    applyStock(stock);
+    navigate({ workspace: 'market', toolsView: 'list', symbol: stock.symbol });
+  };
+
+  const openUnusualForItem = (item: { symbol: string; name: string; market?: StockSymbol['market'] }) => {
+    const resolved = resolveStockSymbol(item.symbol);
+    const stock = { ...resolved, name: item.name || resolved.name };
+    const ashare = asAShare(stock);
+    if (!ashare) return;
+    rememberStock(ashare);
+    navigate({ workspace: 'tools', toolsView: 'unusual', symbol: ashare.symbol });
+  };
+  const handleChangeInterval = (freq: KlineInterval) => {
+    if (freq === interval) return;
+    clearChart(); setKlineInterval(freq); setApiSource(apiKey ? '行情加载中' : '请先设置行情 Key');
+  };
+  const handleRefreshNow = () => { if (!apiKey) setIsKeyModalOpen(true); else setRefreshNonce(n => n + 1); };
+
+
+  return (
+    <div data-release={import.meta.env.VITE_RELEASE_ID} className="min-h-screen bg-[#0B0F19] text-slate-100 flex flex-col font-sans selection:bg-blue-600 selection:text-white">
+      {/* 1. Top Navigation Bar */}
+      <Header
+        hasCustomKey={apiKey.trim().length > 0}
+        activeWorkspace={activeWorkspace}
+        onSelectWorkspace={handleSelectWorkspace}
+        onOpenKeyModal={() => setIsKeyModalOpen(true)}
+        onOpenQuickStart={() => setIsQuickStartOpen(true)}
+      />
+
+      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-5">
+        {activeWorkspace === 'strategy' && <>
+          <section className="rounded-2xl border border-blue-900/50 bg-gradient-to-br from-[#111D35] via-[#101827] to-[#111827] p-5 sm:p-7 shadow-xl">
+            <p className="text-xs font-semibold tracking-wide text-blue-300">策略练习</p>
+            <h1 className="mt-2 text-xl sm:text-2xl font-bold text-white">选一个策略，看看它如何运行</h1>
+            <p className="mt-2 text-sm text-slate-300">使用内置教学数据，无需先设置 Key。</p>
+          </section>
+          <StrategyShowcase
+            stock={STRATEGY_DEMO_STOCK}
+            bars={strategyBars}
+            interval="1d"
+            onOpenBacktestModal={handleOpenStrategyModal}
+            onLoadStrategyCodeToDrawer={handleLoadStrategyCodeToDrawer}
+          />
+        </>}
+
+        <div id="code-drawer" hidden={activeWorkspace !== 'python'}>
+            <CodeGeneratorDrawer
+              stock={STRATEGY_DEMO_STOCK}
+              interval="1d"
+              apiKey={apiKey}
+              onClearKey={handleClearKey}
+              externalCode={drawerExternalCode}
+              externalCodeTrigger={drawerLoadTrigger}
+            />
+        </div>
+
+        {(activeWorkspace === 'market' || activeWorkspace === 'tools') && (
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-5 lg:items-start space-y-5 lg:space-y-0">
+        <div className="space-y-5 min-w-0">
+        {activeWorkspace === 'market' && <>
+          <section className="rounded-2xl border border-slate-800 bg-[#0F172A]/80 p-5 sm:p-6">
+            <h1 className="text-xl font-bold text-white">行情数据</h1>
+            <p className="mt-2 text-sm text-slate-400">按需查看真实行情。查询失败不会影响策略练习或 Python 工作台。</p>
+            {!apiKey && <button type="button" onClick={() => setIsKeyModalOpen(true)} className="mt-3 rounded-lg bg-blue-600 px-3 py-2 text-xs font-medium text-white hover:bg-blue-500">设置行情 Key</button>}
+            {apiKey && <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
+              <span className="text-slate-400">{apiSource}</span>
+              <button type="button" aria-pressed={isAutoPolling} onClick={() => setIsAutoPolling(value => !value)} className="text-blue-300 underline underline-offset-2">{isAutoPolling ? '暂停自动刷新' : '开启每分钟自动刷新'}</button>
+              {quoteError && <span role="status" className="text-amber-300">{quoteError}</span>}
+            </div>}
+          </section>
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-[#0F172A]/80 border border-slate-800 p-4 rounded-2xl">
+            <StockSearchSelector currentStock={currentStock} onSelectStock={handleSelectStock} isLoading={isLoading} />
+            <div className="flex flex-wrap items-center gap-2">
+              {isInReviewBasket(basket, currentStock.symbol) ? (
+                <button type="button" onClick={() => removeBasket(currentStock.symbol)} className="rounded-lg border border-emerald-500/40 bg-emerald-950/30 px-3 py-1.5 text-xs text-emerald-300 hover:bg-emerald-900/30">
+                  已在本次复盘
+                </button>
+              ) : (
+                <button type="button" onClick={() => addBasket(currentStock)} className="rounded-lg border border-slate-700/80 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800">
+                  加入本次复盘
+                </button>
+              )}
+              {asAShare(currentStock) && (
+                <button type="button" onClick={() => openUnusualForItem(currentStock)} className="rounded-lg border border-slate-700/80 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800">
+                  查看异动空间
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-xs tabular-nums text-slate-400">
+              <span>开盘 {hasConfirmedQuote(currentStock) && currentStock.open > 0 ? currentStock.open.toFixed(2) : '--'}</span>
+              <span>最高 {hasConfirmedQuote(currentStock) && currentStock.high > 0 ? currentStock.high.toFixed(2) : '--'}</span>
+              <span>最低 {hasConfirmedQuote(currentStock) && currentStock.low > 0 ? currentStock.low.toFixed(2) : '--'}</span>
+              <span>成交额 {hasConfirmedQuote(currentStock) ? (currentStock.amount / 100000000).toFixed(2) + ' 亿' : '--'}</span>
+            </div>
+          </div>
+          <section id="market-chart" aria-label="行情与指标">
+            <CandleChart
+              stock={currentStock} bars={bars} minutePoints={minutePoints}
+              prevClose={prevClose || currentStock.prevClose || currentStock.price}
+              interval={interval} onChangeInterval={handleChangeInterval}
+              onOpenCode={() => navigate({ workspace: 'python', toolsView: 'list' })}
+              isLoading={isLoading} latencyMs={latencyMs} apiSource={apiSource}
+              hasApiKey={Boolean(apiKey)} isAutoPolling={isAutoPolling}
+              lastUpdatedTime={lastUpdatedTime} onRefreshNow={handleRefreshNow}
+              isRefreshing={isRefreshing} onOpenStrategyModal={() => handleOpenStrategyModal(undefined, 'market')}
+            />
+          </section>
+        </>}
+
+        {activeWorkspace === 'tools' && route.toolsView === 'list' && (
+          <ToolsList onOpenUnusual={() => navigate({ workspace: 'tools', toolsView: 'unusual' })} />
+        )}
+
+        {activeWorkspace === 'tools' && route.toolsView === 'unusual' && (
+          <UnusualActivityTool
+            apiKey={apiKey}
+            onOpenKeyModal={() => setIsKeyModalOpen(true)}
+            onBackToTools={() => navigate({ workspace: 'tools', toolsView: 'list' })}
+            initialSymbol={route.symbol}
+            onOpenMarket={openMarketForItem}
+            basket={basket}
+            onAddToBasket={addBasket}
+            onRemoveFromBasket={removeBasket}
+            onViewedStock={rememberStock}
+          />
+        )}
+        </div>
+        <ReviewSessionPanel
+          basket={basket}
+          recent={recent}
+          onRemoveFromBasket={removeBasket}
+          onAddToBasket={addBasket}
+          onOpenMarket={openMarketForItem}
+          onOpenUnusual={openUnusualForItem}
+        />
+        </div>
+        )}
+      </main>
+
+      {/* Footer */}
+      <footer className="border-t border-slate-800/80 bg-[#0E131F] py-6 px-4 sm:px-8 mt-12 text-xs text-slate-500">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-slate-300">量研台 · MarketLab</span>
+            <span>·</span>
+            <span>为量化入门者提供行情、策略与 Python 运行工具</span>
+            {icpRecord && <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer" className="text-slate-400 hover:text-white">{icpRecord}</a>}
+          </div>
+        </div>
+      </footer>
+
+      {/* 7. Modals */}
+      <TokenConfigModal
+        isOpen={isKeyModalOpen}
+        onClose={() => setIsKeyModalOpen(false)}
+        apiKey={apiKey}
+        onSaveKey={handleSaveKey}
+      />
+
+      <QuickStartModal
+        isOpen={isQuickStartOpen}
+        onClose={() => setIsQuickStartOpen(false)}
+        hasApiKey={Boolean(apiKey)}
+        onOpenKeyModal={() => setIsKeyModalOpen(true)}
+        onGoToPython={() => { navigate({ workspace: 'python', toolsView: 'list' }); setIsQuickStartOpen(false); }}
+        onDontRemindChange={(checked) => {
+          try {
+            if (checked) localStorage.setItem('marketlab_quickstart_dismissed', 'true');
+            else localStorage.removeItem('marketlab_quickstart_dismissed');
+          } catch {}
+        }}
+      />
+
+      <StrategyBacktestModal
+        isOpen={isStrategyModalOpen}
+        onClose={() => setIsStrategyModalOpen(false)}
+        stock={strategyModalSource === 'teaching' ? STRATEGY_DEMO_STOCK : currentStock}
+        bars={strategyModalSource === 'teaching' ? strategyBars : bars}
+        interval={strategyModalSource === 'teaching' ? '1d' : interval}
+        initialStrategyId={activeStrategyId}
+        dataStale={strategyModalSource === 'market' && chartIsStale}
+        onOpenCodeDrawer={(code?: string) => {
+          if (code) {
+            setDrawerExternalCode(code);
+            setDrawerLoadTrigger((prev) => prev + 1);
+          }
+          setIsStrategyModalOpen(false);
+          navigate({ workspace: 'python', toolsView: 'list' });
+          window.requestAnimationFrame(() => document.getElementById('code-drawer')?.scrollIntoView({ behavior: 'smooth' }));
+        }}
+      />
+    </div>
+  );
+}

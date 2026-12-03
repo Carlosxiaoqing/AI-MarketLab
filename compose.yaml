@@ -1,0 +1,94 @@
+name: quantdash
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      SITE_HOST: ${SITE_HOST:?Set SITE_HOST}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [edge]
+    depends_on:
+      web:
+        condition: service_healthy
+    mem_limit: 128m
+    pids_limit: 128
+    logging: *logging
+  web:
+    image: quantdash-web:trial
+    build:
+      context: .
+      target: web
+    restart: unless-stopped
+    init: true
+    environment:
+      NODE_ENV: production
+      APP_ORIGIN: ${APP_ORIGIN:?Set APP_ORIGIN}
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET}
+      WORKER_TOKEN: ${WORKER_TOKEN:?Set WORKER_TOKEN}
+      WORKER_URL: http://worker:7000
+      USERS_FILE: /app/data/users.json
+      ICP_RECORD: ${ICP_RECORD:-}
+    volumes: ["users:/app/data"]
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=32m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 384m
+    pids_limit: 128
+    networks: [edge, control]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging: *logging
+  worker:
+    image: quantdash-worker:trial
+    build:
+      context: .
+      target: worker
+    restart: unless-stopped
+    init: true
+    environment:
+      WORKER_TOKEN: ${WORKER_TOKEN:?Set WORKER_TOKEN}
+    # The trusted control service sees the daemon. Job containers have no mounts.
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=32m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 384m
+    pids_limit: 128
+    networks: [control, egress]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:7000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging: *logging
+  python-image:
+    image: quantdash-python:trial
+    build:
+      context: .
+      dockerfile: python_sandbox/Dockerfile
+    profiles: [build]
+    network_mode: none
+networks:
+  edge: {}
+  control:
+    internal: true
+  egress: {}
+volumes:
+  users: {}
+  caddy_data: {}
+  caddy_config: {}

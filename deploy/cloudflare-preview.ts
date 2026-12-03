@@ -1,0 +1,121 @@
+import { Buffer } from 'node:buffer';
+import { marketTarget } from '../backend/market-target.ts';
+import { HttpError, RateLimiter, readBounded } from '../backend/common.ts';
+import { createBrowserDataProxy } from './browser-data.ts';
+
+import securityHeaders from './security-headers.json';
+import { RELEASE_ID } from './release.ts';
+import { createOperationalMetrics, parsePythonDiagnostic, type SafeLog, type MetricGroup } from './operational-metrics.ts';
+
+interface PreviewEnv { ASSETS: { fetch(request: Request): Promise<Response> } }
+const disabled = '此版本未启用账号登录和服务端 Python 执行；请在网页中使用浏览器本机运行。';
+function secure(response: Response) {
+  const headers = new Headers(response.headers);
+  headers.set('X-QuantDash-Version', RELEASE_ID);
+  headers.set('X-QuantDash-Handler', 'worker');
+  for (const [key, value] of Object.entries(securityHeaders)) headers.set(key, value);
+  return new Response(response.body, { status: response.status, headers });
+}
+function json(data: unknown, status = 200) {
+  return Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
+}
+
+// Preview limits and cache are per Worker isolate, not global production quotas.
+export function createPreviewHandler(fetcher: typeof fetch = fetch, log: SafeLog = event => console.log(JSON.stringify(event))) {
+  const observe = createOperationalMetrics(log);
+  const observedFetcher: typeof fetch = async (input, init) => {
+    const start = Date.now(), url = new URL(input instanceof Request ? input.url : String(input));
+    const group = url.hostname === 'api.quantdash.net' ? 'upstream-sdk' : 'upstream-public';
+    try { const response = await fetcher(input, init); observe(group, response.status, Date.now() - start); return response; }
+    catch (error) { observe(group, 502, Date.now() - start); throw error; }
+  };
+  const browserData = createBrowserDataProxy(observedFetcher);
+  const webMarket = createBrowserDataProxy(observedFetcher, 'web-market');
+  const diagnosticClients = new RateLimiter(20, 60000, 5000), diagnosticTotal = new RateLimiter(120, 60000, 1);
+  const clients = new RateLimiter(900, 60000, 5000);
+  const upstreamRate = new RateLimiter(240, 60000, 1);
+  const cache = new Map<string, { data: Buffer; expires: number }>();
+  const pending = new Map<string, Promise<Buffer>>();
+  let cacheBytes = 0;
+  async function quote(raw: string) {
+    const target = marketTarget(raw), key = target.url.href;
+    const cached = cache.get(key);
+    if (cached && cached.expires > Date.now()) return cached.data;
+    if (pending.has(key)) return pending.get(key)!;
+    if (pending.size >= 8 || !upstreamRate.take('all')) throw new HttpError(429, '测试版行情查询繁忙，请稍后再试。');
+    const task = (async () => {
+      const response = await observedFetcher(target.url, {
+        // Workers requires manual redirects; !response.ok rejects every 3xx without following it.
+        redirect: 'manual', signal: AbortSignal.timeout(6000),
+        headers: { 'User-Agent': 'Mozilla/5.0 QuantDash-Web-Preview', ...(target.referer ? { Referer: target.referer } : {}) },
+      });
+      if (!response.ok) { await response.body?.cancel(); throw new HttpError(502, '行情来源暂不可用。'); }
+      let data = await readBounded(response, 2 * 1024 * 1024);
+      if (!data.length) throw new HttpError(502, '行情来源返回空数据。');
+      if (target.url.hostname === 'qt.gtimg.cn') data = Buffer.from(new TextDecoder('gb18030').decode(data));
+      if (cached) { cache.delete(key); cacheBytes -= cached.data.length; }
+      while (cache.size && (cacheBytes + data.length > 8 * 1024 * 1024 || cache.size >= 128)) {
+        const oldest = cache.keys().next().value!;
+        cacheBytes -= cache.get(oldest)!.data.length; cache.delete(oldest);
+      }
+      cache.set(key, { data, expires: Date.now() + Math.max(target.ttl, 15000) }); cacheBytes += data.length;
+      return data;
+    })();
+    pending.set(key, task);
+    try { return await task; } finally { pending.delete(key); }
+  }
+  const handle = async (request: Request, env: PreviewEnv): Promise<Response> => {
+      try {
+        const url = new URL(request.url), path = url.pathname;
+        if (url.href.length > 4096) throw new HttpError(414, '请求地址过长。');
+        if (path === '/api/diagnostics') {
+          if (request.method !== 'POST') throw new HttpError(405, '诊断仅支持 POST。');
+          if (request.headers.get('Origin') !== url.origin || request.headers.get('X-QuantDash-Client') !== 'diagnostics')
+            throw new HttpError(403, '请求来源未通过校验。');
+          if (!diagnosticClients.take(request.headers.get('CF-Connecting-IP') || 'unknown') || !diagnosticTotal.take('all'))
+            throw new HttpError(429, '诊断请求过于频繁。');
+          let raw: unknown;
+          try { raw = JSON.parse((await readBounded(new Response(request.body), 2048)).toString('utf8')); }
+          catch { throw new HttpError(400, '诊断格式错误。'); }
+          log(parsePythonDiagnostic(raw));
+          return secure(json({ ok: true }));
+        }
+        if (path === '/api/browser-python/http') return secure(await browserData(request));
+        if (path === '/api/market/http') return secure(await webMarket(request));
+        if (path.startsWith('/api/auth/') && path !== '/api/auth/session'
+          || path === '/api/jobs' || path.startsWith('/api/jobs/') || path === '/api/run-python')
+          return secure(json({ status: 'error', stdout: [disabled], executionTimeMs: 0 }, 503));
+        if (!['GET', 'HEAD'].includes(request.method)) throw new HttpError(405, '测试版仅支持只读访问。');
+        if (path === '/healthz') return secure(json({ status: 'ok', mode: 'web-preview', pythonExecution: true, executionLocation: 'browser', serverPythonExecution: false, releaseId: RELEASE_ID }));
+        if (path === '/readyz') return secure(json({ ready: true, executionLocation: 'browser', serverPythonExecution: false, releaseId: RELEASE_ID }));
+        if (path === '/api/config') return secure(json({ icpRecord: '', deployment: { mode: 'web-preview', pythonExecution: true, executionLocation: 'browser', serverPythonExecution: false, releaseId: RELEASE_ID } }));
+        if (path === '/api/auth/session') return secure(json({ user: null }));
+        if (path.startsWith('/api/')) {
+          if (request.method !== 'GET') throw new HttpError(405, '行情接口仅支持 GET。');
+          const origin = request.headers.get('Origin');
+          if (origin && origin !== url.origin) throw new HttpError(403, '请求来源未通过校验。');
+          if (!clients.take(request.headers.get('CF-Connecting-IP') || 'unknown')) throw new HttpError(429, '访问过于频繁，请稍后再试。');
+          const data = await quote(path + url.search);
+          return secure(new Response(new Uint8Array(data), { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } }));
+        }
+        return secure(await env.ASSETS.fetch(request));
+      } catch (error) {
+        const status = error instanceof HttpError ? error.status : 502;
+        const response = secure(json({ status: 'error', stdout: [error instanceof HttpError ? error.message : '行情服务暂不可用，请稍后重试。'], executionTimeMs: 0 }, status));
+        if (status === 429) response.headers.set('Retry-After', '60');
+        return response;
+      }
+  };
+  return { async fetch(request: Request, env: PreviewEnv) {
+    const started = Date.now(), path = new URL(request.url).pathname;
+    const response = await handle(request, env);
+    if (path.startsWith('/api/') || path === '/healthz' || path === '/readyz') {
+      const group: MetricGroup = path === '/api/diagnostics' ? 'diagnostics' : path === '/api/browser-python/http' ? 'sdk'
+        : path.startsWith('/api/auth/') || path.startsWith('/api/jobs') || path === '/api/run-python' ? 'blocked-api'
+        : path.startsWith('/api/') ? 'market' : 'health';
+      observe(group, response.status, Date.now() - started);
+    }
+    return response;
+  } };
+}
+export default createPreviewHandler();

@@ -1,0 +1,23 @@
+{
+  "version": "2026-10-24.1",
+  "reviewed_at": "2026-10-24",
+  "coverage_complete": false,
+  "events": [
+    {
+      "id": "300296-20261022-ordinary",
+      "symbol": "300296.SZ",
+      "kind": "ordinary",
+      "event_start": "2026-10-21",
+      "event_end": "2026-10-22",
+      "published_date": "2026-10-22",
+      "reset_from": "2026-10-23",
+      "reset_scopes": ["ordinary"],
+      "direction": 1,
+      "deviation": 34.81,
+      "source_url": "https://static.cninfo.com.cn/finalpage/2026-10-22/1225616931.PDF",
+      "source_title": "利亚德股票交易异常波动公告（2026-059）",
+      "note": "公告明确异常区间及偏离值；重置日按下一交易日规则录入。未声称完整覆盖该股全部公告。"
+    }
+  ]
+}
+

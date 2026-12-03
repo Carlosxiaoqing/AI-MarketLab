@@ -1,0 +1,25 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+dist-server/
+data/
+python_sandbox/.venv/
+.venv_checks/
+**/__pycache__/
+outputs/security/
+dist-cloudflare/
+.wrangler/
+public/python/
+outputs/browser-python/
+
+# Local reports, backups and downloaded artifacts
+outputs/
+*.pem
+*.key
+*.p12
+*.pfx
