@@ -9,7 +9,7 @@ const manifestPath = 'deploy/browser-python-assets.json';
 let manifest;
 try { manifest = JSON.parse(await readFile(manifestPath, 'utf8')); } catch { manifest = { version, files: [] }; }
 function download(url) {
-  return execFileSync('curl.exe', ['--fail', '--silent', '--show-error', '--location', '--max-time', '120', url], { maxBuffer: 40 * 1024 * 1024 });
+  return execFileSync(process.platform === 'win32' ? 'curl.exe' : 'curl', ['--fail', '--silent', '--show-error', '--location', '--max-time', '120', url], { maxBuffer: 40 * 1024 * 1024 });
 }
 async function save(name, url, expected) {
   let bytes;

@@ -1,5 +1,6 @@
 import { applyQuoteSnapshot, markQuoteFailure, hasConfirmedQuote } from './utils/quoteSnapshot';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Studio } from './components/Studio';
 import { Header } from './components/Header';
 import { StockSearchSelector } from './components/StockSearchSelector';
 import { CandleChart } from './components/CandleChart';
@@ -57,6 +58,8 @@ export default function App() {
   const [strategyBars] = useState<KlineBar[]>(() => generateKlineData(STRATEGY_DEMO_STOCK, '1d', 240));
   const [interval, setKlineInterval] = useState<KlineInterval>('1d');
   // Credentials live in this page's memory only, never in durable browser storage.
+  const [studio, setStudio] = useState(()=>new URLSearchParams(location.search).has('template'));
+  const [resumeStudio, setResumeStudio] = useState(false);
   const [apiKey, setApiKey] = useState('');
   const [icpRecord, setIcpRecord] = useState('');
   useEffect(() => {
@@ -165,7 +168,7 @@ export default function App() {
 
   useEffect(() => {
     try {
-      if (localStorage.getItem('marketlab_quickstart_dismissed') !== 'true') setIsQuickStartOpen(true);
+      if (!studio && localStorage.getItem('marketlab_quickstart_dismissed') !== 'true') setIsQuickStartOpen(true);
     } catch {
       setIsQuickStartOpen(true);
     }
@@ -293,7 +296,8 @@ export default function App() {
   return (
     <div data-release={import.meta.env.VITE_RELEASE_ID} className="min-h-screen bg-[#0B0F19] text-slate-100 flex flex-col font-sans selection:bg-blue-600 selection:text-white">
       {/* 1. Top Navigation Bar */}
-      <Header
+      {studio && <Studio apiKey={apiKey} close={()=>setStudio(false)} openKey={()=>{window.history.replaceState(null,"","?template=api"+location.hash);setStudio(false);setResumeStudio(true);setIsKeyModalOpen(true)}} load={code=>{setDrawerExternalCode(code);setDrawerLoadTrigger(n=>n+1);setStudio(false);navigate({workspace:'python',toolsView:'list'});window.scrollTo(0,0)}}/>}
+      <Header onStudio={()=>setStudio(true)}
         hasCustomKey={apiKey.trim().length > 0}
         activeWorkspace={activeWorkspace}
         onSelectWorkspace={handleSelectWorkspace}
@@ -426,7 +430,7 @@ export default function App() {
       {/* 7. Modals */}
       <TokenConfigModal
         isOpen={isKeyModalOpen}
-        onClose={() => setIsKeyModalOpen(false)}
+        onClose={() => {setIsKeyModalOpen(false);if(resumeStudio){setStudio(true);setResumeStudio(false)}}}
         apiKey={apiKey}
         onSaveKey={handleSaveKey}
       />

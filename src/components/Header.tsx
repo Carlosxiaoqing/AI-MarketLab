@@ -3,6 +3,7 @@ import { KeyRound, ExternalLink, BookOpen } from 'lucide-react';
 import type { Workspace } from '../utils/workspaceRoute';
 
 interface HeaderProps {
+  onStudio: () => void;
   hasCustomKey: boolean;
   activeWorkspace: Workspace;
   onSelectWorkspace: (workspace: Workspace) => void;
@@ -18,7 +19,7 @@ const NAV_ITEMS: Array<[Workspace, string]> = [
 ];
 
 export const Header: React.FC<HeaderProps> = ({
-  hasCustomKey,
+  onStudio, hasCustomKey,
   activeWorkspace,
   onSelectWorkspace,
   onOpenKeyModal,
@@ -52,7 +53,7 @@ export const Header: React.FC<HeaderProps> = ({
             {label}
           </button>
         ))}
-      </nav>
+      <button onClick={onStudio} className="rounded-lg bg-blue-500/15 text-blue-300 px-3 py-1.5 hover:bg-blue-500/25">模板中心</button></nav>
 
       {/* Zone 3: 1 primary action */}
       <div className="w-full lg:w-auto lg:ml-auto max-w-full flex flex-wrap items-center justify-start lg:justify-end gap-2">

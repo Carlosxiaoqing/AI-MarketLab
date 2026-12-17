@@ -7,7 +7,7 @@ coverage/
 .env*
 !.env.example
 dist-server/
-data/
+/data/
 python_sandbox/.venv/
 .venv_checks/
 **/__pycache__/

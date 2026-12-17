@@ -83,8 +83,8 @@ for (const interval of ['1d','timeline','120m']) for (const excel of [false,true
   examples.push({interval,excel,status:'passed'});
 }
 const beforeMissingKey = requests.length;
-py.runPython('os.environ["MARKETLAB_API_KEY"] = ""');
-assert.throws(()=>py.runPython(generateBrowserSnippet()),/行情密钥/);
+py.runPython('os.environ["QUANTDASH_API_KEY"] = ""');
+assert.throws(()=>py.runPython(generateBrowserSnippet()),/QuantDash 行情 API Key/);
 assert.equal(requests.length,beforeMissingKey);
 await mkdir('outputs/marketlab-rebrand-20261022',{recursive:true});
 await writeFile('outputs/marketlab-rebrand-20261022/wasm-check.json',JSON.stringify({runtime:manifest.version,network:'mocked',examples,missingKeyPreflight:'passed'},null,2));

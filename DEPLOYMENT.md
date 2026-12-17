@@ -2,13 +2,13 @@
 
 ## Cloudflare 浏览器 Python 测试版
 
-`npm run build:cloudflare` 构建到独立的 `dist-cloudflare/`；用 `npm run deploy:cloudflare` 发布到 Cloudflare Pages 项目 `marketlab`（不要发到已上线的 `marketlab-web`，以免覆盖 https://marketlab-web.pages.dev/ ）。若账户下名称可用，新预览地址为 https://marketlab.pages.dev/ 。首次发布通过 `wrangler login` 在 Cloudflare 官方网页授权，账户凭据不得放入源码或构建包。测试项目无需上传本机数据、账户文件、生产配置、SSH 密钥或 Python 执行镜像。
+构建目标 dist-cloudflare/。唯一生产项目为 quantdash-marketlab，生产分支 main，目标域名 lab.quantdash.net。保留旧站。先执行 python3 scripts/lab-domain.py 只读核对 Cloudflare 区域和 Pages 归属。验收通过后执行 npm run deploy:cloudflare，再执行 python3 scripts/lab-domain.py --apply。只新增无冲突的域名与 CNAME，核对 DNS、证书及 release.json 后才能宣布上线。
 
 此版本使用 Pyodide，在访问者浏览器的独立 Web Worker 中运行 Python，无需登录或 Workers Paid。每次创建全新环境，完成、停止或超时后终止 Worker；加载最多 180 秒，执行最多 180 秒（3 分钟），两者分别计时。关闭页面后不能恢复任务。首次下载运行时与依赖约 22 MiB，由本网站同源提供；浏览器缓存可减少后续下载，但初始化仍有开销。设备内存和 CPU 由浏览器管理，没有服务端容器的硬性内存或进程配额；手机和旧浏览器需实机试用。
 
 首次在新机器构建前运行 `npm run python:browser:prepare`，下载固定版本 Pyodide、NumPy、pandas、requests、httpx、QuantDash 和 openpyxl，并准备 Matplotlib、SciPy、scikit-learn、statsmodels 扩展组。扩展组只在资源成功准备后显示，用户勾选后才由浏览器加载。`deploy/browser-python-assets.json` 记录来源及 SHA-256，构建时再次校验；任一文件超过 Pages 的 25 MiB 限制则拒绝准备。大文件位于忽略目录 `public/python/`，不包含任何私钥或账户数据。`npm run test:browser-python` 在 Node 中实际加载相同 WASM、运行中文输出、表格、SDK 的模拟网络适配和 Excel；这不代替手机验收或使用真实密钥查询。
 
-浏览器验收时，先启动 `npx wrangler pages dev dist-cloudflare --port 8788`，再在另一终端运行 `node scripts/check-browser-ui.mjs`（需要已安装 Chrome 或 Edge）。该脚本使用独立的无头浏览器；页面默认手动查询，自动刷新开启后每分钟查询。手机尺寸是模拟环境，不能代替实际手机。报告与截图位于 `outputs/authenticated-market-20261022/`。
+本地启动 npx wrangler pages dev dist-cloudflare --port 8788，再运行 node scripts/check-studio.mjs，使用 CHROMIUM_PATH 指定系统 Chromium。该验收使用模拟上游响应。
 
 页面行情和所有内置 Python 查询示例均需访问者自己的 QuantDash 行情密钥。SDK、Excel 和 Requests 在运行时独立查询 API，不读取上方图表快照。密钥只保存在页面内存中，刷新清除；内置示例、策略模板和自定义代码默认使用当前密钥；用户可在运行前取消勾选，选择在当前页面保留。结果预览最多 500 行、40 列，输出约 256,000 字符、4,000 行；下载仅提供 xlsx/csv/txt/json，最多 10 个、合计 10 MiB，文件和变量不跨运行保留。
 
@@ -23,7 +23,7 @@ Worker 无主页面 DOM 权限，但 Python 可使用其 Worker 的 Web API，�
 - 构建生成 _routes.json，只有 /api/*、/healthz、/readyz 进入 Worker。静态资源由 _headers 设置同一组安全响应头；版本化 Python 资源和带哈希前端资源长缓存，入口 HTML 重新验证。X-QuantDash-Handler 可验证静态/API 分流，X-QuantDash-Version 和 release.json 可核对版本。
 - 默认 Excel 通过当前密钥独立查询 API，包含“行情数据”和“数据说明”，记录股票、周期、API 来源、市场时区、接口源单位、行情时间范围和查询完成时间。120 分钟由相邻实际 60 分钟线合成；外部元数据按文本写入，避免成为 Excel 公式。
 - 默认 SDK、Requests 示例显式请求不复权价格；策略 Python 模板使用前复权（比例）价格，查询失败不自动降为不复权。教学卡片及其回测弹窗共用教学数据，行情页回测使用当前行情；所有策略统一预热 35 根后开始统计。教学回测按可分份额计算，固定费用/滑点；复权回测中的成交价和份额为复权口径，不单独模拟分红入账、送股或拆股后的真实股数，也不完整模拟交割、整手和涨跌停。行情页的不复权回测提示跨除权日期可能失真。
-- 所有 Python 代码默认使用本页密钥，用户可在运行前取消勾选；取消适用于所有标签和自定义代码，切换示例、编辑、载入策略、运行结束或更换密钥不重置选择。内置查询在取消后提示需要启用密钥，自定义非查询代码仍可运行。密钥只在本页内存中保留，刷新清除。已知明文密钥在控制台和表格预览中遮盖；这不能防止恶意编码、分段或主动输出，也不改写下载文件。文件超限会显示省略原因。
+- 自定义代码与外部载入模板默认不共享行情密钥，重新编辑后需再次允许。仅在信任代码时授权。
 - /api/diagnostics 仅接收固定枚举的结果、阶段、耗时、初始化耗时与错误类别，拒绝代码、密钥、消息正文、URL 等额外字段；校验来源、大小并限流。结构化日志只有操作组、状态、耗时、版本及每 isolate 的分钟汇总，错误样本有上限，不记录 URL、IP、请求/响应正文或认证头。客户端数据属于自报诊断，不用于安全证明、计费或精确全站配额。
 - 本次提供实时诊断事件和内存汇总，没有启用外部持久化统计服务或定时告警。可在 Cloudflare 日志/实时尾日志中按 request_error、request_summary、python_run 及版本排查；日志保存能力以账户现有配置为准。帮助页诊断只包含本页计数、最后运行阶段/耗时及基本能力检测，刷新清空。
 - Python 依赖集合保持固定，先用新增阶段耗时和真实设备数据评估按需加载收益；每次独立 Worker 继续保留。加载/执行分别最多 180 秒，没有放宽预览、文件等限制。
@@ -143,10 +143,10 @@ Compose 为服务日志设置 10 MiB × 3 份轮转；持续监控 users 卷、T
 
 ## MarketLab 品牌与入口
 
-增量发布请使用 Cloudflare Pages 项目 `marketlab`（`npm run deploy:cloudflare` 与 `wrangler.jsonc` 的 `name` 默认目标）。若该账户下名称可用，预览地址为 https://marketlab.pages.dev/ 。
+手动工作流 Deploy verified MarketLab 仅 main 可用。需要 CLOUDFLARE_API_TOKEN（目标账户 Pages 编辑、目标区域读取与 DNS 编辑）和可选 CLOUDFLARE_ACCOUNT_ID。不要使用行情密钥部署。
 
 已上线的旧站 https://marketlab-web.pages.dev/（项目 `marketlab-web`）必须保留，不要覆盖，也不要把发布脚本的默认目标改回 `marketlab-web`。自定义域名（例如挂到 quantdash.net 下）可在新项目验收后再绑定。
 
 页面显示量研台 / MarketLab；新建的 Python 示例使用 QuantDash 官方 SDK，浏览器和原 Python runner 仍提供 `marketlab.Client` 与 MARKETLAB_API_KEY 兼容入口供旧代码使用。底层行情域名、认证头与网络白名单不变。不改动腾讯云业务、DNS 或付费计划。品牌验收输出位于 `outputs/marketlab-rebrand-20261022/`。
 
-`deploy/legacy-redirect.js` 目前仍指向旧站 https://marketlab-web.pages.dev/ 。更早入口在新站验收后只负责导航跳转到 MarketLab；新站上线并验收后，可将该跳转目标改为 https://marketlab.pages.dev/ 。旧站 API 和非 GET/HEAD 请求返回 410，不重定向带凭据的请求正文；历史固定部署保留用于回退。
+`deploy/legacy-redirect.js` 目前仍指向旧站 https://marketlab-web.pages.dev/ 。更早入口在新站验收后只负责导航跳转到 MarketLab；新站上线并验收后，可将该跳转目标改为 https://lab.quantdash.net/ 。旧站 API 和非 GET/HEAD 请求返回 410，不重定向带凭据的请求正文；历史固定部署保留用于回退。

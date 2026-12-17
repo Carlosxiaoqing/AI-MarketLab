@@ -60,13 +60,13 @@ test('page proxy requires its own marker and key, preserves Retry-After, and doe
  for(let i=0;i<2;i++){const response=await app.fetch(req(),assets);assert.equal(response.headers.get('Cache-Control'),'no-store');assert.equal((await response.json()).headers['retry-after'],'2');}assert.equal(calls,2);
 });
 test('built-in SDK and Excel examples query independently and never reference candles',()=>{
- for(const excel of [false,true])for(const interval of ['1d','timeline','120m'] as const){const code=generateBrowserSnippet(excel,{symbol:'AAPL',stockName:'Test',interval});assert.match(code,/MARKETLAB_API_KEY/);assert.match(code,/qd\.klines\./);assert.equal(/\bcandles\b/.test(code),false);assert.match(code,/AAPL.US/);if(interval==='timeline')assert.match(code,/qd\.klines\.intraday/);}
+ for(const excel of [false,true])for(const interval of ['1d','timeline','120m'] as const){const code=generateBrowserSnippet(excel,{symbol:'AAPL',stockName:'Test',interval});assert.match(code,/QUANTDASH_API_KEY/);assert.match(code,/qd\.klines\./);assert.equal(/\bcandles\b/.test(code),false);assert.match(code,/AAPL.US/);if(interval==='timeline')assert.match(code,/qd\.klines\.intraday/);}
 });
 
-test('MarketLab examples use the product namespace without embedding the upstream brand or credentials',async()=>{
+test('MarketLab uses official QuantDash client and reads credentials only from environment',async()=>{
  const {generateSnippet}=await import('../src/services/codeSnippetService.ts');
  const {generateStrategyPython,generateOrderBookPython}=await import('../src/services/strategyPythonService.ts');
  const examples=['sdk','pandas_excel','requests'].map(tab=>generateSnippet({symbol:'600519.SH',stockName:'Test',interval:'1d',tab:tab as any}));
  examples.push(generateStrategyPython('dual_ma',stock),generateOrderBookPython(stock));
- for(const code of examples){assert.equal(/quantdash/i.test(code),false);assert.match(code,/MARKETLAB_API_KEY/);}
+ for(const code of examples){assert.doesNotMatch(code,/api_key\s*=\s*["']/i);assert.match(code,/QUANTDASH_API_KEY/);}
 });

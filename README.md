@@ -2,13 +2,13 @@
 
 React + TypeScript 行情与策略教学网站，Express 提供生产静态页面、受控行情代理、邀请账户和 Python 任务 API。试运行目标是 20 人在线浏览、2 个 Python 任务并发，实际容量需在目标服务器验收。
 
-Cloudflare 测试站另提供**浏览器内 Python**：使用访问者电脑或手机，无需邀请账号或付费沙盒。首次运行下载约 22 MiB 环境，支持停止、pandas 表格和 Excel 下载；页面行情需要 QuantDash Key，默认 Python 练习和导出读取已加载图表数据，不会额外查询行情；QuantDash SDK 和 Requests 示例会独立查询并使用额度。新机器先 `npm run python:browser:prepare`，再 `npm run build:cloudflare`；用 `npm run test:browser-python` 验证实际 WASM。详细边界见 DEPLOYMENT.md 的 Cloudflare 部分。以下邀请账户和 gVisor 要求仅适用于 Linux 服务端执行模式。
+Cloudflare Pages 使用访问者设备运行 Pyodide，支持 pandas、Excel、Requests 和 QuantDash SDK。真实行情使用个人 Key，浏览器刷新后清除。部署说明见 [DEPLOYMENT.md](DEPLOYMENT.md)。
 
-浏览器版有图表数据练习、图表数据 Excel 导出、QuantDash SDK 查询和 Requests 查询。前两者直接使用已加载的图表快照；后两者通过当前行情密钥独立查询 QuantDash。Excel 包含“图表行情”和“数据说明”，记录股票、周期、来源、时间范围和价格口径。内置 API 查询使用不复权价格（当日分钟接口除外），回测仍是简化的教学模型。
+通过顶部「模板中心」打开双均线、回撤、成交量、收益、策略和 Excel 六个免 Key 练习，载入后手动运行。API 调试支持历史 K 线与快照、列表、图表、JSON、Python、curl 和 Node.js 示例。实际查询消耗个人额度。
 
-静态网页与 Python 资源直接由 Pages 提供，API 单独进入 Worker；两类响应保留同一组安全头。运行区显示环境准备和执行耗时，文件被省略时给出原因。内置示例、策略模板和自定义代码默认使用当前密钥；运行前可取消勾选，当前页面保留该选择，切换示例、编辑代码或运行结束不会重置。刷新后密钥仍会清除。已知明文密钥在控制台和表格预览中遮盖，不保证识别编码后的值，也不改写用户生成的文件。帮助页可复制不包含代码、密钥和输出正文的运行诊断。
+分享链接只带内置模板名，不传持仓、代码、密钥或运行结果。编辑代码和载入外部策略后默认关闭 Key 读取，需逐次明确授权。只运行可信代码。
 
-新增检查：npm run test:browser-export 验证真实 WASM 导出与工作簿说明；npm run test:browser-export-ui 验证桌面/手机尺寸、必填密钥、每秒轮询、慢请求不重叠、独立 API 查询与 Excel 导出、401 停止以及清除密钥；构建后用 npm run test:cloudflare-artifacts 检查路由、安全头、缓存及版本一致性。
+文章链接格式 /?template=average&utm_source=csdn。模板选项 average、drawdown、volume、returns、strategy、export、api。Cloudflare Worker 仅记录打开、载入、查询成功和注册外跳的枚举标签，支持 DNT。该信号不能验证开户或支付。详见 scripts/check-studio.mjs 和部署手册。
 
 
 ## 本地开发和检查

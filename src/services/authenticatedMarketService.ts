@@ -21,7 +21,7 @@ export function apiPeriod(interval: KlineInterval): string {
 }
 export class MarketApiError extends Error {
   constructor(public status: number, public retryMs = 0) {
-    super(status === 401 ? '行情 Key 无效或已失效，请检查后重新设置。' : status === 403 ? '当前 Key 无权访问此行情，请检查套餐权限和接口范围。'
+    super(status === 401 ? '行情密钥无效或已失效，请检查后重新设置。' : status === 403 ? '当前 Key 无权访问此行情，请检查套餐权限和接口范围。'
       : status === 429 ? '请求频率暂时受限，请查看套餐支持范围并稍后重试。' : status === 400 ? '当前标的或周期不受支持，请改用日K后重试。'
       : status === 422 ? '行情返回格式不完整，未使用其他来源替代。' : 'QuantDash 行情暂不可用，请稍后手动查询。');
   }
@@ -85,6 +85,10 @@ export class QuantDashMarketClient {
   private forbidden = new Set<string>();
   constructor(private key: string, private externalSignal?: AbortSignal) {}
   dispose() { this.controller.abort(); this.key = ''; }
+  playground(mode: string, params: Record<string,string>) {
+    if (mode !== 'quotes' && mode !== 'klines') throw new MarketApiError(400);
+    return this.read('/v1/'+mode,params);
+  }
   private async read(path: string, params: Record<string,string>): Promise<any> {
     if (!this.key || this.unauthorized) throw new MarketApiError(401);
     const target = 'https://api.quantdash.net' + path + '?' + new URLSearchParams(params);
@@ -179,7 +183,7 @@ export async function validateMarketApiKey(key: string, signal?: AbortSignal): P
 export function retryDelay(error: unknown, failures: number): number {
   if (error instanceof MarketApiError) {
     if (error.status === 401 || error.status === 403 || error.status === 400) return Infinity;
-    if (error.status === 429) return Math.max(MARKET_POLL_MS, error.retryMs);
+    if (error.status === 429) return error.retryMs > 0 ? error.retryMs : MARKET_POLL_MS;
   }
   return Math.max(MARKET_POLL_MS, Math.min(120000, 1000 * 2 ** Math.min(failures,7)));
 }

@@ -79,10 +79,11 @@ test('export context preserves provenance, stale state and market units with a s
   assert.match(context.filename, /Test_Stock_600519\.SH_1d_20261022\.xlsx$/);
   assert.equal(context.rangeEnd, bars[0].date); assert.equal(context.source, '腾讯 K 线');
 });
-test('all code defaults to the current key and an explicit opt-out is respected for every tab', () => {
+test('custom code needs opt-in and snapshot data never needs a key', () => {
   for (const tab of ['browser','sdk','requests','pandas_excel'] as const) for (const editing of [false,true]) {
-    assert.equal(selectBrowserApiKey(tab,editing,'private-key'),'private-key');
-    assert.equal(selectBrowserApiKey(tab,editing,'private-key',true),'private-key');
+    const local = !editing && tab === 'pandas_excel';
+    assert.equal(selectBrowserApiKey(tab,editing,'private-key'),editing || local ? '' : 'private-key');
+    assert.equal(selectBrowserApiKey(tab,editing,'private-key',true),local ? '' : 'private-key');
     assert.equal(selectBrowserApiKey(tab,editing,'private-key',false),'');
     assert.equal(selectBrowserApiKey(tab,editing,''),'');
   }

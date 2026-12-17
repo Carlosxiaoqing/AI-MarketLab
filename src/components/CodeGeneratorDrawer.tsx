@@ -18,7 +18,7 @@ import {
   CheckCircle2,
   AlertCircle,
   Trash2,
-  LockKeyhole,
+
   ExternalLink,
 } from 'lucide-react';
 
@@ -102,12 +102,13 @@ export const CodeGeneratorDrawer: React.FC<CodeGeneratorDrawerProps> = ({
     if (externalCode && externalCode.trim().length > 0) {
       if (WEB_PREVIEW) setActiveTab('sdk');
       setCustomCode(externalCode);
-      setIsEditing(true);
+      setUseRunKey(false); setIsEditing(true);
     }
   }, [externalCode, externalCodeTrigger]);
 
+  useEffect(()=>{ if(isEditing) setUseRunKey(false); },[apiKey,isEditing]);
   const activeCode = isEditing ? customCode : standardSnippet;
-  const keyMissing = WEB_PREVIEW && !isEditing && activeTab === 'sdk' && (!apiKey || !useRunKey);
+  const keyMissing = WEB_PREVIEW && !isEditing && ['sdk','requests'].includes(activeTab) && (!apiKey || !useRunKey);
   const strategyPrompt = `你是量化 Python 助教。请把下面的交易想法写成可在量研台 Python 工作台直接运行的完整代码。\n\n官方文档（必须严格依据此文档）：https://docs.quantdash.net/zh-Hans/sdk/python-quickstart\n\n要求：\n1. 只使用官方文档明确提供的 QuantDash Python SDK 接口、参数和返回字段。禁止猜测或编造；文档未说明时，先指出缺少的信息，不要生成虚构接口。\n2. 使用 \`from quantdash import QuantDash\` 和页面已设置的 \`QUANTDASH_API_KEY\`，不要向我索要、硬编码或打印密钥。\n3. 默认获取 A 股单只标的日 K（${stock.symbol}，周期 1d，最多请求一只标的）；免费方案日 K 支持每分钟 10 次、每次 1 只、不限历史。代码只发起本次策略所需的查询。\n4. 只做历史分析或模拟回测，不连接券商、不提交真实订单、不自动买卖。\n5. 运行环境是浏览器 Python，已有 pandas、NumPy 和 QuantDash SDK。不要要求安装任意软件包或访问其他网站。\n6. 输出中文说明和一段完整、可直接粘贴运行的 Python 代码。若接口权限或参数不支持，应清楚说明，不要把接口问题伪装成代码错误。\n\n我的交易想法：\n${strategyIdea.trim() || '请先询问我希望使用的买入和卖出规则，不要自行假设策略条件。'}\n\n默认标的：${stock.name}（${stock.symbol}）\n`;
   useEffect(() => { runController.current?.abort(); setExecutionResult(null); setRunMessage(''); }, [apiKey]);
 
@@ -139,7 +140,7 @@ export const CodeGeneratorDrawer: React.FC<CodeGeneratorDrawerProps> = ({
           signal: controller.signal, onProgress: setRunMessage, candles: [], redactionKey: apiKey,
           optionalPackageGroups,
         })
-        : await executePythonSnippet(activeCode, apiKey, { signal: controller.signal, onProgress: progress });
+        : await executePythonSnippet(activeCode, useRunKey ? apiKey : "", { signal: controller.signal, onProgress: progress });
       setExecutionResult(result);
     } finally { runController.current = null; setIsRunning(false); setRunMessage(''); }
   };
@@ -204,10 +205,7 @@ export const CodeGeneratorDrawer: React.FC<CodeGeneratorDrawerProps> = ({
 
   return (
     <div className="relative">
-      <div
-        className={WEB_PREVIEW && !apiKey ? 'h-[min(720px,calc(100dvh-180px))] min-h-[420px] overflow-hidden blur-[3px] opacity-55 pointer-events-none select-none' : undefined}
-        aria-hidden={WEB_PREVIEW && !apiKey}
-      >
+      <div>
       <div className="bg-[#0F172A]/90 border border-slate-800 rounded-2xl overflow-hidden shadow-xl space-y-0">
       {/* 1. Header Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-4 p-4 border-b border-slate-800 bg-[#12192B]">
@@ -307,9 +305,9 @@ export const CodeGeneratorDrawer: React.FC<CodeGeneratorDrawerProps> = ({
 
 
 
-      {WEB_PREVIEW && apiKey && (['sdk', 'requests'].includes(activeTab) || isEditing) && <label className="px-4 py-3 flex items-start gap-2 text-xs text-slate-300 border-b border-slate-800">
+      {apiKey && (['sdk', 'requests'].includes(activeTab) || isEditing) && <label className="px-4 py-3 flex items-start gap-2 text-xs text-slate-300 border-b border-slate-800">
         <input type="checkbox" checked={useRunKey} disabled={isRunning} onChange={event => setUseRunKey(event.target.checked)} />
-        <span>允许这段代码读取本页 Key<span className="block mt-1 text-slate-500">仅运行你信任的代码。</span></span>
+        <span>允许这段代码读取本页 Key<span className="block mt-1 text-slate-500">自定义代码每次更改后需重新授权。</span></span>
       </label>}
 
       {/* 2. Code Editor Area */}
@@ -365,7 +363,7 @@ export const CodeGeneratorDrawer: React.FC<CodeGeneratorDrawerProps> = ({
           <textarea
             value={activeCode}
             onChange={(e) => {
-              setIsEditing(true);
+              setUseRunKey(false); setIsEditing(true);
               setCustomCode(e.target.value);
             }}
             rows={13}
@@ -547,22 +545,6 @@ export const CodeGeneratorDrawer: React.FC<CodeGeneratorDrawerProps> = ({
       )}
       </div>
       </div>
-      {WEB_PREVIEW && !apiKey && (
-        <div className="absolute inset-0 z-20 flex items-center justify-center rounded-2xl border border-slate-700/80 bg-slate-950/65 p-4 backdrop-blur-[2px]">
-          <section className="w-full max-w-md rounded-2xl border border-slate-700 bg-[#121929] p-6 text-center shadow-2xl sm:p-8" aria-labelledby="python-key-gate-title">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-indigo-500/30 bg-indigo-500/10 text-indigo-300">
-              <LockKeyhole className="h-7 w-7" />
-            </div>
-            <h3 id="python-key-gate-title" className="mt-4 text-lg font-semibold text-white">先设置行情 Key，再开始运行</h3>
-            <p className="mt-2 text-sm leading-relaxed text-slate-300">
-              AI + Python 工作台需要行情 Key 才能运行策略代码。获取免费 Key 后，回到页面右上角点击“设置行情 Key”并粘贴保存；代码会自动使用，无需填写其他配置。
-            </p>
-            <a href="https://quantdash.net/" target="_blank" rel="noreferrer" className="mx-auto mt-5 inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500">
-              注册并获取免费 Key <ExternalLink className="h-4 w-4" />
-            </a>
-          </section>
-        </div>
-      )}
     </div>
   );
 };

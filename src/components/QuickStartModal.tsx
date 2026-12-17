@@ -46,12 +46,12 @@ export const QuickStartModal: React.FC<QuickStartModalProps> = ({
     {
       icon: <KeyRound className="w-5 h-5 text-indigo-400" />,
       title: '注册并设置行情 Key',
-      body: 'AI + Python 需要先设置行情 Key。获取后回到本页，点击下方 设置已获取的key 按钮粘贴保存；运行代码时会自动使用。',
+      body: '模板中心可免费练习。查询真实行情时请设置自己的 Key。',
     },
     {
       icon: <Sparkles className="w-5 h-5 text-emerald-400" />,
       title: '选择一种方式开始',
-      body: hasApiKey ? '先试示例策略；有自己的想法时，可让 AI 帮你生成 Python 代码。' : '先设置行情 Key，解锁 AI + Python 工作台后，就能粘贴并运行 AI 生成的代码。',
+      body: hasApiKey ? '先试示例策略；有自己的想法时，可让 AI 帮你生成 Python 代码。' : '先试模板中心的合成行情，或打开 Python 运行本地计算。',
     },
   ][step - 1];
 
@@ -88,7 +88,7 @@ export const QuickStartModal: React.FC<QuickStartModalProps> = ({
               ) : (
                 <>
                   <p className="mt-2 text-sm leading-relaxed text-slate-300">{stepContent.body}</p>
-                  {step === 3 && <button type="button" onClick={hasApiKey ? onGoToPython : onOpenKeyModal} className="inline-flex mt-5 items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-medium text-white hover:bg-emerald-600">{hasApiKey ? '打开 AI + Python' : '先设置行情 Key'} <ArrowRight className="w-3.5 h-3.5" /></button>}
+                  {step === 3 && <button type="button" onClick={onGoToPython} className="inline-flex mt-5 items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-medium text-white hover:bg-emerald-600">打开 AI + Python <ArrowRight className="w-3.5 h-3.5" /></button>}
                 </>
               )}
             </div>

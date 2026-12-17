@@ -38,7 +38,7 @@ export function collectBrowserFiles(fs: BrowserFS, key = '') {
 export function describePythonError(text: string): string {
   if (/AuthenticationError|(?:HTTPError|HTTPStatusError)[^\n]*401/.test(text)) return '行情密钥未通过认证，请检查密钥是否有效。';
   if (/PermissionDeniedError|(?:HTTPError|HTTPStatusError)[^\n]*403/.test(text)) return '行情接口拒绝访问，请检查密钥权限和接口范围。';
-  if (/RateLimitError|(?:HTTPError|HTTPStatusError)[^\n]*429/.test(text)) return '行情请求频率受限，请稍后重试或查看当前套餐支持范围。';
+  if (/RateLimitError|(?:HTTPError|HTTPStatusError)[^\n]*429/.test(text)) return '行情请求频率受限，请稍后重试或查看当前套餐额度。';
   if (/(?:ReadTimeout|ConnectTimeout|TimeoutException)/.test(text)) return '行情请求超时，请检查网络后重试。';
   if (/ModuleNotFoundError|ImportError: No module/.test(text)) return '浏览器环境未加载该软件包：先查看“可选扩展依赖”并勾选对应依赖；若未列出，请改用已提供的依赖。';
   if (/SyntaxError|IndentationError/.test(text)) return '代码存在语法或缩进错误，请根据下方报错位置检查。';
