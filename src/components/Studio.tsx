@@ -493,7 +493,7 @@ export function Studio({
         <footer className="mt-5 border-t border-slate-800 pt-4 flex items-center gap-3 flex-wrap text-sm">
           <button
             className={secondary}
-            onClick={() => copy(location.origin + "/?template=" + id)}
+            onClick={() => copy("https://quantdash-marketlab.pages.dev/?template=" + id)}
           >
             <Share2 size={15} />
             分享模板

@@ -38,9 +38,13 @@ try {
         },
       });
     });
-    await page.goto(base + "/?template=drawdown");
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto(base + "/?template=drawdown&utm_source=csdn#private");
     const dialog = page.locator("dialog");
     await dialog.waitFor();
+    await dialog.getByText("分享模板").click();
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()),
+      "https://quantdash-marketlab.pages.dev/?template=drawdown");
     assert(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
     await dialog.getByText("载入 Python 工作台").click();
     await page.getByText("运行代码", { exact: true }).click();
@@ -57,6 +61,9 @@ try {
     await page.locator("#quantdash-api-key").press("Enter");
     await dialog.getByText("运行查询").click();
     await dialog.getByText(/1 条 ·/).waitFor();
+    await dialog.getByText("分享模板").click();
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()),
+      "https://quantdash-marketlab.pages.dev/?template=api");
     assert(calls.some((url) => url.includes("/v1/klines?")));
     await dialog.getByText("Python", { exact: true }).click();
     assert(

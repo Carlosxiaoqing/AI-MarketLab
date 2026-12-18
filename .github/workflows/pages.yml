@@ -12,20 +12,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Check project and DNS before deployment
+      - name: Check Pages project before deployment
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: python3 scripts/lab-domain.py
       - uses: actions/setup-node@v4
         with:
           node-version: 24
       - run: npm ci && npm run python:browser:prepare && npm run lint && npm run build:cloudflare && npm run test:cloudflare-artifacts && npm run test:browser-python
-      - name: Deploy and bind confirmed hostname
+      - name: Deploy and verify Pages release
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then unset CLOUDFLARE_ACCOUNT_ID; fi
           npm run deploy:cloudflare
-          python3 scripts/lab-domain.py --apply
-          curl --fail --retry 5 --retry-all-errors https://lab.quantdash.net/release.json | python3 -c 'import json,sys; assert json.load(sys.stdin)["releaseId"]==json.load(open("dist-cloudflare/release.json"))["releaseId"]'
+          curl --fail --retry 5 --retry-all-errors https://quantdash-marketlab.pages.dev/release.json | python3 -c 'import json,sys; assert json.load(sys.stdin)["releaseId"]==json.load(open("dist-cloudflare/release.json"))["releaseId"]'

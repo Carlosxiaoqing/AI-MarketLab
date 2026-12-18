@@ -1,5 +1,7 @@
 # 量研台 · MarketLab
 
+[打开量研台](https://quantdash-marketlab.pages.dev/) · [API 调试](https://quantdash-marketlab.pages.dev/?template=api)
+
 React + TypeScript 行情与策略教学网站，Express 提供生产静态页面、受控行情代理、邀请账户和 Python 任务 API。试运行目标是 20 人在线浏览、2 个 Python 任务并发，实际容量需在目标服务器验收。
 
 Cloudflare Pages 使用访问者设备运行 Pyodide，支持 pandas、Excel、Requests 和 QuantDash SDK。真实行情使用个人 Key，浏览器刷新后清除。部署说明见 [DEPLOYMENT.md](DEPLOYMENT.md)。
@@ -71,14 +73,12 @@ API 时间戳按毫秒转换到对应市场时区；成交量保留接口源单�
 
 ## 品牌与发布地址
 
-当前名称为量研台 / MarketLab。新的 Cloudflare Pages 发布项目为 `marketlab`（`npm run deploy:cloudflare` 与 `wrangler.jsonc` 的默认目标）。若该账户下名称可用，预览地址为 https://marketlab.pages.dev/ 。
+量研台的生产项目为 `quantdash-marketlab`，发布和模板分享统一使用 https://quantdash-marketlab.pages.dev/ 。
 
-已上线的旧站 https://marketlab-web.pages.dev/（项目 `marketlab-web`）请保留，不要覆盖，也不要把发布脚本的默认目标改回 `marketlab-web`。自定义域名可在新项目验收后再绑定。`deploy/legacy-redirect.js` 目前仍指向旧站，仅供更早入口在新站验收后做导航跳转；新站上线并验收后，可将该跳转目标改为 https://marketlab.pages.dev/ 。
+保留旧站项目 `marketlab-web`，不要覆盖。部署步骤见 [DEPLOYMENT.md](DEPLOYMENT.md)。
 
 新建的 Python 示例使用 QuantDash 官方 SDK（`from quantdash import QuantDash`）；运行环境仍保留 `from marketlab import Client` 与 `MARKETLAB_API_KEY` 兼容入口，供旧代码继续使用。上游认证协议和固定 API 域名保持不变。不修改腾讯云服务、DNS 或付费计划。
 
 ## 异动空间小工具
 
 导航中的「异动空间」是同一主题下的小工具，不替代策略练习、AI + Python 或行情数据。按代码或名称查询沪深北 A 股的 3 日普通异动、10 日/30 日严重异常波动及同向次数估算，并给出指数累计持平假设下的 T+1 / T+2 参考价。规则口径移植自 MoveGauge 原 TypeScript 引擎；行情通过访问者自己的 QuantDash Key，经同源 `POST /api/market/http` 代理拉取前复权日线，源码中不写死密钥。结果是规则估算，不代表交易所认定，不是投资建议。
-
-量研台可与主站分别部署。若 DNS 由其他账户维护，参见[部署说明](DEPLOYMENT.md)的 `--external-dns` 模式，仅操作 Pages 项目。

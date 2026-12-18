@@ -2,11 +2,11 @@
 
 ## Cloudflare 浏览器 Python 测试版
 
-构建目标 dist-cloudflare/。唯一生产项目为 quantdash-marketlab，生产分支 main，目标域名 lab.quantdash.net。保留旧站。
+生产项目为 `quantdash-marketlab`，分支为 `main`。统一使用 https://quantdash-marketlab.pages.dev/ ，无需绑定域名或设置 DNS。
 
-若域名和 Pages 分开管理，设置量研台所属的 CLOUDFLARE_ACCOUNT_ID 与具有 Pages 编辑权限的 CLOUDFLARE_API_TOKEN，运行 `python3 scripts/lab-domain.py --external-dns`。核对项目并通过构建测试后执行 `npm run deploy:cloudflare`，验证 Pages 上的 release.json，再执行 `python3 scripts/lab-domain.py --external-dns --apply` 向 Pages 登记域名。该模式不调用 DNS 管理接口。在权威 DNS 后台确认 lab 无冲突后添加 CNAME 指向 quantdash-marketlab.pages.dev，保留根域名、NS 和主站配置。等证书生效后再验证正式域名的 release.json。
+设置 CLOUDFLARE_ACCOUNT_ID 和具有 Pages 编辑权限的 CLOUDFLARE_API_TOKEN。运行 `python3 scripts/lab-domain.py` 只读核对项目。
 
-若同一账户管理 DNS 和 Pages，先执行 python3 scripts/lab-domain.py 只读核对 Cloudflare 区域和 Pages 归属。验收通过后执行 npm run deploy:cloudflare，再执行 python3 scripts/lab-domain.py --apply。只新增无冲突的域名与 CNAME，核对 DNS、证书及 release.json 后才能宣布上线。
+完成下方构建与测试后执行 `npm run deploy:cloudflare`，核对 https://quantdash-marketlab.pages.dev/release.json 与 dist-cloudflare/release.json 的 releaseId 一致。
 
 此版本使用 Pyodide，在访问者浏览器的独立 Web Worker 中运行 Python，无需登录或 Workers Paid。每次创建全新环境，完成、停止或超时后终止 Worker；加载最多 180 秒，执行最多 180 秒（3 分钟），两者分别计时。关闭页面后不能恢复任务。首次下载运行时与依赖约 22 MiB，由本网站同源提供；浏览器缓存可减少后续下载，但初始化仍有开销。设备内存和 CPU 由浏览器管理，没有服务端容器的硬性内存或进程配额；手机和旧浏览器需实机试用。
 
@@ -147,10 +147,10 @@ Compose 为服务日志设置 10 MiB × 3 份轮转；持续监控 users 卷、T
 
 ## MarketLab 品牌与入口
 
-手动工作流 Deploy verified MarketLab 仅 main 可用。需要 CLOUDFLARE_API_TOKEN（目标账户 Pages 编辑、目标区域读取与 DNS 编辑）和可选 CLOUDFLARE_ACCOUNT_ID。不要使用行情密钥部署。
+手动工作流 Deploy verified MarketLab 仅 main 可用。仓库 Secrets 需配置 CLOUDFLARE_API_TOKEN 和 CLOUDFLARE_ACCOUNT_ID。无需 DNS 权限或行情密钥。
 
-已上线的旧站 https://marketlab-web.pages.dev/（项目 `marketlab-web`）必须保留，不要覆盖，也不要把发布脚本的默认目标改回 `marketlab-web`。自定义域名（例如挂到 quantdash.net 下）可在新项目验收后再绑定。
+保留旧站项目 `marketlab-web`，不要覆盖。
 
 页面显示量研台 / MarketLab；新建的 Python 示例使用 QuantDash 官方 SDK，浏览器和原 Python runner 仍提供 `marketlab.Client` 与 MARKETLAB_API_KEY 兼容入口供旧代码使用。底层行情域名、认证头与网络白名单不变。不改动腾讯云业务、DNS 或付费计划。品牌验收输出位于 `outputs/marketlab-rebrand-20261022/`。
 
-`deploy/legacy-redirect.js` 目前仍指向旧站 https://marketlab-web.pages.dev/ 。更早入口在新站验收后只负责导航跳转到 MarketLab；新站上线并验收后，可将该跳转目标改为 https://lab.quantdash.net/ 。旧站 API 和非 GET/HEAD 请求返回 410，不重定向带凭据的请求正文；历史固定部署保留用于回退。
+旧站跳转脚本独立维护，不在当前项目部署范围内。

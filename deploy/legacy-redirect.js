@@ -1,6 +1,6 @@
 // Navigation-only migration. Never redirect API calls or credential-bearing POST bodies.
 // Keep pointing at the live legacy site until the new `marketlab` Pages project is published and accepted.
-// After that cutover, change destination to https://marketlab.pages.dev/ — do not deploy over marketlab-web.
+// After that cutover, change destination to https://quantdash-marketlab.pages.dev/ — do not deploy over marketlab-web.
 const destination = 'https://marketlab-web.pages.dev/';
 export default {
   async fetch(request) {
