@@ -72,7 +72,7 @@ export function createPreviewHandler(fetcher: typeof fetch = fetch, log: SafeLog
           if (request.method !== 'POST' || request.headers.get('Origin') !== url.origin || request.headers.get('X-QuantDash-Client') !== 'lab') throw new HttpError(403, 'Invalid event');
           if (!clients.take(request.headers.get('CF-Connecting-IP') || 'unknown')) throw new HttpError(429, 'Slow down');
           const event = (await readBounded(new Response(request.body),96)).toString('utf8');
-          if (!/^(open|load|query|signup)\.(average|returns|drawdown|volume|strategy|export|api)\.(csdn|zhihu|tencent|juejin|blog|github|direct)$/.test(event)) throw new HttpError(400, 'Unknown event');
+          if (!/^(open|load|run|query|signup)\.(average|returns|drawdown|volume|strategy|export|api)\.(csdn|zhihu|tencent|juejin|blog|github|direct)$/.test(event)) throw new HttpError(400, 'Unknown event');
           console.log(JSON.stringify({lab:event}));
           return secure(json({ok:true}));
         }

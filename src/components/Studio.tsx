@@ -12,7 +12,7 @@ import {
   QuantDashMarketClient,
   MarketApiError,
 } from "../services/authenticatedMarketService";
-import { trackLab } from "../services/labEvents";
+import { signupUrl, trackLab } from "../services/labEvents";
 
 const examples = [
   [
@@ -124,7 +124,7 @@ export function Studio({
   apiKey: string;
   close: () => void;
   openKey: () => void;
-  load: (code: string) => void;
+  load: (code: string, template: string) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const initial = new URLSearchParams(location.search).get("template");
@@ -244,9 +244,7 @@ export function Studio({
   const columns = quote
     ? ["symbol", "timestamp", "last_price", "prev_close", "volume"]
     : ["timestamp", "open", "high", "low", "close", "volume"];
-  const signup =
-    "https://quantdash.net/auth/register/?utm_source=marketlab&utm_medium=template&utm_campaign=" +
-    id;
+  const signup = signupUrl(id);
   return (
     <dialog
       ref={dialog}
@@ -314,7 +312,7 @@ export function Studio({
                 className={action}
                 onClick={() => {
                   trackLab("load", id);
-                  load(base + item[3] + "\nprint(df.tail(10))");
+                  load(base + item[3] + "\nprint(df.tail(10))", id);
                 }}
               >
                 <Play size={15} />

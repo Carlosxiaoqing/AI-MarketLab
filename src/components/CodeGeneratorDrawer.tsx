@@ -1,3 +1,4 @@
+import { signupUrl, trackLab } from "../services/labEvents";
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { StockSymbol, KlineInterval, CodeTab } from '../types/stock';
 import { generateSnippet } from '../services/codeSnippetService';
@@ -26,6 +27,7 @@ const preparedOptionalPackageGroups = new Set<string>((browserPythonAssets as { 
 const availableOptionalPackageGroups = Object.keys(browserPythonAssets.packageGroups || {}).filter(group => preparedOptionalPackageGroups.has(group));
 
 interface CodeGeneratorDrawerProps {
+  loadedTemplate?: string;
   stock: StockSymbol;
   interval: KlineInterval;
   apiKey: string;
@@ -41,6 +43,7 @@ export const CodeGeneratorDrawer: React.FC<CodeGeneratorDrawerProps> = ({
   onClearKey,
   externalCode,
   externalCodeTrigger,
+  loadedTemplate,
 }) => {
   const [activeTab, setActiveTab] = useState<CodeTab>('sdk');
   const [optionalPackageGroups, setOptionalPackageGroups] = useState<string[]>([]);
@@ -70,6 +73,7 @@ export const CodeGeneratorDrawer: React.FC<CodeGeneratorDrawerProps> = ({
 
   // Execution state
   const [isRunning, setIsRunning] = useState(false);
+  const [completedTemplate, setCompletedTemplate] = useState("");
   const [executionResult, setExecutionResult] = useState<BrowserPythonResult | null>(null);
   const [downloads, setDownloads] = useState<{ name: string; url: string }[]>([]);
   useEffect(() => {
@@ -142,6 +146,10 @@ export const CodeGeneratorDrawer: React.FC<CodeGeneratorDrawerProps> = ({
         })
         : await executePythonSnippet(activeCode, useRunKey ? apiKey : "", { signal: controller.signal, onProgress: progress });
       setExecutionResult(result);
+      const completed = WEB_PREVIEW && loadedTemplate && activeCode === externalCode && result.status !== 'error'
+        && !result.stdout.some(line => line.includes('Traceback (most recent call last):') || /运行异常[:：]/.test(line));
+      setCompletedTemplate(completed ? loadedTemplate : "");
+      if (completed) trackLab("run", loadedTemplate);
     } finally { runController.current = null; setIsRunning(false); setRunMessage(''); }
   };
   const recoverJob = async () => {
@@ -378,6 +386,15 @@ export const CodeGeneratorDrawer: React.FC<CodeGeneratorDrawerProps> = ({
       {/* 3. In-Browser Interactive Execution Terminal Output */}
       {executionResult && (
         <div className="border-t border-slate-800 bg-[#060A12] p-4 space-y-3">
+          {completedTemplate && !apiKey && !executionHasError && (
+            <div className="flex flex-wrap gap-2 items-center justify-between rounded-lg bg-sky-950/50 px-3 py-2 text-sm text-slate-300">
+              <span>示例使用模拟行情。想用真实数据验证？</span>
+              <a className="text-sky-300 hover:underline" href={signupUrl(completedTemplate)}
+                onClick={() => trackLab("signup", completedTemplate)} target="_blank" rel="noreferrer">
+                注册并获取行情 Key ↗
+              </a>
+            </div>
+          )}
           {/* Terminal Title Bar */}
           <div className="flex flex-wrap gap-3 items-center justify-between pb-2 border-b border-slate-800/80">
             <div className="flex flex-wrap items-center gap-2">

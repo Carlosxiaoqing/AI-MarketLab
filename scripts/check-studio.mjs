@@ -11,6 +11,10 @@ try {
     const page = await browser.newPage({ viewport: { width, height: 850 } });
     page.setDefaultTimeout(15000);
     const calls = [];
+    const events = [];
+    page.on("request", req => {
+      if (req.url().endsWith("/api/lab-event")) events.push(req.postData());
+    });
     await page.route("**/api/market/http", async (route) => {
       const body = route.request().postDataJSON();
       calls.push(body.url);
@@ -54,6 +58,12 @@ try {
       .waitFor({ timeout: 120000 });
     assert((await page.locator("body").innerText()).includes("drawdown_pct"));
     assert.equal(calls.length, 0);
+    const signup = new URL(await page.getByText("注册并获取行情 Key").getAttribute("href"));
+    assert.equal(signup.origin + signup.pathname, "https://quantdash.net/auth/register/");
+    assert.equal(signup.searchParams.get("utm_content"), "csdn");
+    assert.equal(signup.searchParams.get("utm_campaign"), "drawdown");
+    assert(!signup.href.includes("private"));
+    assert(events.includes("run.drawdown.csdn"));
     await page.getByText("模板中心", { exact: true }).click();
     await dialog.getByText("API 调试").click();
     await dialog.getByText("设置 Key 后查询").click();
@@ -64,6 +74,7 @@ try {
     await dialog.getByText("分享模板").click();
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()),
       "https://quantdash-marketlab.pages.dev/?template=api");
+    assert(events.includes("query.api.csdn"));
     assert(calls.some((url) => url.includes("/v1/klines?")));
     await dialog.getByText("Python", { exact: true }).click();
     assert(

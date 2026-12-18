@@ -74,6 +74,7 @@ export default function App() {
   const [isStrategyModalOpen, setIsStrategyModalOpen] = useState(false);
   const [strategyModalSource, setStrategyModalSource] = useState<'teaching' | 'market'>('teaching');
   const [activeStrategyId, setActiveStrategyId] = useState<string>('dual_ma');
+  const [loadedTemplate, setLoadedTemplate] = useState("");
   const [drawerExternalCode, setDrawerExternalCode] = useState<string>('');
   const [drawerLoadTrigger, setDrawerLoadTrigger] = useState<number>(0);
 
@@ -90,7 +91,7 @@ export default function App() {
       const tmpl = STRATEGY_TEMPLATES.find((t) => t.id === strategyId);
       if (tmpl) {
         const code = tmpl.getPythonCode(STRATEGY_DEMO_STOCK, '', '1d', strategyBars.length);
-        setDrawerExternalCode(code);
+        setLoadedTemplate(""); setDrawerExternalCode(code);
         setDrawerLoadTrigger((prev) => prev + 1);
         navigate({ workspace: 'python', toolsView: 'list' });
       }
@@ -296,7 +297,7 @@ export default function App() {
   return (
     <div data-release={import.meta.env.VITE_RELEASE_ID} className="min-h-screen bg-[#0B0F19] text-slate-100 flex flex-col font-sans selection:bg-blue-600 selection:text-white">
       {/* 1. Top Navigation Bar */}
-      {studio && <Studio apiKey={apiKey} close={()=>setStudio(false)} openKey={()=>{window.history.replaceState(null,"","?template=api"+location.hash);setStudio(false);setResumeStudio(true);setIsKeyModalOpen(true)}} load={code=>{setDrawerExternalCode(code);setDrawerLoadTrigger(n=>n+1);setStudio(false);navigate({workspace:'python',toolsView:'list'});window.scrollTo(0,0)}}/>}
+      {studio && <Studio apiKey={apiKey} close={()=>setStudio(false)} openKey={()=>{const target = new URL(location.href);target.searchParams.set("template","api");window.history.replaceState(null,"",target);setStudio(false);setResumeStudio(true);setIsKeyModalOpen(true)}} load={(code,template)=>{setLoadedTemplate(template); setDrawerExternalCode(code);setDrawerLoadTrigger(n=>n+1);setStudio(false);navigate({workspace:'python',toolsView:'list'});window.scrollTo(0,0)}}/>}
       <Header onStudio={()=>setStudio(true)}
         hasCustomKey={apiKey.trim().length > 0}
         activeWorkspace={activeWorkspace}
@@ -328,6 +329,7 @@ export default function App() {
               apiKey={apiKey}
               onClearKey={handleClearKey}
               externalCode={drawerExternalCode}
+              loadedTemplate={loadedTemplate}
               externalCodeTrigger={drawerLoadTrigger}
             />
         </div>
@@ -459,7 +461,7 @@ export default function App() {
         dataStale={strategyModalSource === 'market' && chartIsStale}
         onOpenCodeDrawer={(code?: string) => {
           if (code) {
-            setDrawerExternalCode(code);
+            setLoadedTemplate(""); setDrawerExternalCode(code);
             setDrawerLoadTrigger((prev) => prev + 1);
           }
           setIsStrategyModalOpen(false);

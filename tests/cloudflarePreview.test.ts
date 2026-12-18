@@ -70,3 +70,11 @@ test('preview refuses arbitrary proxy destinations, writes, cross-origin reads a
   assert.equal(oversized.status, 502);
   assert.match((await oversized.json()).stdout[0], /大小限制/);
 });
+
+test('template execution records only supported template and source labels', async () => {
+  const app = createPreviewHandler();
+  const event = (body:string) => app.fetch(request('/api/lab-event', {method:'POST', headers:{Origin:'https://preview.example','X-QuantDash-Client':'lab'},body}),assets);
+  assert.equal((await event('run.average.csdn')).status,200);
+  assert.equal((await event('run.average.unknown')).status,400);
+  assert.equal((await event('run.average.csdn.extra')).status,400);
+});

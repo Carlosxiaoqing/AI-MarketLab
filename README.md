@@ -10,7 +10,7 @@ Cloudflare Pages 使用访问者设备运行 Pyodide，支持 pandas、Excel、R
 
 分享链接只带内置模板名，不传持仓、代码、密钥或运行结果。编辑代码和载入外部策略后默认关闭 Key 读取，需逐次明确授权。只运行可信代码。
 
-文章链接格式 /?template=average&utm_source=csdn。模板选项 average、drawdown、volume、returns、strategy、export、api。Cloudflare Worker 仅记录打开、载入、查询成功和注册外跳的枚举标签，支持 DNT。该信号不能验证开户或支付。详见 scripts/check-studio.mjs 和部署手册。
+文章链接格式 /?template=average&utm_source=csdn。模板选项 average、drawdown、volume、returns、strategy、export、api。Cloudflare Worker 仅记录打开、载入、原模板运行成功、查询成功和注册外跳的枚举标签，支持 DNT。注册页使用 utm_content 保留文章渠道、utm_campaign 记录模板，开启 DNT 时不带跟踪参数。该信号不能验证开户或支付。详见 scripts/check-studio.mjs 和部署手册。
 
 
 ## 本地开发和检查
