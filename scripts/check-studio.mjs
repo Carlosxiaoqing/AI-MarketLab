@@ -80,6 +80,17 @@ try {
     assert(
       !(await dialog.locator("pre").innerText()).includes("test-only-key"),
     );
+    await page.route("**/api/market/http", route => route.fulfill({ json: { status: 403, body: "" } }));
+    await dialog.getByLabel("证券代码").fill("00700.HK");
+    await dialog.getByText("运行查询").click();
+    const warning = dialog.getByRole("alert");
+    await warning.waitFor();
+    assert.match(await warning.innerText(), /00700.HK.*1d/);
+    assert.equal(await warning.getByRole("link").getAttribute("href"), "https://quantdash.net/pricing/");
+    assert.equal(events.filter(e => e === "query.api.csdn").length, 1);
+    await warning.getByText("试用双均线模板").click();
+    await dialog.getByText("载入 Python 工作台").waitFor();
+    await warning.waitFor({state:"hidden"});
     await dialog.getByLabel("关闭模板中心").click();
     const check = page.getByRole("checkbox", { name: /允许这段代码/ });
     assert.equal(await check.isChecked(), false);

@@ -140,6 +140,7 @@ export function Studio({
   const [mode, setMode] = useState("klines"),
     [view, setView] = useState("表格");
   const [result, show] = useState<{ data: any; ms: number } | null>(null);
+  const [denied, setDenied] = useState(false);
   const [msg, say] = useState(""),
     [busy, setBusy] = useState(false);
   const request = useRef<QuantDashMarketClient | null>(null);
@@ -152,6 +153,7 @@ export function Studio({
     request.current?.dispose();
     request.current = null;
     show(null);
+    setDenied(false);
     say("");
     setBusy(false);
   }, [id, mode, symbol, period, count, adjust, apiKey]);
@@ -207,6 +209,7 @@ export function Studio({
     const c = new QuantDashMarketClient(apiKey);
     request.current = c;
     setBusy(true);
+    setDenied(false);
     say("");
     show(null);
     try {
@@ -222,8 +225,10 @@ export function Studio({
       setView("表格");
       trackLab("query", "api");
     } catch (e) {
-      if (request.current === c)
+      if (request.current === c) {
+        setDenied(e instanceof MarketApiError && e.status === 403);
         say(e instanceof MarketApiError ? e.message : "查询失败，请检查网络");
+      }
     } finally {
       c.dispose();
       if (request.current === c) setBusy(false);
@@ -413,6 +418,16 @@ export function Studio({
                 查看权限
               </a>
             </p>
+            {denied && (
+              <div role="alert" className="mb-3 rounded-lg bg-amber-950/40 p-3 text-sm text-amber-100">
+                <p>当前 Key 无法查询 {symbol} 的{quote ? "行情快照" : period + " K 线"}。请核对套餐支持的市场、接口和周期。</p>
+                <p className="mt-1">仍可复制示例代码，或用 30 根合成日线练习，无需 Key。</p>
+                <div className="mt-2 flex flex-wrap gap-4">
+                  <button className="underline" onClick={() => choose("average")}>试用双均线模板</button>
+                  <a className="underline" href="https://quantdash.net/pricing/" target="_blank" rel="noreferrer">查看套餐与权限</a>
+                </div>
+              </div>
+            )}
             <div className="flex gap-1 flex-wrap border-b border-slate-700">
               {["表格", "JSON", "Python", "curl", "JavaScript"].map((t) => (
                 <button
@@ -497,7 +512,7 @@ export function Studio({
             分享模板
           </button>
           <span role="status" className="text-amber-300">
-            {msg}
+            {denied && msg.includes("无权访问") ? "" : msg}
           </span>
           <a
             className="ml-auto flex gap-1 items-center text-sky-300"

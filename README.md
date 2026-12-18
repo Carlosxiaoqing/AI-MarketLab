@@ -7,6 +7,7 @@ React + TypeScript 行情与策略教学网站，Express 提供生产静态页�
 Cloudflare Pages 使用访问者设备运行 Pyodide，支持 pandas、Excel、Requests 和 QuantDash SDK。真实行情使用个人 Key，浏览器刷新后清除。部署说明见 [DEPLOYMENT.md](DEPLOYMENT.md)。
 
 通过顶部「模板中心」打开双均线、回撤、成交量、收益、策略和 Excel 六个免 Key 练习，载入后手动运行。API 调试支持历史 K 线与快照、列表、图表、JSON、Python、curl 和 Node.js 示例。实际查询消耗个人额度。
+API 调试收到 403 时，页面会标出受限标的与查询类型，可查看套餐权限或切换到免 Key 双均线练习。实际市场和周期以个人套餐为准。
 
 分享链接只带内置模板名，不传持仓、代码、密钥或运行结果。编辑代码和载入外部策略后默认关闭 Key 读取，需逐次明确授权。只运行可信代码。
 
