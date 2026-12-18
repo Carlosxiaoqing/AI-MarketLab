@@ -1,6 +1,6 @@
 """Check Pages ownership and bind only the confirmed, unused QuantDash hostname."""
 
-import json, os, sys, urllib.request, urllib.error, re
+import argparse, json, os, urllib.request, urllib.error, re
 
 target = "lab.quantdash.net"
 project = "quantdash-marketlab"
@@ -33,20 +33,32 @@ def api(path, body=None):
     return result["result"]
 
 
-def configure(write=False):
+def configure(write=False, external=False):
     if not os.getenv("CLOUDFLARE_API_TOKEN"):
         raise SystemExit("CLOUDFLARE_API_TOKEN is missing")
-    zones = api("zones?name=quantdash.net")
-    if len(zones) != 1 or zones[0]["name"] != "quantdash.net":
-        raise SystemExit("Zone unavailable")
-    z = zones[0]
-    account = z["account"]["id"]
-    if os.getenv("CLOUDFLARE_ACCOUNT_ID", account) != account:
-        raise SystemExit("Account mismatch")
+    account = os.getenv("CLOUDFLARE_ACCOUNT_ID")
+    if not external:
+        zones = api("zones?name=quantdash.net")
+        if len(zones) != 1 or zones[0]["name"] != "quantdash.net":
+            raise SystemExit("Zone unavailable")
+        z = zones[0]
+        if account and account != z["account"]["id"]:
+            raise SystemExit("Account mismatch")
+        account = z["account"]["id"]
+    if not re.fullmatch("[a-f0-9]{32}", account or ""):
+        raise SystemExit("Valid CLOUDFLARE_ACCOUNT_ID required")
     path = "accounts/" + account + "/pages/projects/" + project
     info = api(path)
     if info.get("subdomain") != destination or info.get("production_branch") != "main":
         raise SystemExit("Unexpected Pages target")
+    if external:
+        print("Verified Pages project. DNS managed separately.")
+        if write:
+            if target not in info.get("domains", []):
+                api(path + "/domains", {"name": target})
+            print("Domain status:", api(path + "/domains/" + target)["status"])
+            print("Check CNAME", target, "->", destination)
+        return
     dns = "zones/" + z["id"] + "/dns_records"
     records = api(dns + "?name=" + target)
     if any(
@@ -73,4 +85,8 @@ def configure(write=False):
 
 
 if __name__ == "__main__":
-    configure(sys.argv[1:] == ["--apply"])
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--external-dns", action="store_true")
+    args = parser.parse_args()
+    configure(args.apply, args.external_dns)

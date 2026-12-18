@@ -2,7 +2,11 @@
 
 ## Cloudflare 浏览器 Python 测试版
 
-构建目标 dist-cloudflare/。唯一生产项目为 quantdash-marketlab，生产分支 main，目标域名 lab.quantdash.net。保留旧站。先执行 python3 scripts/lab-domain.py 只读核对 Cloudflare 区域和 Pages 归属。验收通过后执行 npm run deploy:cloudflare，再执行 python3 scripts/lab-domain.py --apply。只新增无冲突的域名与 CNAME，核对 DNS、证书及 release.json 后才能宣布上线。
+构建目标 dist-cloudflare/。唯一生产项目为 quantdash-marketlab，生产分支 main，目标域名 lab.quantdash.net。保留旧站。
+
+若域名和 Pages 分开管理，设置量研台所属的 CLOUDFLARE_ACCOUNT_ID 与具有 Pages 编辑权限的 CLOUDFLARE_API_TOKEN，运行 `python3 scripts/lab-domain.py --external-dns`。核对项目并通过构建测试后执行 `npm run deploy:cloudflare`，验证 Pages 上的 release.json，再执行 `python3 scripts/lab-domain.py --external-dns --apply` 向 Pages 登记域名。该模式不调用 DNS 管理接口。在权威 DNS 后台确认 lab 无冲突后添加 CNAME 指向 quantdash-marketlab.pages.dev，保留根域名、NS 和主站配置。等证书生效后再验证正式域名的 release.json。
+
+若同一账户管理 DNS 和 Pages，先执行 python3 scripts/lab-domain.py 只读核对 Cloudflare 区域和 Pages 归属。验收通过后执行 npm run deploy:cloudflare，再执行 python3 scripts/lab-domain.py --apply。只新增无冲突的域名与 CNAME，核对 DNS、证书及 release.json 后才能宣布上线。
 
 此版本使用 Pyodide，在访问者浏览器的独立 Web Worker 中运行 Python，无需登录或 Workers Paid。每次创建全新环境，完成、停止或超时后终止 Worker；加载最多 180 秒，执行最多 180 秒（3 分钟），两者分别计时。关闭页面后不能恢复任务。首次下载运行时与依赖约 22 MiB，由本网站同源提供；浏览器缓存可减少后续下载，但初始化仍有开销。设备内存和 CPU 由浏览器管理，没有服务端容器的硬性内存或进程配额；手机和旧浏览器需实机试用。
 
