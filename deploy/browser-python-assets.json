@@ -260,14 +260,20 @@
     "plotting": [
       "matplotlib"
     ],
+    "scipy": [
+      "scipy"
+    ],
+    "sklearn": [
+      "scikit-learn"
+    ],
     "statistics": [
-      "scipy",
-      "scikit-learn",
       "statsmodels"
     ]
   },
   "preparedPackageGroups": [
     "plotting",
+    "scipy",
+    "sklearn",
     "statistics"
   ],
   "wheels": [

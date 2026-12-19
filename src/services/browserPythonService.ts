@@ -2,22 +2,10 @@ import type { PythonExecutionResult } from './pythonRunnerService';
 import type { BrowserMarketContext } from './browserMarketSnapshot';
 import { redactKnownKey } from './browserResultUtils';
 import { recordPythonDiagnostic } from './browserDiagnostics';
-import manifest from '../../deploy/browser-python-assets.json';
+
 
 const LOAD_TIMEOUT_MS = 300000;
 const RUN_TIMEOUT_MS = 180000;
-
-let pythonAssetsPrefetchStarted = false;
-/** 进入工作台时预取同域 Python 环境文件，降低首次运行因下载过慢而超时的概率。 */
-export function prefetchBrowserPythonAssets() {
-  if (pythonAssetsPrefetchStarted || typeof fetch === 'undefined' || typeof window === 'undefined') return;
-  pythonAssetsPrefetchStarted = true;
-  const base = new URL('/python/' + (manifest as { version: string }).version + '/', window.location.href).href;
-  const files = ((manifest as { files?: { name?: string }[] }).files || []).map(file => file.name).filter((name): name is string => !!name);
-  for (const name of files) {
-    void fetch(base + name, { cache: 'force-cache', credentials: 'same-origin' }).catch(() => {});
-  }
-}
 
 export interface BrowserPythonResult extends PythonExecutionResult {
   files?: { name: string; bytes: Uint8Array }[];

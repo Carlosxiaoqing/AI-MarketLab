@@ -6,6 +6,10 @@
 
 未绑定 Key 时，API 调试只显示固定模拟响应和字段说明，修改参数只更新请求示例。换成真实行情时，使用自己的 Key 并点击「运行查询」。查询前可核对市场、周期和套餐。K 线结果可载入 Python，手动运行，代码只带行情数值和查询信息，不带 Key。分享链接只保留模板选择。
 
+K 线显示价格刻度、起止时间和选中蜡烛的开高低收。支持悬停、触摸和方向键。表格首列是北京时间（YYYY-MM-DD HH:mm:ss），第二列保留毫秒时间戳。JSON 保持接口原值。
+
+浏览器首次运行 Python 才请求基础文件（约 23 MB），包括 pandas、NumPy、QuantDash SDK、requests、httpx 与 openpyxl。可在「运行环境与依赖」分别勾选 Matplotlib、SciPy、scikit-learn 和 statsmodels。后两者自动加载 SciPy。文件可缓存，每次运行仍会初始化独立环境。暂不支持自行从 PyPI 安装包，TA-Lib 未预装。
+
 React + TypeScript 行情与策略教学网站，Express 提供生产静态页面、受控行情代理、邀请账户和 Python 任务 API。试运行目标是 20 人在线浏览、2 个 Python 任务并发，实际容量需在目标服务器验收。
 
 Cloudflare Pages 使用访问者设备运行 Pyodide，支持 pandas、Excel、Requests 和 QuantDash SDK。真实行情使用个人 Key，浏览器刷新后清除。部署说明见 [DEPLOYMENT.md](DEPLOYMENT.md)。

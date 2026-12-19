@@ -11,6 +11,10 @@ try {
     const page = await browser.newPage({ viewport: { width, height: 850 } });
     page.setDefaultTimeout(15000);
     const calls = [];
+    const pythonFiles = [];
+    page.context().on("request", req => {
+      if (new URL(req.url()).pathname.startsWith("/python/")) pythonFiles.push(req.url());
+    });
     const events = [];
     page.on("request", req => {
       if (req.url().endsWith("/api/lab-event")) events.push(req.postData());
@@ -28,7 +32,7 @@ try {
             },
           ]
         : {
-            timestamp: [1767211200000],
+            timestamp: [1794153600000],
             open: [12],
             high: [15],
             low: [10],
@@ -55,7 +59,13 @@ try {
       "https://quantdash-marketlab.pages.dev/?template=average10");
     await dialog.getByText("换成真实行情").click();
     await dialog.getByText(/固定模拟响应/).waitFor();
+    const chart = dialog.getByRole("slider", {name:"选择 K 线"});
+    await chart.press("Home");
+    assert.match(await chart.getAttribute("aria-valuetext"), /2025-01-01 08:00:00 收盘 23.55/);
+    await chart.press("End");
+    assert.equal(await chart.getAttribute("aria-valuenow"), "30");
     await dialog.locator("select").first().selectOption("quotes");
+    assert.equal(await dialog.locator("tbody td").first().textContent(), "2025-01-30 08:00:00");
     await dialog.getByText("JSON", {exact:true}).click();
     assert.match(await dialog.locator("pre").innerText(), /DEMO/);
     assert(await dialog.locator("footer").evaluate(el => el.getBoundingClientRect().bottom <= innerHeight+1));
@@ -70,6 +80,7 @@ try {
       "https://quantdash-marketlab.pages.dev/?template=drawdown");
     assert(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
     await dialog.getByText("载入 Python 工作台").click();
+    assert.equal(pythonFiles.length, 0);
     await page.getByText("运行代码", { exact: true }).click();
     await page
       .getByText("运行完成", { exact: true })
@@ -77,6 +88,8 @@ try {
       .waitFor({ timeout: 120000 });
     assert((await page.locator("body").innerText()).includes("drawdown_pct"));
     assert.equal(calls.length, 0);
+    assert(pythonFiles.some(url => url.includes("/pandas-")));
+    assert(!pythonFiles.some(url => /\/(scipy|statsmodels|scikit_learn|matplotlib)-/.test(url)));
     const signup = new URL(await page.getByText("注册并获取行情 Key").getAttribute("href"));
     assert.equal(signup.origin + signup.pathname, "https://quantdash.net/auth/register/");
     assert.equal(signup.searchParams.get("utm_content"), "csdn");
@@ -93,6 +106,9 @@ try {
     assert(!calls.some(url => url.includes("000001.SZ")));
     await dialog.getByText("运行查询").click();
     await dialog.getByText(/1 条 ·/).waitFor();
+    assert.equal(await dialog.locator("tbody td").first().textContent(), "2026-11-09 00:00:00");
+    assert.equal(await dialog.locator("tbody td").nth(1).innerText(), "1794153600000");
+    assert.match(await chart.getAttribute("aria-valuetext"), /收盘 13.00/);
     await dialog.getByText("分享模板").click();
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()),
       "https://quantdash-marketlab.pages.dev/?template=api");
@@ -107,6 +123,8 @@ try {
     const code = await page.locator("#code-drawer textarea").last().inputValue();
     assert.match(code, /真实行情 · 000001.SZ/);
     assert(!code.includes("test-only-key"));
+    await page.getByText("运行代码", { exact:true }).click();
+    await page.getByText(/2026-11-09 00:00:00/).last().waitFor({timeout:60000});
     await page.getByText("模板中心", { exact: true }).click();
     await dialog.getByText("API 调试").click();
     await page.route("**/api/market/http", route => route.fulfill({ json: { status: 403, body: "" } }));

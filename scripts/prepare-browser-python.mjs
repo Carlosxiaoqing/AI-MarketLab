@@ -39,7 +39,9 @@ async function packageFromDistribution(name) {
 for (const name of ['numpy', 'pandas', 'requests', 'httpx', 'micropip', 'tzdata']) await packageFromDistribution(name);
 const packageGroups = {
   plotting: ['matplotlib'],
-  statistics: ['scipy', 'scikit-learn', 'statsmodels'],
+  scipy: ['scipy'],
+  sklearn: ['scikit-learn'],
+  statistics: ['statsmodels'],
 };
 for (const names of Object.values(packageGroups)) {
   for (const name of names) await packageFromDistribution(name);

@@ -5,7 +5,7 @@ import { generateSnippet } from '../services/codeSnippetService';
 import { executePythonSnippet, watchPythonJob, currentPythonJob, type ExecutionSession } from '../services/pythonRunnerService';
 import { ExecutionAccess } from './ExecutionAccess';
 import { WEB_PREVIEW } from '../utils/deployment';
-import { executeBrowserPython, prefetchBrowserPythonAssets, type BrowserPythonResult } from '../services/browserPythonService';
+import { executeBrowserPython, type BrowserPythonResult } from '../services/browserPythonService';
 import { selectBrowserApiKey } from '../services/browserKeyPolicy';
 import { redactKnownKey, isLikelyUserCodeError, executionFailureSummary } from '../services/browserResultUtils';
 import browserPythonAssets from '../../deploy/browser-python-assets.json';
@@ -71,7 +71,7 @@ export const CodeGeneratorDrawer: React.FC<CodeGeneratorDrawerProps> = ({
   const progress = (job: { state: string; position: number }) =>
     setRunMessage(job.state === 'queued' ? '正在排队（第 ' + job.position + ' 位）' : '正在运行 Python…');
   useEffect(() => () => { runController.current?.abort(); }, []);
-  useEffect(() => { if (WEB_PREVIEW) prefetchBrowserPythonAssets(); }, []);
+
 
   // Execution state
   const [isRunning, setIsRunning] = useState(false);
@@ -298,11 +298,16 @@ export const CodeGeneratorDrawer: React.FC<CodeGeneratorDrawerProps> = ({
         <details className="text-xs text-slate-500">
           <summary className="w-fit cursor-pointer hover:text-slate-300">运行环境与依赖</summary>
           <div className="mt-2 space-y-2 leading-relaxed">
-            <p>首次使用需下载约 22 MB 运行环境；每次运行都会重新准备临时环境，文件通常可从浏览器缓存读取。刷新页面会中断任务，代码和结果不会保存。</p>
-            <p>默认提供 pandas、NumPy、QuantDash SDK、requests、httpx 和 openpyxl。绘图（Matplotlib）或统计（SciPy、scikit-learn、statsmodels）扩展包可按需下载，其他软件包暂不支持。</p>
+            <p>首次运行才加载基础环境（文件约 23 MB）。每次运行使用独立环境，浏览器可缓存依赖。刷新页面会中断任务，代码和结果不会保存。</p>
+            <p>默认提供 pandas、NumPy、QuantDash SDK、requests、httpx 和 openpyxl。可导入已提供的库。扩展库请在运行前勾选，机器学习和统计包已含 SciPy，共用依赖只加载一次。暂不支持自行联网安装 pip 包或 TA-Lib。</p>
             <div className="flex flex-wrap gap-x-5 gap-y-2">
-              {availableOptionalPackageGroups.includes('plotting') && <label className="flex items-center gap-2"><input type="checkbox" checked={optionalPackageGroups.includes('plotting')} disabled={isRunning} onChange={event => setOptionalPackageGroups(groups => event.target.checked ? [...new Set([...groups, 'plotting'])] : groups.filter(group => group !== 'plotting'))} />绘图（Matplotlib）</label>}
-              {availableOptionalPackageGroups.includes('statistics') && <label className="flex items-center gap-2"><input type="checkbox" checked={optionalPackageGroups.includes('statistics')} disabled={isRunning} onChange={event => setOptionalPackageGroups(groups => event.target.checked ? [...new Set([...groups, 'statistics'])] : groups.filter(group => group !== 'statistics'))} />统计与机器学习（SciPy 等）</label>}
+              {availableOptionalPackageGroups.map(group => (
+                <label key={group} className="flex min-h-9 items-center gap-2">
+                  <input type="checkbox" checked={optionalPackageGroups.includes(group)} disabled={isRunning}
+                    onChange={event => setOptionalPackageGroups(groups => event.target.checked ? [...new Set([...groups, group])] : groups.filter(item => item !== group))} />
+                  {({plotting:"Matplotlib 绘图 · 约 10 MB", scipy:"SciPy 科学计算 · 约 14 MB", sklearn:"scikit-learn 机器学习 · 约 19 MB", statistics:"statsmodels 统计 · 约 22 MB"} as Record<string,string>)[group]}
+                </label>
+              ))}
               {availableOptionalPackageGroups.length === 0 && <p className="basis-full text-amber-200">扩展依赖暂不可用。</p>}
             </div>
           </div>

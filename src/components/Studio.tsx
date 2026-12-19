@@ -1,3 +1,4 @@
+import { PriceBars, displayTime } from "./PriceBars";
 import { sample } from "./Launchpad";
 import { AssistantHub } from "./AssistantHub";
 import { useEffect, useRef, useState } from "react";
@@ -73,47 +74,6 @@ const action =
   "inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 font-medium text-sm bg-blue-600 hover:bg-blue-500 text-white disabled:opacity-50";
 const secondary =
   "inline-flex items-center gap-2 text-sm text-slate-300 hover:text-white rounded-lg px-3 py-2 bg-slate-800";
-function Candles({ bars }: { bars: typeof sample }) {
-  const series = bars.slice(-50);
-  if (!series.length) return null;
-  const hi = Math.max(...series.map((b) => b.high)),
-    lo = Math.min(...series.map((b) => b.low)),
-    w = 500 / series.length;
-  const y = (p: number) => 8 + (94 * (hi - p)) / (hi - lo || 1);
-  return (
-    <svg
-      viewBox="0 0 500 110"
-      className="w-full my-4 bg-slate-950/50 rounded-xl"
-      role="img"
-      aria-label="蜡烛图"
-    >
-      {[18, 55, 92].map((i) => (
-        <path key={i} d={"M0 " + i + "h500"} stroke="#233048" />
-      ))}
-      {series.map((b, i) => (
-        <g
-          key={i}
-          transform={"translate(" + (i + 0.5) * w + " 0)"}
-          stroke={b.close >= b.open ? "#fc8181" : "#34d399"}
-        >
-          <title>
-            {b.day} · {b.close}
-          </title>
-          <path d={"M0 " + y(b.high) + "V" + y(b.low)} />
-          <path
-            strokeWidth={Math.min(w * 0.56, 10)}
-            d={
-              "M0 " +
-              y(b.open) +
-              "V" +
-              (y(b.close) === y(b.open) ? y(b.open) + 1 : y(b.close))
-            }
-          />
-        </g>
-      ))}
-    </svg>
-  );
-}
 export function Studio({
   initial, suspended,
   apiKey,
@@ -270,7 +230,7 @@ export function Studio({
   const shareId = id==="average" && days===10 ? "average10" : id;
   const realCode = () => {
     const records = rows.map(r => Object.fromEntries(columns.map(col=>[col,typeof r[col]==="number" && Number.isFinite(r[col]) ? r[col] : null])));
-    return 'import json, pandas as pd\nprint("真实行情 · '+symbol+' · '+period+' · '+adjust+'")\ndf = pd.DataFrame(json.loads('+JSON.stringify(JSON.stringify(records))+')).sort_values("timestamp").reset_index(drop=True)\n'+selected[3].replace('demo.xlsx','market.xlsx')+'\nprint(df.tail(10))';
+    return 'import json, pandas as pd\nprint("真实行情 · '+symbol+' · '+period+' · '+adjust+'")\ndf = pd.DataFrame(json.loads('+JSON.stringify(JSON.stringify(records))+')).sort_values("timestamp").reset_index(drop=True)\ndf.insert(0, "北京时间", pd.to_datetime(df.timestamp, unit="ms", utc=True).dt.tz_convert("Asia/Shanghai").dt.strftime("%Y-%m-%d %H:%M:%S"))\n'+selected[3].replace('demo.xlsx','market.xlsx')+'\nprint(df.tail(10))';
   };
   function loadDemo(){
     trackLab("load", id);
@@ -333,7 +293,7 @@ export function Studio({
                 <CandlestickChart size={17} />免 Key · 30 根合成日线
               </div>
               <h2 className="text-2xl font-semibold mt-3">{item[1]}</h2>
-              <Candles bars={sample} />
+              <PriceBars bars={sample.map((bar,i)=>({...bar,timestamp:preview.timestamp[i]}))} />
               <pre className="text-xs text-sky-200 bg-slate-950 p-4 rounded-xl overflow-auto leading-6">
                 {item[3]}
               </pre>
@@ -487,17 +447,16 @@ export function Studio({
             ) : (
               <>
                 <p className="text-xs my-2">
-                  {result ? rows.length+" 条 · "+result.ms+" ms · 真实行情 · " : ""}时间为 Unix 毫秒，成交量按接口原始单位显示
+                  {result ? rows.length+" 条 · "+result.ms+" ms · 真实行情 · " : ""}北京时间 UTC+8 · 原始时间戳为毫秒 · 成交量沿用接口单位<span className="sm:hidden"> · 横滑查看更多列</span>
                 </p>
                 {!quote && (
-                  <Candles
-                    bars={rows.map((r) => ({ ...r, day: r.timestamp }))}
-                  />
+                  <PriceBars key={result ? "live" : "demo"} bars={rows} />
                 )}
                 <div className="overflow-auto max-h-60">
-                  <table className="text-xs text-right w-full">
-                    <thead>
+                  <table className="text-xs text-right w-full tabular-nums whitespace-nowrap">
+                    <thead className="sticky top-0 bg-[#111c30] z-10">
                       <tr>
+                        <th className="sticky left-0 bg-[#111c30] p-2 text-left">北京时间<span className="block text-slate-400">UTC+8</span></th>
                         {columns.map((k) => (
                           <th className="p-2" key={k}>
                             <span className="block whitespace-nowrap text-slate-400">{labels[k]}</span>{k}
@@ -508,6 +467,7 @@ export function Studio({
                     <tbody>
                       {rows.map((r, i) => (
                         <tr className="border-t border-slate-800" key={i}>
+                          <td className="sticky left-0 bg-[#111c30] p-2 text-left">{displayTime(r.timestamp).split(" ").map((part,j)=><span key={j} className="max-sm:block">{j===1 ? " " : ""}{part}</span>)}</td>
                           {columns.map((k) => (
                             <td key={k} className="p-2">
                               {String(r[k] ?? "—")}
