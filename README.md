@@ -2,6 +2,23 @@
 
 [打开量研台](https://quantdash-marketlab.pages.dev/) · [API 调试](https://quantdash-marketlab.pages.dev/?template=api)
 
+## 研究工具
+
+首页点「研究工具」，也可从「小工具」进入。桌面左侧切换任务，手机使用顶部选择框。以下链接可直接附在相关文章中。
+
+| 入口 | 体验方式 |
+| --- | --- |
+| [AKShare 迁移](https://quantdash-marketlab.pages.dev/?tool=migration&case=cn) | 按[适配器矩阵](https://github.com/quantdash-net/quantdash-akshare-adapter/blob/main/docs/matrix.md)对照 A 股、5 分钟、ETF、港股和美股。仓库代码在本地运行，网页练习演示字段映射和时区转换，不安装 AKShare。 |
+| [技术指标](https://quantdash-marketlab.pages.dev/?tool=indicators&case=MACD) | MACD、KDJ、RSI、BOLL、ATR，仅使用 pandas 和 NumPy，口径见各案例。 |
+| [策略案例](https://quantdash-marketlab.pages.dev/?tool=cases&case=crossover) | [均线交叉](https://quantdash-marketlab.pages.dev/?tool=cases&case=crossover)、[最大回撤](https://quantdash-marketlab.pages.dev/?tool=cases&case=risk)、[放量观察](https://quantdash-marketlab.pages.dev/?tool=cases&case=surge)可单独分享。 |
+| [股票筛选](https://quantdash-marketlab.pages.dev/?tool=screener) | 对最多 20 只同一市场的自选股快照按涨跌幅和最新价筛选。标的数量受个人权限限制。 |
+| [数据导出](https://quantdash-marketlab.pages.dev/?tool=download) | 直接下载 CSV，或载入 Python 后运行并下载 Excel。 |
+| [权限与额度](https://quantdash-marketlab.pages.dev/?tool=access) | 用一个标的验证所选接口。工具请求数含失败，刷新清零。账户实际用量以官网控制台为准，行情接口未提供账户余额。 |
+
+未绑定 Key 可使用固定模拟样本。绑定后手动请求真实数据，失败不会用模拟结果替代。分享仅包含工具和预设编号。点击「载入」后需在 Python 工作台手动运行。技术指标用于教学，窗口较短时可能没有有效值。
+
+## 入门实验
+
 首页可直接运行 30 根合成日线的双均线实验，切换 10 / 20 日周期，或在手机底部操作栏载入 Python。进入[AI 工具](https://quantdash-marketlab.pages.dev/?template=ai)可查看 MCP 配置、选择 Skills、复制示例提问。
 
 未绑定 Key 时，API 调试只显示固定模拟响应和字段说明，修改参数只更新请求示例。换成真实行情时，使用自己的 Key 并点击「运行查询」。查询前可核对市场、周期和套餐。K 线结果可载入 Python，手动运行，代码只带行情数值和查询信息，不带 Key。分享链接只保留模板选择。

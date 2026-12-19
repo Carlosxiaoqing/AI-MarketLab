@@ -1,18 +1,21 @@
+import { ToolCards } from "./Research";
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
 
 interface ToolsListProps {
+  open: (id:string)=>void;
   onOpenUnusual: () => void;
 }
 
-export const ToolsList: React.FC<ToolsListProps> = ({ onOpenUnusual }) => {
+export const ToolsList: React.FC<ToolsListProps> = ({ open,onOpenUnusual }) => {
   return (
     <div className="space-y-5">
       <section className="rounded-2xl border border-slate-800 bg-[#0F172A]/80 p-5 sm:p-6">
-        <h1 className="text-xl font-bold text-white">小工具</h1>
+        <h1 className="text-xl font-bold text-white">研究工具</h1>
         <p className="mt-2 text-sm text-slate-400">官方练习/复盘工具，计算在本地，行情走你的 Key。</p>
       </section>
 
+      <ToolCards open={open}/>
       <section aria-labelledby="official-tools-heading" className="space-y-3">
         <h2 id="official-tools-heading" className="text-sm font-semibold text-slate-300">官方</h2>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -37,15 +40,6 @@ export const ToolsList: React.FC<ToolsListProps> = ({ onOpenUnusual }) => {
         </div>
       </section>
 
-      <section aria-labelledby="my-tools-heading" className="space-y-3">
-        <h2 id="my-tools-heading" className="text-sm font-semibold text-slate-300">我的</h2>
-        <div className="rounded-2xl border border-dashed border-slate-800 bg-[#0F172A]/40 px-5 py-8">
-          <h3 className="text-sm font-semibold text-white">还没有自己的小工具</h3>
-          <p className="mt-2 text-sm text-slate-400">
-            以后可在这里加入，并与官方工具分开。现在只需知道位置，不必寻找创建按钮。以后在本页导入或创建的工具只在你自己的浏览器本地出现，不上传、不进入官方区。
-          </p>
-        </div>
-      </section>
     </div>
   );
 };

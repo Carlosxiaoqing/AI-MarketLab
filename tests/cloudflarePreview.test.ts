@@ -75,6 +75,7 @@ test('template execution records only supported template and source labels', asy
   const app = createPreviewHandler();
   const event = (body:string) => app.fetch(request('/api/lab-event', {method:'POST', headers:{Origin:'https://preview.example','X-QuantDash-Client':'lab'},body}),assets);
   assert.equal((await event('run.average.csdn')).status,200);
+  for(const tool of ['migration','indicators','cases','screener','download','access']) assert.equal((await event('open.'+tool+'.github')).status,200);
   assert.equal((await event('run.average.unknown')).status,400);
   assert.equal((await event('run.average.csdn.extra')).status,400);
 });

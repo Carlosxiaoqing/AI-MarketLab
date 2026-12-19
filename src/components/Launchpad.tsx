@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowRight, Bot, Braces, FileSpreadsheet, Play, SlidersHorizontal } from "lucide-react";
+import { ArrowRight, Bot, Braces, LayoutGrid, Play, SlidersHorizontal } from "lucide-react";
 
 export const sample = Array.from({ length: 30 }, (_, i) => {
   const open = +(23 + i * 0.16 + Math.sin(i * 0.57)).toFixed(2);
@@ -18,7 +18,7 @@ function mean(n: number, end: number) {
 
 const entries = [
   {id:"api", icon:Braces, label:"查询行情", detail:"预览 K 线与快照", color:"text-sky-300"},
-  {id:"export", icon:FileSpreadsheet, label:"导出 Excel", detail:"用模拟数据练习", color:"text-teal-300"},
+  {id:"research", icon:LayoutGrid, label:"研究工具", detail:"迁移 · 指标 · 导出", color:"text-teal-300"},
   {id:"ai", icon:Bot, label:"AI 工具", detail:"MCP 与 Skills", color:"text-violet-300"},
 ];
 

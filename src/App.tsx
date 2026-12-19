@@ -1,5 +1,6 @@
 import { applyQuoteSnapshot, markQuoteFailure, hasConfirmedQuote } from './utils/quoteSnapshot';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Research, toolFromURL } from "./components/Research";
 import { Launchpad } from './components/Launchpad';
 import { Studio } from './components/Studio';
 import { Header } from './components/Header';
@@ -59,7 +60,9 @@ export default function App() {
   const [strategyBars] = useState<KlineBar[]>(() => generateKlineData(STRATEGY_DEMO_STOCK, '1d', 240));
   const [interval, setKlineInterval] = useState<KlineInterval>('1d');
   // Credentials live in this page's memory only, never in durable browser storage.
-  const [studio, setStudio] = useState(()=>new URLSearchParams(location.search).get('template') || '');
+  const researchReturn = useRef("");
+  const [research,setResearch] = useState(toolFromURL);
+  const [studio, setStudio] = useState(()=>toolFromURL() ? "" : new URLSearchParams(location.search).get('template') || '');
 
   const [apiKey, setApiKey] = useState('');
   const [icpRecord, setIcpRecord] = useState('');
@@ -290,6 +293,17 @@ export default function App() {
   return (
     <div data-release={import.meta.env.VITE_RELEASE_ID} className="min-h-screen bg-[#0B0F19] text-slate-100 flex flex-col font-sans selection:bg-blue-600 selection:text-white">
       {/* 1. Top Navigation Bar */}
+      {research && <Research initial={research} suspended={isKeyModalOpen} apiKey={apiKey}
+        close={()=>setResearch("")} openKey={()=>setIsKeyModalOpen(true)}
+        load={(code,id,choice,live)=>{
+          researchReturn.current=id+":"+choice;
+          setLoadedTemplate(live?"":id);
+          setDrawerExternalCode(code);
+          setDrawerLoadTrigger(n=>n+1);
+          setResearch("");
+          navigate({workspace:"python",toolsView:"list"});
+          window.scrollTo(0,0);
+        }}/>}
       {studio && <Studio initial={studio} suspended={isKeyModalOpen} apiKey={apiKey}
         close={()=>setStudio("")} openKey={()=>setIsKeyModalOpen(true)}
         load={(code,template)=>{
@@ -310,7 +324,7 @@ export default function App() {
 
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-5">
         {activeWorkspace === 'strategy' && <>
-          <Launchpad open={id=>setStudio(id==="api"?"real:average":id)}/>
+          <Launchpad open={id=>id==="research"?setResearch("all"):setStudio(id==="api"?"real:average":id)}/>
           <StrategyShowcase
             stock={STRATEGY_DEMO_STOCK}
             bars={strategyBars}
@@ -327,7 +341,7 @@ export default function App() {
               apiKey={apiKey}
               onClearKey={handleClearKey}
               externalCode={drawerExternalCode}
-              onRealData={id=>setStudio("real:"+id)}
+              onRealData={id=>researchReturn.current.startsWith(id+":")?setResearch(researchReturn.current):setStudio("real:"+id)}
               loadedTemplate={loadedTemplate}
               externalCodeTrigger={drawerLoadTrigger}
             />
@@ -387,7 +401,7 @@ export default function App() {
         </>}
 
         {activeWorkspace === 'tools' && route.toolsView === 'list' && (
-          <ToolsList onOpenUnusual={() => navigate({ workspace: 'tools', toolsView: 'unusual' })} />
+          <ToolsList open={setResearch} onOpenUnusual={() => navigate({ workspace: 'tools', toolsView: 'unusual' })} />
         )}
 
         {activeWorkspace === 'tools' && route.toolsView === 'unusual' && (

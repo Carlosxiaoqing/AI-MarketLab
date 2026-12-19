@@ -75,3 +75,17 @@ button:not(:disabled) { cursor:pointer }
  .lab-studio > div:first-child button {font-size:13px;padding:10px 8px;white-space:nowrap}
  .lab-studio footer .lab-primary,.lab-studio footer .lab-secondary {padding:10px 7px}
 }
+.research { overflow-wrap:anywhere; line-height:1.6; padding-bottom:env(safe-area-inset-bottom) }
+.research label { min-width:0; color:#a8b8d0; font-size:12px }
+.research input,.research select,.research textarea {
+  display:block; width:100%; margin-top:.3rem; padding:.6rem;
+  background:#080f20; color:#f1f5f9; border:1px solid #273754;
+  border-radius:.55rem; font-size:14px;
+}
+.research a { color:#7dd3fc; font-size:13px }
+.research a:hover { text-decoration:underline }
+.research pre { background:#080f20; padding:.85rem; border-radius:.65rem; white-space:pre-wrap; color:#bae6fd; font-size:12px; line-height:1.65; margin-top:.6rem }
+.research details { border:1px solid #293852; border-radius:.75rem; padding:.8rem }
+.research summary { cursor:pointer; font-weight:600 }
+.research button { cursor:pointer }
+@media(max-width:640px){.research textarea {font-size:16px}}
