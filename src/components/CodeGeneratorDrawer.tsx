@@ -222,7 +222,7 @@ export const CodeGeneratorDrawer: React.FC<CodeGeneratorDrawerProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-4 p-4 border-b border-slate-800 bg-[#12192B]">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-xl bg-blue-600/20 text-blue-400 border border-blue-500/30">
-            <Terminal className="w-5 h-5" />
+            <span className="text-xs font-semibold">Py</span>
           </div>
           <div>
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
@@ -231,9 +231,7 @@ export const CodeGeneratorDrawer: React.FC<CodeGeneratorDrawerProps> = ({
                 {WEB_PREVIEW ? '浏览器运行' : '独立运行环境'}
               </span>
             </h3>
-            <p className="text-[11px] text-slate-500 mt-1">
-              {WEB_PREVIEW ? '这里只运行策略分析代码，不会自动买卖。' : '当前股票和周期只用于预填示例代码；运行时只提交编辑器里的代码，查询范围与结果由代码及其 SDK/API 决定。'}
-            </p>
+
           </div>
         </div>
 
@@ -283,7 +281,7 @@ export const CodeGeneratorDrawer: React.FC<CodeGeneratorDrawerProps> = ({
       </div>
 
       {WEB_PREVIEW ? <div className="p-4 border-b border-slate-800 bg-slate-900/40 space-y-3">
-        <p className="text-sm text-slate-300">写下你的交易想法，复制提示词交给 AI，再把生成的代码粘贴到下方运行。</p>
+
         <label className="block text-xs text-slate-400">
           你的交易想法
           <textarea value={strategyIdea} onChange={event => setStrategyIdea(event.target.value)} rows={2}
@@ -293,7 +291,7 @@ export const CodeGeneratorDrawer: React.FC<CodeGeneratorDrawerProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => void handleCopyStrategyPrompt()} className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-medium text-white hover:bg-indigo-500">{strategyPromptCopyStatus}</button>
           <a href="https://chat.deepseek.com/" target="_blank" rel="noreferrer" className="rounded-lg border border-indigo-500/50 px-3 py-2 text-xs font-medium text-indigo-200 hover:bg-indigo-900/40">打开 DeepSeek</a>
-          <span className="text-xs text-slate-500">生成代码后粘贴到下方</span>
+
         </div>
         <details className="text-xs text-slate-500">
           <summary className="w-fit cursor-pointer hover:text-slate-300">运行环境与依赖</summary>
@@ -375,7 +373,7 @@ export const CodeGeneratorDrawer: React.FC<CodeGeneratorDrawerProps> = ({
 
         {/* Editable Textarea / Code Area */}
         <div>
-          {WEB_PREVIEW && <p className="mb-2 font-sans text-[11px] text-slate-500">代码框 · 可粘贴 AI 生成的代码</p>}
+
           <textarea
             value={activeCode}
             onChange={(e) => {
@@ -396,7 +394,7 @@ export const CodeGeneratorDrawer: React.FC<CodeGeneratorDrawerProps> = ({
         <div className="border-t border-slate-800 bg-[#060A12] p-4 space-y-3">
           {completedTemplate && !executionHasError && activeCode === externalCode && (
             <div className="flex flex-wrap gap-2 items-center justify-between rounded-lg bg-sky-950/50 px-3 py-2 text-sm text-slate-300">
-              <span>当前结果来自模拟行情。</span>
+              <span>模拟结果</span>
               <button className="lab-primary" onClick={()=>onRealData?.(completedTemplate)}>换成真实行情</button>
               {!apiKey && <a className="text-sky-300 hover:underline" href={signupUrl(completedTemplate)}
                 onClick={() => trackLab("signup", completedTemplate.replace(/^average10$/, "average"))} target="_blank" rel="noreferrer">
@@ -487,7 +485,7 @@ export const CodeGeneratorDrawer: React.FC<CodeGeneratorDrawerProps> = ({
           </div>}
           {offerAiHelp && <section className="rounded-xl border border-indigo-700/50 bg-indigo-950/25 p-4 space-y-2">
             <h4 className="text-sm font-semibold text-indigo-200">这次看起来是 Python 代码报错</h4>
-            <p className="text-xs leading-relaxed text-slate-300">可以把代码和报错整理成提问发给 AI。当前页面的行情 Key 会在复制内容中遮盖；粘贴前仍请检查是否有你自己写入的其他密钥。</p>
+
             <div className="flex flex-wrap gap-2 pt-1">
               <button type="button" onClick={() => void handleCopyAiPrompt()} className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-medium text-white hover:bg-indigo-500">{aiPromptCopyStatus}</button>
               <a href="https://chat.deepseek.com/" target="_blank" rel="noreferrer" className="rounded-lg border border-indigo-500/50 px-3 py-2 text-xs font-medium text-indigo-200 hover:bg-indigo-900/40">打开 DeepSeek 对话</a>

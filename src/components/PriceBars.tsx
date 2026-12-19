@@ -39,7 +39,7 @@ export function PriceBars({ bars }: { bars: Bar[] }) {
   return <section className="my-3 rounded-xl bg-slate-950/60 p-3 text-xs tabular-nums">
     <div className="flex flex-wrap items-center justify-between gap-1">
       <strong className="text-sky-200">{stamps[index]}</strong>
-      <span className="text-slate-400">{index+1} / {n} · 移动或点选 K 线</span>
+      <span className="text-slate-400">{index+1} / {n}</span>
     </div>
     <div className="my-2 flex flex-wrap gap-x-3 gap-y-1 text-slate-300">
       <span>开 {price(bar.open)}</span><span>高 {price(bar.high)}</span>

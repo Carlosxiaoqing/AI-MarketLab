@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  Activity,
   ArrowLeftRight,
   ChartSpline,
   BookOpen,
@@ -67,22 +68,37 @@ export function toolFromURL() {
   const id = new URLSearchParams(location.search).get("tool");
   return tools.find((t) => t.id === id)?.id || "";
 }
-export function ToolCards({ open }: { open: (id: string) => void }) {
+export function ToolCards({ open, onOpenUnusual }: { open: (id: string) => void; onOpenUnusual?: () => void }) {
+  const groups = [
+    { title: "行情与策略", ids: ["screener", "unusual", "indicators", "cases"] },
+    { title: "数据与接口", ids: ["migration", "download", "access"] },
+  ];
+  const entries = onOpenUnusual
+    ? [...tools, { id: "unusual", name: "异动空间", desc: "沪深北 A 股异动阈值", icon: Activity }]
+    : tools;
   return (
-    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-      {tools.map(({ id, name, desc, icon: Icon }) => (
-        <button
-          key={id}
-          className="flex items-center gap-3 rounded-xl border border-slate-800 bg-[#101b30] p-4 text-left hover:border-blue-400/60"
-          onClick={() => open(id)}
-        >
-          <Icon className="text-sky-300" size={20} />
-          <span>
-            <strong className="block text-sm">{name}</strong>
-            <span className="text-xs text-slate-400">{desc}</span>
-          </span>
-          <ChevronRight size={16} className="ml-auto text-slate-500" />
-        </button>
+    <div className="space-y-7">
+      {groups.map(({ title, ids }, index) => (
+        <section key={title}>
+          <h2 className="mb-3 text-sm font-medium text-slate-300">{title}</h2>
+          <div className={onOpenUnusual ? "grid gap-3 sm:grid-cols-2 lg:grid-cols-4" : "grid gap-3 sm:grid-cols-2 lg:grid-cols-3"}>
+            {ids.map(id => {
+              const entry = entries.find(item => item.id === id);
+              if (!entry) return null;
+              const { name, desc, icon: Icon } = entry;
+              return (
+                <button key={id} onClick={() => id === "unusual" ? onOpenUnusual?.() : open(id)}
+                  className="group flex items-center gap-3 rounded-2xl border border-slate-800 bg-[#101a2d] p-4 text-left transition-colors hover:border-blue-400/60 hover:bg-[#14243c] sm:min-h-28">
+                  <span className={"grid size-10 shrink-0 place-items-center rounded-xl "+(index ? "bg-teal-400/10 text-teal-300" : "bg-blue-400/10 text-blue-300")}><Icon size={20} /></span>
+                  <span><strong className="block text-sm font-semibold text-white">{name}</strong>
+                    <span className="mt-1 block text-xs leading-5 text-slate-400">{desc}</span>
+                  </span>
+                  <ChevronRight size={16} className="ml-auto shrink-0 text-slate-500 group-hover:text-sky-300" />
+                </button>
+              );
+            })}
+          </div>
+        </section>
       ))}
     </div>
   );
@@ -236,10 +252,10 @@ export function Research({
       ref={modal}
       onCancel={close}
       aria-label="研究工具"
-      className="lab-studio m-auto w-[min(980px,96vw)] max-h-[90dvh] open:flex flex-col overflow-hidden rounded-2xl border border-slate-700 bg-[#0e1627] text-slate-100 backdrop:bg-black/70"
+      className="lab-studio m-auto open:flex flex-col overflow-hidden rounded-2xl border border-slate-700 bg-[#0e1627] text-slate-100 backdrop:bg-black/70"
     >
-      <div className="flex shrink-0 items-center gap-2 border-b border-slate-800 px-4 py-2">
-        <strong className="text-sm sm:text-base">研究工具</strong>
+      <div className="lab-top flex shrink-0 items-center gap-2 border-b border-slate-800 px-4 py-2">
+        <strong className={tool?"hidden md:block font-semibold":"text-base"}>研究工具</strong>
         {tool && (
           <select
             aria-label="切换工具"
@@ -264,7 +280,7 @@ export function Research({
       </div>
       <div className="flex min-h-0 flex-1">
         {tool && (
-          <nav className="hidden w-48 shrink-0 space-y-1 border-r border-slate-800 p-3 md:block">
+          <nav className="hidden w-48 overflow-y-auto shrink-0 space-y-1 border-r border-slate-800 p-3 md:block">
             {tools.map(({ id: k, name, icon: Icon }) => (
               <button
                 key={k}
@@ -280,7 +296,7 @@ export function Research({
         )}
         <div
           ref={body}
-          className="min-w-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6"
+          className="lab-scroll min-w-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6"
         >
           {tool ? (
             <Task
@@ -477,12 +493,20 @@ df.to_excel("${label}.xlsx",index=False)`
   }
   return (
     <div className="research space-y-4 text-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-bold">
+      <div className="flex flex-wrap items-center justify-end gap-2 md:justify-between">
+        <h2 className="sr-only md:not-sr-only md:mr-3 md:text-xl md:font-bold">
           {tools.find((t) => t.id === id)?.name}
         </h2>
+      {!access && (
         <button
-          className="flex items-center gap-1 py-2 text-xs text-sky-300"
+          className="mr-auto py-2 text-xs text-sky-300"
+          onClick={() => params.current?.scrollIntoView({ block: "center" })}
+        >
+          {apiKey ? "查询参数 ↓" : "真实行情 ↓"}
+        </button>
+      )}
+        <button
+          className="ml-auto flex items-center gap-1 py-2 text-xs text-sky-300"
           onClick={() => copy(link)}
         >
           <Share2 size={14} />
@@ -516,26 +540,16 @@ df.to_excel("${label}.xlsx",index=False)`
           ))}
         </div>
       )}
-      {!access && (
-        <button
-          className="text-sm text-sky-300"
-          onClick={() => params.current?.scrollIntoView({ block: "center" })}
-        >
-          {apiKey ? "切换查询参数 ↓" : "用个人 Key 查询真实行情 ↓"}
-        </button>
-      )}
       {info && (
         <section className="rounded-xl border border-blue-400/20 bg-blue-500/10 p-4">
           <h3 className="font-semibold text-blue-100">{info[0]}</h3>
-          <p className="mt-1 text-slate-300">{info[1]}</p>
+
           <details className="mt-3">
             <summary>查看计算代码</summary>
+            <p className="mt-2 text-slate-300">{info[1]}</p>
             <pre>{computation}</pre>
           </details>
-          <p className="mt-2 text-xs text-slate-400">
-            载入 Python 后点击运行代码。仅依赖 pandas 与
-            NumPy，样本不足的窗口会显示空值。
-          </p>
+
         </section>
       )}
       {migration && (
@@ -583,27 +597,20 @@ df.to_excel("${label}.xlsx",index=False)`
             <Copy size={14} />
             复制适配器代码
           </button>
-          <p className="text-xs text-slate-400">
-            {entry[5]} → {entry[4]} · timestamp →{" "}
-            {choice === "minute" ? "时间" : "日期"}（{entry[6]}） · close → 收盘
-            · volume →
-            成交量。保留原始单位，跨源比较前请核对股与手、日期与复权基准。不同源的字段可能不完全一致。
-          </p>
+          <details>
+            <summary>字段对照</summary>
+            <p className="mt-2 text-slate-300">{entry[5]} → {entry[4]} · timestamp → {choice === "minute" ? "时间" : "日期"}（{entry[6]}） · close → 收盘 · volume → 成交量（原始单位）</p>
+          </details>
         </>
       )}
-      {screen && (
-        <p>
-          自选池最多 20
-          只同市场的股票，实际数量受套餐限制。调整筛选条件不会再次请求行情。
-        </p>
-      )}
+
       {access && (
         <div className="rounded-xl bg-slate-800/65 p-4">
           <h3 className="font-semibold">
             本页研究工具已发起 {requests} 次行情请求
           </h3>
           <p className="my-2 text-xs text-slate-400">
-            仅统计这六个工具本次打开网页以来的请求，含失败，刷新清零。官方行情接口未提供账户剩余额度，请登录控制台核对用量与套餐。
+            含失败请求，刷新清零。账户额度请到控制台查看。
           </p>
           <a
             href="https://quantdash.net/dashboard/"
@@ -622,18 +629,13 @@ df.to_excel("${label}.xlsx",index=False)`
                 (screen
                   ? "股票快照"
                   : symbol + " · " + period + " · " + rows.length + " 根")
-              : "固定模拟数据 · 与输入的证券无关"}
+              : "模拟数据"}
           </h3>
           {screen ? (
             <Screen data={live ? stocks : quotes} />
           ) : (
             <>
-              {exporting && (
-                <p className="text-xs text-slate-400">
-                  CSV 立即下载。Excel
-                  载入后点击运行代码，在结果区下载工作簿。含北京时间与原始毫秒时间戳。
-                </p>
-              )}
+
               <div className="flex flex-wrap gap-2">
                 {exporting && (
                   <button
@@ -667,7 +669,7 @@ df.to_excel("${label}.xlsx",index=False)`
         className="space-y-3 rounded-xl border border-slate-700/70 bg-[#111d32] p-3 sm:p-4"
       >
         <div className="flex items-center justify-between">
-          <strong>{access ? "验证接口权限" : "使用真实行情"}</strong>
+          <strong>{access ? "验证接口权限" : "真实行情"}</strong>
           <a
             href="https://quantdash.net/pricing/"
             target="_blank"
@@ -684,7 +686,7 @@ df.to_excel("${label}.xlsx",index=False)`
             </label>
           ) : (
             <label className={screen ? "col-span-2" : ""}>
-              {screen ? "证券代码，逗号分隔" : "证券代码"}
+              {screen ? "证券代码 · 同市场最多 20 只，逗号分隔" : "证券代码"}
               {screen ? (
                 <textarea
                   rows={2}
@@ -791,16 +793,7 @@ df.to_excel("${label}.xlsx",index=False)`
             </button>
           )}
         </div>
-        <p className="text-xs text-slate-400">
-          {valid
-            ? "手动提交一次请求，消耗个人额度。" +
-              (screen
-                ? ""
-                : access
-                  ? "每次仅验证一个标的及所选接口。"
-                  : "历史数据最多近一年。")
-            : "请检查代码与数量，例如 600519.SH。批量查询请使用相同市场。"}
-        </p>
+        {!valid && <p role="alert" className="text-xs text-amber-300">请检查证券代码、市场和数量</p>}
         {notice && (
           <p role="alert" className={live ? "text-teal-300" : "text-amber-300"}>
             {notice}

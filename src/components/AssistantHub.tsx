@@ -17,7 +17,7 @@ const skills = [
 ];
 const root = "https://github.com/quantdash-net/";
 const install = {
-  "VS Code": "先安装 uv，打开下方安装页，确认命令为 uvx quantdash-mcp==0.1.0，再在本机输入个人 Key。",
+  "VS Code": "需要 uv 和个人 Key",
   "Claude Code": "claude plugin marketplace add https://github.com/quantdash-net/quantdash-skills.git\nclaude plugin install quantdash-skills@quantdash\nclaude plugin install quantdash-mcp@quantdash",
   Codex: "codex plugin marketplace add https://github.com/quantdash-net/quantdash-skills.git\ncodex plugin add quantdash-skills@quantdash",
 };
@@ -28,7 +28,7 @@ export function AssistantHub({copy}:{copy:(text:string)=>void}) {
   const link = "inline-flex items-center gap-1 text-sm text-sky-300 hover:underline py-2";
   return <section className="space-y-5">
     <div><h2 className="text-xl font-semibold">AI 量化工具</h2>
-      <p className="mt-2 text-sm text-slate-400">在自己的 AI 客户端中使用。MCP 提供 8 个只读工具，Skills 提供 12 个研究流程。</p></div>
+</div>
     <div className="grid gap-4 md:grid-cols-2">
       <div className="min-w-0 rounded-xl border border-slate-700/70 bg-slate-900 p-4">
         <h3 className="font-semibold">选择安装环境</h3>
@@ -39,7 +39,7 @@ export function AssistantHub({copy}:{copy:(text:string)=>void}) {
           <a className="lab-primary" target="_blank" rel="noreferrer" href={root+"quantdash-mcp#在-vs-code-中安装"}>打开 MCP 安装页 <ArrowUpRight size={16}/></a></> :
           <><pre className="mb-3 whitespace-pre-wrap break-all rounded-xl bg-slate-950 p-3 text-xs leading-6 text-blue-200">{install[tool]}</pre>
           <button className="lab-secondary" onClick={()=>copy(install[tool])}><Copy size={15}/>复制安装命令</button></>}
-        <p className="mt-4 text-xs leading-5 text-slate-400">Codex 命令安装技能包。查询真实行情还需配置 MCP 或 SDK 与个人 Key。不要把 Key 粘贴到对话中。</p>
+
       </div>
       <div className="min-w-0 rounded-xl border border-slate-700/70 bg-slate-900 p-4">
         <label className="font-semibold">选择研究任务

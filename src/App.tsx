@@ -347,13 +347,16 @@ export default function App() {
             />
         </div>
 
-        {(activeWorkspace === 'market' || activeWorkspace === 'tools') && (
+        {activeWorkspace === 'tools' && route.toolsView === 'list' && (
+          <ToolsList open={setResearch} onOpenUnusual={() => navigate({ workspace: 'tools', toolsView: 'unusual' })} />
+        )}
+
+        {(activeWorkspace === 'market' || (activeWorkspace === 'tools' && route.toolsView === 'unusual')) && (
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-5 lg:items-start space-y-5 lg:space-y-0">
         <div className="space-y-5 min-w-0">
         {activeWorkspace === 'market' && <>
           <section className="rounded-2xl border border-slate-800 bg-[#0F172A]/80 p-5 sm:p-6">
             <h1 className="text-xl font-bold text-white">行情数据</h1>
-            <p className="mt-2 text-sm text-slate-400">按需查看真实行情。查询失败不会影响策略练习或 Python 工作台。</p>
             {!apiKey && <button type="button" onClick={() => setIsKeyModalOpen(true)} className="mt-3 rounded-lg bg-blue-600 px-3 py-2 text-xs font-medium text-white hover:bg-blue-500">设置行情 Key</button>}
             {apiKey && <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
               <span className="text-slate-400">{apiSource}</span>
@@ -400,10 +403,6 @@ export default function App() {
           </section>
         </>}
 
-        {activeWorkspace === 'tools' && route.toolsView === 'list' && (
-          <ToolsList open={setResearch} onOpenUnusual={() => navigate({ workspace: 'tools', toolsView: 'unusual' })} />
-        )}
-
         {activeWorkspace === 'tools' && route.toolsView === 'unusual' && (
           <UnusualActivityTool
             apiKey={apiKey}
@@ -435,8 +434,7 @@ export default function App() {
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <span className="font-semibold text-slate-300">量研台 · MarketLab</span>
-            <span>·</span>
-            <span>为量化入门者提供行情、策略与 Python 运行工具</span>
+
             {icpRecord && <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer" className="text-slate-400 hover:text-white">{icpRecord}</a>}
           </div>
         </div>

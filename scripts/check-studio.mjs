@@ -58,7 +58,12 @@ try {
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()),
       "https://quantdash-marketlab.pages.dev/?template=average10");
     await dialog.getByText("换成真实行情").click();
-    await dialog.getByText(/固定模拟响应/).waitFor();
+    const bounds = await dialog.boundingBox();
+    assert.equal(await dialog.locator("tbody").count(), 0);
+    await dialog.getByRole("button", {name:"模拟数据", exact:true}).click();
+    await dialog.getByText(/30 根模拟日线/).waitFor();
+    assert.equal(await dialog.getByLabel("证券代码").count(),0);
+    assert.deepEqual(await dialog.boundingBox(),bounds);
     const chart = dialog.getByRole("slider", {name:"选择 K 线"});
     await chart.press("Home");
     assert.match(await chart.getAttribute("aria-valuetext"), /2025-01-01 08:00:00 收盘 23.55/);
@@ -71,6 +76,9 @@ try {
     assert(await dialog.locator("footer").evaluate(el => el.getBoundingClientRect().bottom <= innerHeight+1));
     await dialog.getByText("AI 工具").click();
     assert.equal(await dialog.locator("select option").count(), 12);
+    assert.deepEqual(await dialog.boundingBox(),bounds);
+    await dialog.getByText("场景模板").click();
+    assert.deepEqual(await dialog.boundingBox(),bounds);
     assert.equal(calls.length, 0);
     await page.goto(base + "/?template=drawdown&utm_source=csdn#private");
 
@@ -98,8 +106,10 @@ try {
     assert(events.includes("run.drawdown.csdn"));
     await page.getByText("模板中心", { exact: true }).click();
     await dialog.getByText("API 调试").click();
+    await dialog.getByRole("button",{name:"真实查询",exact:true}).click();
+    assert.equal(await dialog.locator("tbody").count(),0);
     await dialog.getByLabel("证券代码").fill("000001.SZ");
-    await dialog.getByText("设置 Key 后查询").click();
+    await dialog.getByRole("button", { name: "绑定个人 Key", exact:true }).click();
     await page.locator("#quantdash-api-key").fill("test-only-key");
     await page.locator("#quantdash-api-key").press("Enter");
     assert.equal(await dialog.getByLabel("证券代码").inputValue(), "000001.SZ");

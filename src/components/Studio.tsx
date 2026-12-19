@@ -8,7 +8,6 @@ import {
   X,
   Play,
   Share2,
-  Terminal,
   CandlestickChart,
 } from "lucide-react";
 import {
@@ -90,6 +89,7 @@ export function Studio({
   const days = initial==="average10" || initial==="real:average10" ? 10 : 20;
   const examples = templates(days);
   const dialog = useRef<HTMLDialogElement>(null);
+  const [demo, setDemo] = useState(!apiKey.trim() && !initial.startsWith("real:"));
   const [analysis, setAnalysis] = useState(initial.startsWith("real:") ? initial.slice(5).replace(/^average10$/,"average") : "");
   const [id, choose] = useState(analysis ? "api" :
     initial === "api" || initial === "ai" || examples.some(x=>x[0]===initial) ? initial : "average");
@@ -122,7 +122,7 @@ export function Studio({
     setDenied(false);
     say("");
     setBusy(false);
-  }, [id, mode, symbol, period, count, adjust, apiKey]);
+  }, [id, mode, symbol, period, count, adjust, apiKey, demo]);
   const ai = id === "ai";
   const api = id === "api",
     item = examples.find((x) => x[0] === id) || examples[0];
@@ -169,7 +169,7 @@ export function Studio({
     }
   }
   async function query() {
-    if (!valid || busy) return;
+    if (demo || !valid || busy) return;
     if (!apiKey.trim()) {
       openKey();
       return;
@@ -202,12 +202,13 @@ export function Studio({
       if (request.current === c) setBusy(false);
     }
   }
-  const simulated = !apiKey.trim();
-  const data = simulated ? (quote ? snapshot : preview) : result?.data;
+  const unbound = !apiKey.trim();
+  const data = demo ? (quote ? snapshot : preview) : result?.data;
   const selected = examples.find(x=>x[0]===analysis) || examples[0];
   const market = ({SH:"沪市",SZ:"深市",BJ:"北交所",HK:"港股",US:"美股"} as Record<string,string>)[symbol.split(".").pop()!] || "未识别市场";
   const access = quote ? "行情快照" : (period.endsWith("m") ? "分钟 K 线" : "日 / 周 / 月 K 线");
   function switchToReal(){
+    setDemo(false);
     setAnalysis(id);
     setMode("klines");setPeriod("1d");setView("表格");setCount(30);
     choose("api");
@@ -241,9 +242,9 @@ export function Studio({
       ref={dialog}
       aria-label="模板中心"
       onCancel={close}
-      className="lab-studio m-auto w-[min(940px,96vw)] max-h-[90dvh] open:flex flex-col overflow-hidden rounded-2xl border border-slate-700 bg-[#0e1627] text-slate-100 shadow-2xl backdrop:bg-black/70"
+      className="lab-studio m-auto open:flex flex-col overflow-hidden rounded-2xl border border-slate-700 bg-[#0e1627] text-slate-100 shadow-2xl backdrop:bg-black/70"
     >
-      <div className="shrink-0 flex items-center p-2 sm:p-4 border-b border-slate-800 bg-[#0e1627] gap-2">
+      <div className="lab-top shrink-0 flex items-center px-3 sm:px-5 border-b border-slate-800 bg-[#0e1627] gap-2">
         <button
           className={api || ai ? secondary : action}
           onClick={() => choose("average")}
@@ -265,7 +266,7 @@ export function Studio({
           <X size={20} />
         </button>
       </div>
-      <div ref={content} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
+      <div ref={content} className="lab-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
         {ai ? <AssistantHub copy={copy}/> : !api ? (
           <div className="grid gap-5 md:grid-cols-[220px_1fr]">
             <div className="grid grid-cols-3 md:grid-cols-1 gap-2">
@@ -290,31 +291,31 @@ export function Studio({
             </div>
             <section className="min-w-0">
               <div className="flex gap-2 items-center text-teal-300 text-xs">
-                <CandlestickChart size={17} />免 Key · 30 根合成日线
+                <CandlestickChart size={17} />模拟数据 · 30 根日线
               </div>
-              <h2 className="text-2xl font-semibold mt-3">{item[1]}</h2>
+              <h2 className="text-xl font-semibold mt-3">{item[1]}</h2>
               <PriceBars bars={sample.map((bar,i)=>({...bar,timestamp:preview.timestamp[i]}))} />
               <pre className="text-xs text-sky-200 bg-slate-950 p-4 rounded-xl overflow-auto leading-6">
                 {item[3]}
               </pre>
-              <p className="my-4 text-sm text-slate-400">
-                在浏览器中打开完整代码后点击运行。模拟结果仅供练习，未计入交易成本。
-              </p>
+
             </section>
           </div>
         ) : (
           <section>
-            <h2 className="flex items-center gap-2 text-xl font-semibold">
-              <Terminal size={21} />
-              QuantDash API
-            </h2>
-            <div className="mt-3 flex items-center justify-between gap-2 text-xs">
-              <span className={simulated?"text-teal-300":"text-sky-300"}>{simulated?"模拟预览 · 无需 Key":"个人 Key 已绑定 · 按次查询"}</span>
-              <span className="text-slate-400">{simulated?"参数仅更新代码示例":"查询消耗个人额度"}</span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-semibold sm:text-xl">QuantDash API</h2>
+              <div className="inline-flex rounded-xl bg-slate-950/70 p-1 text-sm" role="group" aria-label="数据来源">
+                {[true,false].map(sampleMode=><button key={String(sampleMode)} aria-pressed={demo===sampleMode}
+                  className="rounded-lg px-2 py-2 text-xs sm:px-3 sm:text-sm text-slate-400 aria-pressed:bg-blue-600 aria-pressed:text-white"
+                  onClick={()=>{setDemo(sampleMode);setView("表格")}}>
+                  {sampleMode?"模拟数据":"真实查询"}
+                </button>)}
+              </div>
             </div>
             <fieldset
               disabled={busy}
-              className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs text-slate-400 my-5"
+              className="grid grid-cols-2 sm:grid-cols-5 items-end gap-3 text-xs text-slate-400 my-4"
             >
               <label>
                 接口
@@ -327,6 +328,7 @@ export function Studio({
                   <option value="quotes">行情快照</option>
                 </select>
               </label>
+              {demo && !snippet[view] ? <span className="self-end py-3 text-teal-300 sm:col-span-4">{quote?"模拟快照":"30 根模拟日线"} · 免 Key</span> : <>
               <label>
                 证券代码
                 <input
@@ -378,40 +380,38 @@ export function Studio({
                   </label>
                 </>
               )}
+              </>}
             </fieldset>
-            <div className="mb-4 rounded-xl bg-slate-800/60 px-3 py-3 text-xs leading-5 text-slate-300">
-              <div className="flex items-center justify-between gap-2">
-                <strong className="text-slate-100">{valid ? market+" · "+access : "请检查证券代码及查询数量"}</strong>
-                <a className="shrink-0 text-sky-300" href="https://quantdash.net/pricing/" target="_blank" rel="noreferrer">对照套餐 ↗</a>
-              </div>
-              <p>{quote?"需开通对应市场的快照权限。":"需开通对应市场及 "+period+" 周期权限，历史范围最多近一年。"}实际可用范围以个人账户为准。</p>
-            </div>
-            {!quote && <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-slate-300">
-              <label>查询后练习
+            {!demo && <div className="mb-4 flex items-center justify-between gap-2 text-xs text-slate-400">
+              <span>{valid ? market+" · "+access : "请检查证券代码及查询数量"}</span>
+              <a className="shrink-0 text-sky-300" href="https://quantdash.net/pricing/" target="_blank" rel="noreferrer">套餐权限 ↗</a>
+            </div>}
+            {!demo && !quote && result && rows.length>0 && <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-slate-300">
+              <label>分析模板
                 <select className="ml-2 rounded-lg bg-slate-800 px-2 py-2" value={selected[0]} onChange={e=>setAnalysis(e.target.value)}>
                   {examples.map(([key,title])=><option key={key} value={key}>{title}{key==="average" ? " 5 / "+days : ""}</option>)}
                 </select>
               </label>
-              {result && rows.length>0 && <button className="lab-primary" onClick={()=>load(realCode(),"")}>载入查询结果 · {selected[1]} →</button>}
-              {result && rows.length>0 && <span>仅载入已返回的数据，进入工作台后手动运行。</span>}
+              <button className="lab-primary" onClick={()=>load(realCode(),"")}>载入查询结果 · {selected[1]} →</button>
+
               {selected[0]==="average" && (result ? rows.length : count)<days && <span>{days} 期均线至少需要 {days} 根 K 线。</span>}
             </div>}
             {denied && (
               <div role="alert" className="mb-3 rounded-lg bg-amber-950/40 p-3 text-sm text-amber-100">
                 <p>当前 Key 无法查询 {symbol} 的{quote ? "行情快照" : period + " K 线"}。请核对套餐支持的市场、接口和周期。</p>
-                <p className="mt-1">仍可复制示例代码，或用 30 根合成日线练习，无需 Key。</p>
+
                 <div className="mt-2 flex flex-wrap gap-4">
                   <button className="underline" onClick={() => choose("average")}>试用双均线模板</button>
                   <a className="underline" href="https://quantdash.net/pricing/" target="_blank" rel="noreferrer">查看套餐与权限</a>
                 </div>
               </div>
             )}
-            <div className="flex gap-1 flex-wrap border-b border-slate-700">
+            <div className="flex justify-between sm:justify-start sm:gap-1 border-b border-slate-700">
               {["表格", "JSON", "Python", "curl", "JavaScript"].map((t) => (
                 <button
                   key={t}
                   className={
-                    "p-2 text-sm " +
+                    "px-1 py-2 text-xs sm:px-2 sm:text-sm " +
                     (view === t
                       ? "text-sky-300 border-b-2 border-sky-400"
                       : "text-slate-400")
@@ -422,7 +422,7 @@ export function Studio({
                 </button>
               ))}
             </div>
-            {simulated && !snippet[view] && <p className="mt-3 text-xs leading-5 text-teal-300">固定模拟响应 · {quote?"1 条合成快照":"30 根合成日线"}，与所选证券和参数无关，不消耗额度。</p>}
+
             {snippet[view] ? (
               <div>
                 <pre className="p-4 text-xs overflow-auto bg-slate-950">
@@ -438,7 +438,7 @@ export function Studio({
               </div>
             ) : !data ? (
               <p className="p-6 text-sm text-slate-400">
-                等待查询 · 示例代码不含个人密钥
+                {unbound?"绑定个人 Key 后可查询":"等待查询"}
               </p>
             ) : view === "JSON" ? (
               <pre className="p-4 text-xs overflow-auto max-h-72">
@@ -446,20 +446,18 @@ export function Studio({
               </pre>
             ) : (
               <>
-                <p className="text-xs my-2">
-                  {result ? rows.length+" 条 · "+result.ms+" ms · 真实行情 · " : ""}北京时间 UTC+8 · 原始时间戳为毫秒 · 成交量沿用接口单位<span className="sm:hidden"> · 横滑查看更多列</span>
-                </p>
+                {!demo && result && <p className="mt-3 text-xs text-teal-300">真实行情 · {symbol} · {rows.length} 条 · {result.ms} ms</p>}
                 {!quote && (
                   <PriceBars key={result ? "live" : "demo"} bars={rows} />
                 )}
-                <div className="overflow-auto max-h-60">
+                <div className="mt-3 overflow-auto max-h-60">
                   <table className="text-xs text-right w-full tabular-nums whitespace-nowrap">
                     <thead className="sticky top-0 bg-[#111c30] z-10">
                       <tr>
                         <th className="sticky left-0 bg-[#111c30] p-2 text-left">北京时间<span className="block text-slate-400">UTC+8</span></th>
                         {columns.map((k) => (
                           <th className="p-2" key={k}>
-                            <span className="block whitespace-nowrap text-slate-400">{labels[k]}</span>{k}
+                            <span className="block whitespace-nowrap text-slate-400">{labels[k]}{k==="timestamp"?" (ms)":""}</span>{k}
                           </th>
                         ))}
                       </tr>
@@ -486,7 +484,7 @@ export function Studio({
           <button className={secondary} onClick={()=>copy("https://quantdash-marketlab.pages.dev/?template="+shareId)}>
             <Share2 size={15}/>{ai?"分享工具页":"分享模板"}
           </button>
-          {api && !simulated && <button className={secondary} onClick={openKey}>管理 Key</button>}
+          {api && !unbound && !demo && <button className={secondary} onClick={openKey}>管理 Key</button>}
         </div>
       </div>
       <footer className="lab-actions shrink-0 border-t border-slate-800 bg-[#101b30] px-3 pt-3 sm:px-6">
@@ -496,13 +494,15 @@ export function Studio({
             <button className="lab-primary" onClick={loadDemo}><Play size={15}/>载入 Python 工作台</button>
             <button className="lab-secondary" onClick={switchToReal}>换成真实行情</button>
           </>}
-          {api && <button className="lab-primary" disabled={busy || !valid} onClick={query}>
-            {busy?"查询中…":simulated?"设置 Key 后查询":"运行查询"}
+          {api && demo && <button className="lab-primary" onClick={()=>{setDemo(false);setView("表格")}}>换成真实行情</button>}
+          {api && !demo && !unbound && <span className="text-xs text-slate-400">使用个人额度</span>}
+          {api && !demo && <button className="lab-primary" disabled={busy || !valid} onClick={query}>
+            {busy?"查询中…":unbound?"绑定个人 Key":"运行查询"}
           </button>}
           {ai && <button className="lab-secondary" onClick={()=>choose("api")}>体验 API</button>}
-          {simulated && <a className="inline-flex min-h-10 items-center gap-1 text-sm text-sky-300 max-sm:mx-auto"
+          {unbound && <a className="inline-flex min-h-10 items-center gap-1 text-sm text-sky-300 max-sm:mx-auto"
             href={signup} onClick={()=>!ai && trackLab("signup",id)} target="_blank" rel="noreferrer">
-            获取真实行情 Key <ArrowUpRight size={15}/>
+            获取 Key <ArrowUpRight size={15}/>
           </a>}
         </div>
       </footer>

@@ -27,9 +27,9 @@ export const ReviewSessionPanel: React.FC<ReviewSessionPanelProps> = ({
     <aside className="space-y-4 lg:sticky lg:top-20">
       <section className="rounded-2xl border border-slate-800 bg-[#0F172A]/80 p-4 sm:p-5">
         <h2 className="text-sm font-semibold text-white">本次复盘</h2>
-        <p className="mt-1 text-[11px] text-slate-500">只保存在这台浏览器本地，关闭站点后仍可保留到下次。</p>
+
         {basket.length === 0 ? (
-          <p className="mt-3 text-sm text-slate-400">还没有加入本次复盘的股票。在行情标头或异动结果里点「加入本次复盘」。</p>
+          <p className="mt-3 text-sm text-slate-400">暂无复盘标的</p>
         ) : (
           <ul className="mt-3 space-y-2">
             {basket.map((item) => (
@@ -47,9 +47,9 @@ export const ReviewSessionPanel: React.FC<ReviewSessionPanelProps> = ({
 
       <section className="rounded-2xl border border-slate-800 bg-[#0F172A]/80 p-4 sm:p-5">
         <h2 className="text-sm font-semibold text-white">最近查看</h2>
-        <p className="mt-1 text-[11px] text-slate-500">自动记下最近 10 条，不会自动全部加入本次复盘。</p>
+
         {recent.length === 0 ? (
-          <p className="mt-3 text-sm text-slate-400">最近还没有查看过股票。</p>
+          <p className="mt-3 text-sm text-slate-400">暂无记录</p>
         ) : (
           <ul className="mt-3 space-y-2">
             {recent.map((item) => (

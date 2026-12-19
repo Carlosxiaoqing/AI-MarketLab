@@ -51,9 +51,11 @@ try {
     const dialog = page.locator("dialog");
     const button = (name) => dialog.getByRole("button", { name, exact: true });
     const change = async (id, title) => {
+      const bounds = await dialog.boundingBox();
       if (width < 768) await dialog.getByLabel("切换工具").selectOption(id);
       else await button(title).click();
       await dialog.getByRole("heading", { name: title, exact: true }).waitFor();
+      assert.deepEqual(await dialog.boundingBox(),bounds);
     };
     await page.goto(base + "?tool=migration&case=hk&key=ignored");
     await button("复制适配器代码").click();
