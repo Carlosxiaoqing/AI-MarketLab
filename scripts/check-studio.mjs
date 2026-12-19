@@ -43,8 +43,27 @@ try {
       });
     });
     await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.goto(base + "/?template=drawdown&utm_source=csdn#private");
     const dialog = page.locator("dialog");
+    await page.goto(base);
+    await page.getByText("运行示例", { exact:true }).click();
+    await page.getByText(/^MA20/).first().waitFor();
+    await page.getByText("10 日", { exact:true }).first().click();
+    await page.getByText("查看 Python", {exact:true}).click();
+    assert.match(await dialog.locator("pre").innerText(), /rolling\(10\)/);
+    await dialog.getByText("分享模板").click();
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()),
+      "https://quantdash-marketlab.pages.dev/?template=average10");
+    await dialog.getByText("换成真实行情").click();
+    await dialog.getByText(/固定模拟响应/).waitFor();
+    await dialog.locator("select").first().selectOption("quotes");
+    await dialog.getByText("JSON", {exact:true}).click();
+    assert.match(await dialog.locator("pre").innerText(), /DEMO/);
+    assert(await dialog.locator("footer").evaluate(el => el.getBoundingClientRect().bottom <= innerHeight+1));
+    await dialog.getByText("AI 工具").click();
+    assert.equal(await dialog.locator("select option").count(), 12);
+    assert.equal(calls.length, 0);
+    await page.goto(base + "/?template=drawdown&utm_source=csdn#private");
+
     await dialog.waitFor();
     await dialog.getByText("分享模板").click();
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()),
@@ -66,9 +85,12 @@ try {
     assert(events.includes("run.drawdown.csdn"));
     await page.getByText("模板中心", { exact: true }).click();
     await dialog.getByText("API 调试").click();
+    await dialog.getByLabel("证券代码").fill("000001.SZ");
     await dialog.getByText("设置 Key 后查询").click();
     await page.locator("#quantdash-api-key").fill("test-only-key");
     await page.locator("#quantdash-api-key").press("Enter");
+    assert.equal(await dialog.getByLabel("证券代码").inputValue(), "000001.SZ");
+    assert(!calls.some(url => url.includes("000001.SZ")));
     await dialog.getByText("运行查询").click();
     await dialog.getByText(/1 条 ·/).waitFor();
     await dialog.getByText("分享模板").click();
@@ -80,6 +102,13 @@ try {
     assert(
       !(await dialog.locator("pre").innerText()).includes("test-only-key"),
     );
+    await dialog.getByText(/载入查询结果/).click();
+    await page.waitForFunction(() => Array.from(document.querySelectorAll("#code-drawer textarea")).some(el => el.value.includes("真实行情 · 000001.SZ")));
+    const code = await page.locator("#code-drawer textarea").last().inputValue();
+    assert.match(code, /真实行情 · 000001.SZ/);
+    assert(!code.includes("test-only-key"));
+    await page.getByText("模板中心", { exact: true }).click();
+    await dialog.getByText("API 调试").click();
     await page.route("**/api/market/http", route => route.fulfill({ json: { status: 403, body: "" } }));
     await dialog.getByLabel("证券代码").fill("00700.HK");
     await dialog.getByText("运行查询").click();

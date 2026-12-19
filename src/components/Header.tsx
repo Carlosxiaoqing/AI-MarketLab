@@ -26,7 +26,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenQuickStart,
 }) => {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 px-6 py-3.5 border-b border-slate-800/80 bg-[#0E131F]/90 backdrop-blur-md sticky top-0 z-40">
+    <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 px-3 sm:px-5 py-2.5 border-b border-slate-800/80 bg-[#0E131F]/90 backdrop-blur-md sticky top-0 z-40">
       {/* Zone 1: Single text element wordmark */}
       <div className="flex items-center gap-3 shrink-0">
         <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white font-bold text-sm shadow-md shadow-blue-500/20">
@@ -34,14 +34,14 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
         <a href="/" className="text-base font-bold tracking-tight text-white whitespace-nowrap hover:text-blue-400 transition-colors flex items-center gap-2">
           <span>量研台</span>
-          <span className="text-xs font-normal text-slate-400 px-2 py-0.5 rounded bg-slate-800/80 border border-slate-700/50">
+          <span className="hidden 2xl:inline text-xs font-normal text-slate-400 px-2 py-0.5 rounded bg-slate-800/80 border border-slate-700/50">
             行情练习 · 策略回测 · Python
           </span>
         </a>
       </div>
 
       {/* Navigation to available features on desktop and mobile. */}
-      <nav aria-label="主要功能" className="order-last flex w-full flex-wrap items-center gap-5 text-sm font-medium lg:order-none lg:w-auto">
+      <nav aria-label="主要功能" className="order-last flex w-full items-center justify-between gap-1 sm:gap-4 text-xs sm:text-sm font-medium lg:order-none lg:w-auto">
         {NAV_ITEMS.map(([workspace, label]) => (
           <button
             key={workspace}
@@ -53,15 +53,15 @@ export const Header: React.FC<HeaderProps> = ({
             {label}
           </button>
         ))}
-      <button onClick={onStudio} className="rounded-lg bg-blue-500/15 text-blue-300 px-3 py-1.5 hover:bg-blue-500/25">模板中心</button></nav>
+      <button onClick={onStudio} className="rounded-lg bg-blue-500/15 text-blue-300 whitespace-nowrap px-1.5 sm:px-3 py-2 hover:bg-blue-500/25">模板中心</button></nav>
 
       {/* Zone 3: 1 primary action */}
-      <div className="w-full lg:w-auto lg:ml-auto max-w-full flex flex-wrap items-center justify-start lg:justify-end gap-2">
+      <div className="ml-auto max-w-full flex flex-wrap items-center justify-start lg:justify-end gap-2">
         <button
           type="button"
           onClick={onOpenQuickStart}
           title="打开新手快速上手指南"
-          className="px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:text-white transition-colors flex items-center gap-1.5 whitespace-nowrap"
+          className="hidden sm:flex px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:text-white transition-colors items-center gap-1.5 whitespace-nowrap"
         >
           <BookOpen className="w-3.5 h-3.5" />
           <span>新手指南</span>
@@ -80,12 +80,12 @@ export const Header: React.FC<HeaderProps> = ({
         </button>}
 
         <a
-          href="https://quantdash.net/"
+          href="https://quantdash.net/auth/register/"
           target="_blank"
           rel="noreferrer"
-          className="px-3.5 py-1.5 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-500 active:bg-blue-700 transition-colors whitespace-nowrap shadow-sm shadow-blue-500/30 flex items-center gap-1.5"
+          className="px-2 py-2 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-500 active:bg-blue-700 transition-colors whitespace-nowrap shadow-sm shadow-blue-500/30 flex items-center gap-1.5"
         >
-          <span>获取免费行情 Key</span>
+          <span>获取<span className="hidden sm:inline">免费行情</span> Key</span>
           <ExternalLink className="w-3 h-3" />
         </a>
 
@@ -93,7 +93,7 @@ export const Header: React.FC<HeaderProps> = ({
           href="https://docs.quantdash.net/zh-Hans/sdk/python-quickstart"
           target="_blank"
           rel="noreferrer"
-          className="px-3 py-1.5 text-xs font-medium text-slate-300 bg-slate-800/80 border border-slate-700/80 rounded-lg hover:text-white hover:bg-slate-800 transition-colors whitespace-nowrap flex items-center gap-1.5"
+          className="hidden xl:flex px-3 py-1.5 text-xs font-medium text-slate-300 bg-slate-800/80 border border-slate-700/80 rounded-lg hover:text-white hover:bg-slate-800 transition-colors whitespace-nowrap items-center gap-1.5"
         >
           <BookOpen className="w-3.5 h-3.5" />
           <span>Python SDK 快速入门</span>

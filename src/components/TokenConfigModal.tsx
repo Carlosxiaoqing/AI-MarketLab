@@ -111,7 +111,7 @@ export const TokenConfigModal: React.FC<TokenConfigModalProps> = ({
             </div>
             <p className="text-slate-400 text-[11px] leading-relaxed">Key 只保存在当前页面，刷新后需要重新输入。</p>
             <div className="border-t border-slate-800 pt-2 text-[11px] leading-relaxed text-slate-400">
-              <p>免费 A 股：日 K 每分钟 10 次，每次 1 只，不限历史。</p>
+              <p>免费 A 股：日 K 每分钟 10 次，每次 1 只，历史范围最多近一年，具体以账户权限为准。</p>
               <p>实时快照：每分钟 10 次，每次最多 5 只。</p>
             </div>
           </div>

@@ -27,6 +27,7 @@ const preparedOptionalPackageGroups = new Set<string>((browserPythonAssets as { 
 const availableOptionalPackageGroups = Object.keys(browserPythonAssets.packageGroups || {}).filter(group => preparedOptionalPackageGroups.has(group));
 
 interface CodeGeneratorDrawerProps {
+  onRealData?: (id:string)=>void;
   loadedTemplate?: string;
   stock: StockSymbol;
   interval: KlineInterval;
@@ -43,6 +44,7 @@ export const CodeGeneratorDrawer: React.FC<CodeGeneratorDrawerProps> = ({
   onClearKey,
   externalCode,
   externalCodeTrigger,
+  onRealData,
   loadedTemplate,
 }) => {
   const [activeTab, setActiveTab] = useState<CodeTab>('sdk');
@@ -105,6 +107,7 @@ export const CodeGeneratorDrawer: React.FC<CodeGeneratorDrawerProps> = ({
   useEffect(() => {
     if (externalCode && externalCode.trim().length > 0) {
       if (WEB_PREVIEW) setActiveTab('sdk');
+      setExecutionResult(null); setCompletedTemplate("");
       setCustomCode(externalCode);
       setUseRunKey(false); setIsEditing(true);
     }
@@ -113,7 +116,7 @@ export const CodeGeneratorDrawer: React.FC<CodeGeneratorDrawerProps> = ({
   useEffect(()=>{ if(isEditing) setUseRunKey(false); },[apiKey,isEditing]);
   const activeCode = isEditing ? customCode : standardSnippet;
   const keyMissing = WEB_PREVIEW && !isEditing && ['sdk','requests'].includes(activeTab) && (!apiKey || !useRunKey);
-  const strategyPrompt = `你是量化 Python 助教。请把下面的交易想法写成可在量研台 Python 工作台直接运行的完整代码。\n\n官方文档（必须严格依据此文档）：https://docs.quantdash.net/zh-Hans/sdk/python-quickstart\n\n要求：\n1. 只使用官方文档明确提供的 QuantDash Python SDK 接口、参数和返回字段。禁止猜测或编造；文档未说明时，先指出缺少的信息，不要生成虚构接口。\n2. 使用 \`from quantdash import QuantDash\` 和页面已设置的 \`QUANTDASH_API_KEY\`，不要向我索要、硬编码或打印密钥。\n3. 默认获取 A 股单只标的日 K（${stock.symbol}，周期 1d，最多请求一只标的）；免费方案日 K 支持每分钟 10 次、每次 1 只、不限历史。代码只发起本次策略所需的查询。\n4. 只做历史分析或模拟回测，不连接券商、不提交真实订单、不自动买卖。\n5. 运行环境是浏览器 Python，已有 pandas、NumPy 和 QuantDash SDK。不要要求安装任意软件包或访问其他网站。\n6. 输出中文说明和一段完整、可直接粘贴运行的 Python 代码。若接口权限或参数不支持，应清楚说明，不要把接口问题伪装成代码错误。\n\n我的交易想法：\n${strategyIdea.trim() || '请先询问我希望使用的买入和卖出规则，不要自行假设策略条件。'}\n\n默认标的：${stock.name}（${stock.symbol}）\n`;
+  const strategyPrompt = `你是量化 Python 助教。请把下面的交易想法写成可在量研台 Python 工作台直接运行的完整代码。\n\n官方文档（必须严格依据此文档）：https://docs.quantdash.net/zh-Hans/sdk/python-quickstart\n\n要求：\n1. 只使用官方文档明确提供的 QuantDash Python SDK 接口、参数和返回字段。禁止猜测或编造；文档未说明时，先指出缺少的信息，不要生成虚构接口。\n2. 使用 \`from quantdash import QuantDash\` 和页面已设置的 \`QUANTDASH_API_KEY\`，不要向我索要、硬编码或打印密钥。\n3. 默认获取 A 股单只标的日 K（${stock.symbol}，周期 1d，最多请求一只标的）；免费方案日 K 支持每分钟 10 次、每次 1 只、历史范围最多近一年，具体以账户权限为准。代码只发起本次策略所需的查询。\n4. 只做历史分析或模拟回测，不连接券商、不提交真实订单、不自动买卖。\n5. 运行环境是浏览器 Python，已有 pandas、NumPy 和 QuantDash SDK。不要要求安装任意软件包或访问其他网站。\n6. 输出中文说明和一段完整、可直接粘贴运行的 Python 代码。若接口权限或参数不支持，应清楚说明，不要把接口问题伪装成代码错误。\n\n我的交易想法：\n${strategyIdea.trim() || '请先询问我希望使用的买入和卖出规则，不要自行假设策略条件。'}\n\n默认标的：${stock.name}（${stock.symbol}）\n`;
   useEffect(() => { runController.current?.abort(); setExecutionResult(null); setRunMessage(''); }, [apiKey]);
 
   const handleCopy = async () => {
@@ -149,7 +152,7 @@ export const CodeGeneratorDrawer: React.FC<CodeGeneratorDrawerProps> = ({
       const completed = WEB_PREVIEW && loadedTemplate && activeCode === externalCode && result.status !== 'error'
         && !result.stdout.some(line => line.includes('Traceback (most recent call last):') || /运行异常[:：]/.test(line));
       setCompletedTemplate(completed ? loadedTemplate : "");
-      if (completed) trackLab("run", loadedTemplate);
+      if (completed) trackLab("run", loadedTemplate.replace(/^average10$/, "average"));
     } finally { runController.current = null; setIsRunning(false); setRunMessage(''); }
   };
   const recoverJob = async () => {
@@ -386,13 +389,14 @@ export const CodeGeneratorDrawer: React.FC<CodeGeneratorDrawerProps> = ({
       {/* 3. In-Browser Interactive Execution Terminal Output */}
       {executionResult && (
         <div className="border-t border-slate-800 bg-[#060A12] p-4 space-y-3">
-          {completedTemplate && !apiKey && !executionHasError && (
+          {completedTemplate && !executionHasError && activeCode === externalCode && (
             <div className="flex flex-wrap gap-2 items-center justify-between rounded-lg bg-sky-950/50 px-3 py-2 text-sm text-slate-300">
-              <span>示例使用模拟行情。想用真实数据验证？</span>
-              <a className="text-sky-300 hover:underline" href={signupUrl(completedTemplate)}
-                onClick={() => trackLab("signup", completedTemplate)} target="_blank" rel="noreferrer">
+              <span>当前结果来自模拟行情。</span>
+              <button className="lab-primary" onClick={()=>onRealData?.(completedTemplate)}>换成真实行情</button>
+              {!apiKey && <a className="text-sky-300 hover:underline" href={signupUrl(completedTemplate)}
+                onClick={() => trackLab("signup", completedTemplate.replace(/^average10$/, "average"))} target="_blank" rel="noreferrer">
                 注册并获取行情 Key ↗
-              </a>
+              </a>}
             </div>
           )}
           {/* Terminal Title Bar */}

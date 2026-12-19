@@ -1,5 +1,6 @@
 import { applyQuoteSnapshot, markQuoteFailure, hasConfirmedQuote } from './utils/quoteSnapshot';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Launchpad } from './components/Launchpad';
 import { Studio } from './components/Studio';
 import { Header } from './components/Header';
 import { StockSearchSelector } from './components/StockSearchSelector';
@@ -58,8 +59,8 @@ export default function App() {
   const [strategyBars] = useState<KlineBar[]>(() => generateKlineData(STRATEGY_DEMO_STOCK, '1d', 240));
   const [interval, setKlineInterval] = useState<KlineInterval>('1d');
   // Credentials live in this page's memory only, never in durable browser storage.
-  const [studio, setStudio] = useState(()=>new URLSearchParams(location.search).has('template'));
-  const [resumeStudio, setResumeStudio] = useState(false);
+  const [studio, setStudio] = useState(()=>new URLSearchParams(location.search).get('template') || '');
+
   const [apiKey, setApiKey] = useState('');
   const [icpRecord, setIcpRecord] = useState('');
   useEffect(() => {
@@ -166,14 +167,6 @@ export default function App() {
     };
   }, []);
 
-
-  useEffect(() => {
-    try {
-      if (!studio && localStorage.getItem('marketlab_quickstart_dismissed') !== 'true') setIsQuickStartOpen(true);
-    } catch {
-      setIsQuickStartOpen(true);
-    }
-  }, []);
 
   useEffect(() => {
     const client = new QuantDashMarketClient(apiKey);
@@ -297,8 +290,17 @@ export default function App() {
   return (
     <div data-release={import.meta.env.VITE_RELEASE_ID} className="min-h-screen bg-[#0B0F19] text-slate-100 flex flex-col font-sans selection:bg-blue-600 selection:text-white">
       {/* 1. Top Navigation Bar */}
-      {studio && <Studio apiKey={apiKey} close={()=>setStudio(false)} openKey={()=>{const target = new URL(location.href);target.searchParams.set("template","api");window.history.replaceState(null,"",target);setStudio(false);setResumeStudio(true);setIsKeyModalOpen(true)}} load={(code,template)=>{setLoadedTemplate(template); setDrawerExternalCode(code);setDrawerLoadTrigger(n=>n+1);setStudio(false);navigate({workspace:'python',toolsView:'list'});window.scrollTo(0,0)}}/>}
-      <Header onStudio={()=>setStudio(true)}
+      {studio && <Studio initial={studio} suspended={isKeyModalOpen} apiKey={apiKey}
+        close={()=>setStudio("")} openKey={()=>setIsKeyModalOpen(true)}
+        load={(code,template)=>{
+          setLoadedTemplate(template);
+          setDrawerExternalCode(code);
+          setDrawerLoadTrigger(n=>n+1);
+          setStudio("");
+          navigate({workspace:'python',toolsView:'list'});
+          window.scrollTo(0,0);
+        }}/>}
+      <Header onStudio={()=>setStudio('average')}
         hasCustomKey={apiKey.trim().length > 0}
         activeWorkspace={activeWorkspace}
         onSelectWorkspace={handleSelectWorkspace}
@@ -308,11 +310,7 @@ export default function App() {
 
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-5">
         {activeWorkspace === 'strategy' && <>
-          <section className="rounded-2xl border border-blue-900/50 bg-gradient-to-br from-[#111D35] via-[#101827] to-[#111827] p-5 sm:p-7 shadow-xl">
-            <p className="text-xs font-semibold tracking-wide text-blue-300">策略练习</p>
-            <h1 className="mt-2 text-xl sm:text-2xl font-bold text-white">选一个策略，看看它如何运行</h1>
-            <p className="mt-2 text-sm text-slate-300">使用内置教学数据，无需先设置 Key。</p>
-          </section>
+          <Launchpad open={id=>setStudio(id==="api"?"real:average":id)}/>
           <StrategyShowcase
             stock={STRATEGY_DEMO_STOCK}
             bars={strategyBars}
@@ -329,6 +327,7 @@ export default function App() {
               apiKey={apiKey}
               onClearKey={handleClearKey}
               externalCode={drawerExternalCode}
+              onRealData={id=>setStudio("real:"+id)}
               loadedTemplate={loadedTemplate}
               externalCodeTrigger={drawerLoadTrigger}
             />
@@ -432,7 +431,7 @@ export default function App() {
       {/* 7. Modals */}
       <TokenConfigModal
         isOpen={isKeyModalOpen}
-        onClose={() => {setIsKeyModalOpen(false);if(resumeStudio){setStudio(true);setResumeStudio(false)}}}
+        onClose={() => setIsKeyModalOpen(false)}
         apiKey={apiKey}
         onSaveKey={handleSaveKey}
       />

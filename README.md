@@ -2,6 +2,10 @@
 
 [打开量研台](https://quantdash-marketlab.pages.dev/) · [API 调试](https://quantdash-marketlab.pages.dev/?template=api)
 
+首页可直接运行 30 根合成日线的双均线实验，切换 10 / 20 日周期，或在手机底部操作栏载入 Python。进入[AI 工具](https://quantdash-marketlab.pages.dev/?template=ai)可查看 MCP 配置、选择 Skills、复制示例提问。
+
+未绑定 Key 时，API 调试只显示固定模拟响应和字段说明，修改参数只更新请求示例。换成真实行情时，使用自己的 Key 并点击「运行查询」。查询前可核对市场、周期和套餐。K 线结果可载入 Python，手动运行，代码只带行情数值和查询信息，不带 Key。分享链接只保留模板选择。
+
 React + TypeScript 行情与策略教学网站，Express 提供生产静态页面、受控行情代理、邀请账户和 Python 任务 API。试运行目标是 20 人在线浏览、2 个 Python 任务并发，实际容量需在目标服务器验收。
 
 Cloudflare Pages 使用访问者设备运行 Pyodide，支持 pandas、Excel、Requests 和 QuantDash SDK。真实行情使用个人 Key，浏览器刷新后清除。部署说明见 [DEPLOYMENT.md](DEPLOYMENT.md)。
