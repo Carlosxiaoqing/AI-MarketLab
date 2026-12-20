@@ -3,6 +3,7 @@ import { marketTarget } from '../backend/market-target.ts';
 import { HttpError, RateLimiter, readBounded } from '../backend/common.ts';
 import { createBrowserDataProxy } from './browser-data.ts';
 
+import bundledChannels from './skill-channels.json';
 import securityHeaders from './security-headers.json';
 import { RELEASE_ID } from './release.ts';
 import { createOperationalMetrics, parsePythonDiagnostic, type SafeLog, type MetricGroup } from './operational-metrics.ts';
@@ -22,6 +23,25 @@ function json(data: unknown, status = 200) {
 
 // Preview limits and cache are per Worker isolate, not global production quotas.
 export function createPreviewHandler(fetcher: typeof fetch = fetch, log: SafeLog = event => console.log(JSON.stringify(event))) {
+  let catalog = bundledChannels, expires = 0;
+  async function channels() {
+    if (Date.now() < expires) return catalog;
+    expires = Date.now() + 60000;
+    try {
+      const res = await fetcher('https://raw.githubusercontent.com/quantdash-net/quantdash-skills/main/channels.json',
+        { redirect: 'error', signal: AbortSignal.timeout(4000) });
+      if (!res.ok) return catalog;
+      const data = JSON.parse((await readBounded(res, 8192)).toString('utf8'));
+      for (const key of ['tencent', 'clawhub']) {
+        const entries = data[key];
+        if (!entries || Array.isArray(entries) || typeof entries !== 'object' ||
+          !Object.entries(entries).every(([k,v]) => /^[a-z0-9-]+$/.test(k) && typeof v === 'string' && /^\d+\.\d+\.\d+$/.test(v))) return catalog;
+      }
+      catalog = { tencent: data.tencent, clawhub: data.clawhub };
+      expires = Date.now() + 300000;
+    } catch {}
+    return catalog;
+  }
   const observe = createOperationalMetrics(log);
   const observedFetcher: typeof fetch = async (input, init) => {
     const start = Date.now(), url = new URL(input instanceof Request ? input.url : String(input));
@@ -94,6 +114,7 @@ export function createPreviewHandler(fetcher: typeof fetch = fetch, log: SafeLog
           || path === '/api/jobs' || path.startsWith('/api/jobs/') || path === '/api/run-python')
           return secure(json({ status: 'error', stdout: [disabled], executionTimeMs: 0 }, 503));
         if (!['GET', 'HEAD'].includes(request.method)) throw new HttpError(405, '测试版仅支持只读访问。');
+        if (path === '/api/skill-channels') return secure(json(await channels()));
         if (path === '/healthz') return secure(json({ status: 'ok', mode: 'web-preview', pythonExecution: true, executionLocation: 'browser', serverPythonExecution: false, releaseId: RELEASE_ID }));
         if (path === '/readyz') return secure(json({ ready: true, executionLocation: 'browser', serverPythonExecution: false, releaseId: RELEASE_ID }));
         if (path === '/api/config') return secure(json({ icpRecord: '', deployment: { mode: 'web-preview', pythonExecution: true, executionLocation: 'browser', serverPythonExecution: false, releaseId: RELEASE_ID } }));

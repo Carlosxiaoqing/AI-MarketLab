@@ -108,3 +108,7 @@ API 时间戳按毫秒转换到对应市场时区；成交量保留接口源单�
 ## 异动空间小工具
 
 导航中的「异动空间」是同一主题下的小工具，不替代策略练习、AI + Python 或行情数据。按代码或名称查询沪深北 A 股的 3 日普通异动、10 日/30 日严重异常波动及同向次数估算，并给出指数累计持平假设下的 T+1 / T+2 参考价。规则口径移植自 MoveGauge 原 TypeScript 引擎；行情通过访问者自己的 QuantDash Key，经同源 `POST /api/market/http` 代理拉取前复权日线，源码中不写死密钥。结果是规则估算，不代表交易所认定，不是投资建议。
+
+## AI 工具安装入口
+
+12 项研究任务按技能名显示腾讯 SkillHub 和 ClawHub 的已公开入口。[公开版本清单](https://github.com/quantdash-net/quantdash-skills/blob/main/channels.json) 每小时核验，Pages 服务缓存 5 分钟，读取失败时使用最近一次成功清单或构建时快照。无须行情 Key。

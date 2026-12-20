@@ -1,4 +1,5 @@
-import { useState } from "react";
+import bundled from "../../deploy/skill-channels.json";
+import { useEffect, useState } from "react";
 import { ArrowUpRight, Copy } from "lucide-react";
 
 const skills = [
@@ -24,6 +25,15 @@ const install = {
 export function AssistantHub({copy}:{copy:(text:string)=>void}) {
   const [tool, select] = useState<keyof typeof install>("Codex");
   const [selected, set] = useState(2);
+  const [channels, setChannels] = useState<Record<'tencent'|'clawhub',Record<string,string>>>(bundled);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/skill-channels', {signal:controller.signal, credentials:'omit'})
+      .then(res => res.ok ? res.json() : null)
+      .then(data => { if (data?.tencent && data?.clawhub) setChannels(data); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
   const [slug,title,task] = skills[selected];
   const link = "inline-flex items-center gap-1 text-sm text-sky-300 hover:underline py-2";
   return <section className="space-y-5">
@@ -59,8 +69,8 @@ export function AssistantHub({copy}:{copy:(text:string)=>void}) {
         <button className="lab-primary" onClick={()=>copy(task)}><Copy size={15}/>复制提示词</button>
         <div className="mt-3 flex flex-wrap gap-x-4">
           <a className={link} href={root+"quantdash-skills/tree/main/skills/"+slug} target="_blank" rel="noreferrer">{title}说明</a>
-          {selected<5 && <a className={link} href={"https://skillhub.cn/skills/user_4b50b63b/quantdash-"+slug} target="_blank" rel="noreferrer">腾讯 SkillHub ↗</a>}
-          {selected<3 && <a className={link} href={"https://clawhub.ai/quantdash-net/quantdash-"+slug} target="_blank" rel="noreferrer">ClawHub ↗</a>}
+          {channels.tencent[slug] && <a className={link} href={"https://skillhub.cn/skills/user_4b50b63b/quantdash-"+slug} target="_blank" rel="noreferrer">腾讯 SkillHub ↗</a>}
+          {channels.clawhub[slug] && <a className={link} href={"https://clawhub.ai/quantdash-net/quantdash-"+slug} target="_blank" rel="noreferrer">ClawHub ↗</a>}
         </div>
       </div>
     </div>

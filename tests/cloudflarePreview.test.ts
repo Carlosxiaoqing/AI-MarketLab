@@ -79,3 +79,19 @@ test('template execution records only supported template and source labels', asy
   assert.equal((await event('run.average.unknown')).status,400);
   assert.equal((await event('run.average.csdn.extra')).status,400);
 });
+
+test('skill links use a fixed public source without passing user credentials', async () => {
+  const approved = { tencent: { 'data-quality': '0.2.0' }, clawhub: {} };
+  let calls = 0;
+  const app = createPreviewHandler(async (url, init) => {
+    calls++;
+    assert.equal(url, 'https://raw.githubusercontent.com/quantdash-net/quantdash-skills/main/channels.json');
+    assert.equal(init?.headers, undefined);
+    return Response.json(approved);
+  });
+  for (let i=0;i<2;i++) {
+    const response = await app.fetch(request('/api/skill-channels', {headers: {authorization:'test'}}), assets);
+    assert.deepEqual(await response.json(), approved);
+  }
+  assert.equal(calls, 1);
+});
