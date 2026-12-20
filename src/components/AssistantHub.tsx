@@ -4,7 +4,7 @@ import { ArrowUpRight, Copy } from "lucide-react";
 const skills = [
   ["akshare-migration","迁移 AKShare","静态扫描 Python 项目中的 AKShare 调用，列出行号和候选接口，不执行项目，不修改文件。"],
   ["stock-quotes","行情快照","查询 600519.SH 的最新报价，标明交易时间、时区、币种和数据来源。"],
-  ["market-report","自选股日报","为 600519.SH 和 000001.SZ 生成收盘简报，缺失的报价单独列出。"],
+  ["market-report","A 股收盘复盘","用 market-report 复盘最近一个 A 股交易日。列全涨跌停名单和连板梯队，核对题材来源，区分推算和待核，给出次日晋级与分歧的观察条件。"],
   ["screen-premarket-stocks","盘前筛选","按成交额筛选 A 股研究候选，逐只检查行情时间，标注过期数据。"],
   ["download-market-data","历史下载","下载 600519.SH 最近 30 根日线，检查缺行，导出到新 CSV 文件。"],
   ["stock-comparison","股票对比","比较两只股票最近 20 个共同交易日的涨跌幅，注明复权口径。"],
