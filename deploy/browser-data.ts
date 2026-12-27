@@ -5,7 +5,10 @@ const paths = new Set(['/v1/klines', '/v1/klines/batch', '/v1/klines/intraday', 
 const postPaths = new Set(['/v1/quotes', '/v1/klines/batch', '/v1/klines/intraday/batch', '/v1/depth/batch']);
 // This is a data proxy, never an execution endpoint. No credentials or responses are cached.
 export function createBrowserDataProxy(fetcher: typeof fetch, client: 'browser-python' | 'web-market' = 'browser-python') {
-  const clients = new RateLimiter(client === 'web-market' ? 240 : 60, 60000, 5000);
+  const limit = client === 'web-market' ? 240 : 60;
+  const clients = new RateLimiter(limit, 60000, 5000);
+  // Short-lived, isolate-local buckets. No credentials or fingerprints in logs or storage.
+  const credentials = new RateLimiter(limit, 60000, 5000);
   const total = new RateLimiter(client === 'web-market' ? 2400 : 120, 60000, 1);
   let active = 0;
   return async (request: Request) => {
@@ -36,6 +39,11 @@ export function createBrowserDataProxy(fetcher: typeof fetch, client: 'browser-p
       }
       if (JSON.stringify([...headers]).length > 16384) throw new HttpError(413, '请求头过大。');
       if (client === 'web-market' && !headers.get('X-API-Key')?.trim()) throw new HttpError(401, '请设置 QuantDash 行情密钥。');
+      const credential = headers.get('X-API-Key') || headers.get('Authorization')?.replace(/^Bearer +/i, '');
+      if (credential) {
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(credential));
+        if (!credentials.take(Buffer.from(digest).toString('hex'))) throw new HttpError(429, '该密钥请求过于频繁，请稍后重试。');
+      }
       const response = await fetcher(url, { method: raw.method, headers, redirect: 'manual', signal: AbortSignal.timeout(20000), ...(body.length ? { body: new Uint8Array(body) } : {}) });
       if (response.status >= 300 && response.status < 400) { await response.body?.cancel(); throw new HttpError(403, '行情请求不支持跳转。'); }
       const bytes = await readBounded(response, 4 * 1024 * 1024);

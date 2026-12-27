@@ -23,3 +23,7 @@ outputs/
 *.key
 *.p12
 *.pfx
+
+# Generated from the checked-in market-report sample
+public/review/index.html
+public/review/lookup.js

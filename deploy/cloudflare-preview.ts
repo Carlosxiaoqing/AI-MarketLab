@@ -52,6 +52,7 @@ export function createPreviewHandler(fetcher: typeof fetch = fetch, log: SafeLog
   const browserData = createBrowserDataProxy(observedFetcher);
   const webMarket = createBrowserDataProxy(observedFetcher, 'web-market');
   const diagnosticClients = new RateLimiter(20, 60000, 5000), diagnosticTotal = new RateLimiter(120, 60000, 1);
+  const eventClients = new RateLimiter(60, 60000, 5000), eventTotal = new RateLimiter(1200, 60000, 1);
   const clients = new RateLimiter(900, 60000, 5000);
   const upstreamRate = new RateLimiter(240, 60000, 1);
   const cache = new Map<string, { data: Buffer; expires: number }>();
@@ -90,10 +91,13 @@ export function createPreviewHandler(fetcher: typeof fetch = fetch, log: SafeLog
         if (url.href.length > 4096) throw new HttpError(414, '请求地址过长。');
         if (path === '/api/lab-event') {
           if (request.method !== 'POST' || request.headers.get('Origin') !== url.origin || request.headers.get('X-QuantDash-Client') !== 'lab') throw new HttpError(403, 'Invalid event');
-          if (!clients.take(request.headers.get('CF-Connecting-IP') || 'unknown')) throw new HttpError(429, 'Slow down');
-          const event = (await readBounded(new Response(request.body),96)).toString('utf8');
-          if (!/^(open|load|run|query|signup)\.(average|returns|drawdown|volume|strategy|export|api|migration|indicators|cases|screener|download|access)\.(csdn|zhihu|tencent|juejin|blog|github|direct)$/.test(event)) throw new HttpError(400, 'Unknown event');
-          console.log(JSON.stringify({lab:event}));
+          if (!eventClients.take(request.headers.get('CF-Connecting-IP') || 'unknown') || !eventTotal.take('all')) throw new HttpError(429, 'Slow down');
+          if (request.headers.get('DNT') === '1') return secure(json({ok:true}));
+          let event: string;
+          try { event = (await readBounded(new Response(request.body), 96)).toString('utf8'); }
+          catch { throw new HttpError(400, 'Invalid event'); }
+          if (!/^((open|load|run|query|signup)\.(average|returns|drawdown|volume|strategy|export|api|migration|indicators|cases|screener|download|access)|(open|signup)\.home|(open|signup|install)\.ai|(open|read|download|signup|install|schedule)\.review)\.(csdn|zhihu|tencent|juejin|blog|github|direct)$/.test(event)) throw new HttpError(400, 'Unknown event');
+          log({lab:event});
           return secure(json({ok:true}));
         }
         if (path === '/api/diagnostics') {
@@ -139,7 +143,7 @@ export function createPreviewHandler(fetcher: typeof fetch = fetch, log: SafeLog
     const started = Date.now(), path = new URL(request.url).pathname;
     const response = await handle(request, env);
     if (path.startsWith('/api/') || path === '/healthz' || path === '/readyz') {
-      const group: MetricGroup = path === '/api/diagnostics' ? 'diagnostics' : path === '/api/browser-python/http' ? 'sdk'
+      const group: MetricGroup = path === '/api/lab-event' ? 'events' : path === '/api/diagnostics' ? 'diagnostics' : path === '/api/browser-python/http' ? 'sdk'
         : path.startsWith('/api/auth/') || path.startsWith('/api/jobs') || path === '/api/run-python' ? 'blocked-api'
         : path.startsWith('/api/') ? 'market' : 'health';
       observe(group, response.status, Date.now() - started);

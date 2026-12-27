@@ -1,7 +1,7 @@
 import { HttpError } from '../backend/common.ts';
 import { RELEASE_ID } from './release.ts';
 export type SafeLog = (event: Record<string, string | number | boolean>) => void;
-export type MetricGroup = 'market' | 'sdk' | 'health' | 'diagnostics' | 'blocked-api' | 'upstream-sdk' | 'upstream-public';
+export type MetricGroup = 'events' | 'market' | 'sdk' | 'health' | 'diagnostics' | 'blocked-api' | 'upstream-sdk' | 'upstream-public';
 const codes = new Set(['none', 'python_error', 'initialization_error', 'load_timeout', 'run_timeout', 'stopped', 'unsupported', 'environment_error', 'invalid_result', 'start_error']);
 export function parsePythonDiagnostic(raw: unknown) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new HttpError(400, '诊断格式错误。');

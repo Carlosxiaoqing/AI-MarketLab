@@ -1,0 +1,36 @@
+<dialog id="schedule" aria-labelledby="schedule-title" aria-describedby="schedule-desc">
+  <div class="review-heading">
+    <h2 id="schedule-title">定时推送收盘摘要</h2>
+    <button type="button" id="close" aria-label="关闭推送配置" autofocus>×</button>
+  </div>
+  <p id="schedule-desc">生成本机运行命令。量研台不托管任务，也不接收你的密钥或机器人地址。</p>
+  <form id="setup">
+    <div class="fields">
+      <label>接收渠道
+        <select id="channel">
+          <option value="weixin">个人微信 · Server 酱</option>
+          <option value="wecom">企业微信群机器人</option>
+          <option value="feishu">飞书群机器人</option>
+        </select>
+      </label>
+      <label>周一至周五 · 北京时间
+        <input type="time" id="at" value="18:30" min="15:10" max="23:59" required aria-describedby="time-note">
+      </label>
+    </div>
+    <p id="time-note">推送时间为 15:10 至 23:59。请留出生成和核对正式版的时间。</p>
+    <p class="hint" id="credential"></p>
+    <button type="submit" class="accent">生成本机命令</button>
+    <a href="https://github.com/quantdash-net/quantdash-alerts/blob/main/RECAP.md" target="_blank" rel="noreferrer">安装与配置指南 ↗</a>
+  </form>
+  <div id="commands" hidden>
+    <h3 tabindex="-1">先预览，再启用</h3>
+    <p>用 Python 3.9+ 在 <a href="https://github.com/quantdash-net/quantdash-alerts" target="_blank" rel="noreferrer">quantdash-alerts</a> 项目目录运行。将路径换成存放 market-report 当日正式 Markdown 的目录。</p>
+    <pre id="preview"></pre>
+    <button type="button" data-copy="preview">复制预览命令</button>
+    <p>确认接收人和权限后，在本机设置通知凭据。以下命令会按时<strong>实际发送数字摘要</strong>，请保留终端运行。按 Ctrl+C 停止。</p>
+    <pre id="send"></pre>
+    <button type="button" data-copy="send">复制定时发送命令</button>
+    <small role="status"></small>
+    <p>到点没有当日正式版就跳过。示例和草稿无法推送。任务不生成报告，不补发，每个目录、日期和渠道最多尝试一次。</p>
+  </div>
+</dialog>

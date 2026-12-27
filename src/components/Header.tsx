@@ -1,3 +1,4 @@
+import { signupUrl, trackLab } from '../services/labEvents';
 import React from 'react';
 import { KeyRound, ExternalLink, BookOpen } from 'lucide-react';
 import type { Workspace } from '../utils/workspaceRoute';
@@ -80,7 +81,8 @@ export const Header: React.FC<HeaderProps> = ({
         </button>}
 
         <a
-          href="https://quantdash.net/auth/register/"
+          href={signupUrl("home")}
+          onClick={() => trackLab("signup", "home")}
           target="_blank"
           rel="noreferrer"
           className="px-2 py-2 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-500 active:bg-blue-700 transition-colors whitespace-nowrap shadow-sm shadow-blue-500/30 flex items-center gap-1.5"
