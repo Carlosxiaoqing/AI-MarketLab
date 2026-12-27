@@ -74,6 +74,9 @@ test('preview refuses arbitrary proxy destinations, writes, cross-origin reads a
 test('template execution records only supported template and source labels', async () => {
   const app = createPreviewHandler();
   const event = (body:string) => app.fetch(request('/api/lab-event', {method:'POST', headers:{Origin:'https://preview.example','X-QuantDash-Client':'lab'},body}),assets);
+  assert.equal((await event('open.home.github')).status,200);
+  assert.equal((await event('signup.home.direct')).status,200);
+  assert.equal((await event('query.home.github')).status,400);
   assert.equal((await event('run.average.csdn')).status,200);
   for(const tool of ['migration','indicators','cases','screener','download','access']) assert.equal((await event('open.'+tool+'.github')).status,200);
   assert.equal((await event('run.average.unknown')).status,400);
@@ -94,4 +97,41 @@ test('skill links use a fixed public source without passing user credentials', a
     assert.deepEqual(await response.json(), approved);
   }
   assert.equal(calls, 1);
+});
+
+test('review and AI signals reject free text, honor DNT and have a separate rate budget', async () => {
+  const logs: Record<string, unknown>[] = [];
+  const app = createPreviewHandler(async () => new Response('ok'), item => logs.push(item));
+  const event = (body: string, dnt = '0') => app.fetch(request('/api/lab-event', {method:'POST',
+    headers:{ Origin:'https://preview.example', 'X-QuantDash-Client':'lab', DNT:dnt }, body}), assets);
+  for (const step of ['open','read','download','install','signup','schedule']) {
+    assert.equal((await event(step + '.review.github')).status, 200);
+  }
+  assert.equal((await event('install.ai.direct')).status, 200);
+  assert.equal((await event('open.review.blog', '1')).status, 200);
+  for (const invalid of ['signup.review.private', 'schedule.ai.direct', 'query.review.csdn', 'private'.repeat(20)]) {
+    assert.equal((await event(invalid)).status, 400);
+  }
+  assert.equal(logs.filter(log => log.lab).length, 7);
+  assert.doesNotMatch(JSON.stringify(logs), /private|review.blog/);
+  for (let i=12; i<60; i++) assert.equal((await event('open.review.direct')).status, 200);
+  const slow = await event('open.review.direct');
+  assert.equal(slow.status, 429);
+  assert.equal(slow.headers.get('Retry-After'), '60');
+  assert.equal((await app.fetch(request('/api/quote/q=sh600519'), assets)).status, 200);
+});
+
+test('browser credential budget spans IPs without recording keys or charging another key', async () => {
+  const logs: unknown[] = [];
+  let calls = 0;
+  const app = createPreviewHandler(async () => { calls++; return Response.json({}); }, item => logs.push(item));
+  const proxy = (ip: string, key: string) => app.fetch(request('/api/browser-python/http', {
+    method:'POST', headers:{Origin:'https://preview.example', 'X-QuantDash-Client':'browser-python', 'CF-Connecting-IP':ip},
+    body:JSON.stringify({method:'GET', url:'https://api.quantdash.net/v1/quotes', headers:{'x-api-key':key}}),
+  }), assets);
+  for(let i=0;i<60;i++) assert.equal((await proxy('192.0.2.1','unit-test-only')).status, 200);
+  assert.equal((await proxy('192.0.2.2','unit-test-only')).status, 429);
+  assert.equal(calls, 60);
+  assert.equal((await proxy('192.0.2.2','second-test-key')).status, 200);
+  assert.doesNotMatch(JSON.stringify(logs), /unit-test-only|second-test-key|192\.0\.2\./);
 });

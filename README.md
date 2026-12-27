@@ -2,6 +2,12 @@
 
 [打开量研台](https://quantdash-marketlab.pages.dev/) · [API 调试](https://quantdash-marketlab.pages.dev/?template=api)
 
+## [A 股每日复盘 · 完整教学样例](https://quantdash-marketlab.pages.dev/review/?utm_source=github)
+
+打开就能看，无需注册或行情 Key。示例用 200 只虚构股票展示盘中走势、题材、事件、情绪、次日观察和逐股附录。查找「北栈智算」可跳到多处记录。下载独立 HTML 或 Markdown 后也可离线阅读。
+
+真实复盘请在 [AI 工具](https://quantdash-marketlab.pages.dev/?template=ai&utm_source=github) 安装 Skill，按个人权限取数。复盘页的「定时推送」可生成[本机运行命令](https://github.com/quantdash-net/quantdash-alerts/blob/main/RECAP.md)。由自己的电脑或服务器读取当日正式 Markdown，并按北京时间向个人微信服务号、企业微信群或飞书群发送数字摘要。网页不会代存凭据、运行定时任务或自动生成当天的正式版。
+
 ## 研究工具
 
 首页点「研究工具」，也可从「小工具」进入。桌面左侧切换任务，手机使用顶部选择框。模板中心和研究工具共用固定尺寸弹窗，内容独立滚动。小工具按「行情与策略」「数据与接口」分组，本次复盘和最近查看在行情数据、异动空间详情页保留。以下链接可直接附在相关文章中。
@@ -36,7 +42,7 @@ API 调试收到 403 时，页面会标出受限标的与查询类型，可查�
 
 分享链接只带内置模板名，不传持仓、代码、密钥或运行结果。编辑代码和载入外部策略后默认关闭 Key 读取，需逐次明确授权。只运行可信代码。
 
-文章链接格式 /?template=average&utm_source=csdn。模板选项 average、drawdown、volume、returns、strategy、export、api。Cloudflare Worker 仅记录打开、载入、原模板运行成功、查询成功和注册外跳的枚举标签，支持 DNT。注册页使用 utm_content 保留文章渠道、utm_campaign 记录模板，开启 DNT 时不带跟踪参数。该信号不能验证开户或支付。详见 scripts/check-studio.mjs 和部署手册。
+文章链接格式 /?template=average&utm_source=csdn。模板选项 average、drawdown、volume、returns、strategy、export、api。主站、模板、AI 工具和复盘页只上报预设动作与来源标签，支持 DNT。管理员可参阅[本机实时统计看板](docs/lab-live.md)。注册页使用 utm_content 保留文章渠道、utm_campaign 记录模板，开启 DNT 时不带跟踪参数。该信号不能验证开户或支付。详见 scripts/check-studio.mjs 和部署手册。
 
 
 ## 本地开发和检查

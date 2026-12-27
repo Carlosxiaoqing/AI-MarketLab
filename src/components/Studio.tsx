@@ -112,7 +112,7 @@ export function Studio({
     [busy, setBusy] = useState(false);
   const request = useRef<QuantDashMarketClient | null>(null);
   useEffect(() => {
-    if(id!=="ai") trackLab("open", id);
+    trackLab("open", id);
     return () => request.current?.dispose();
   }, []);
   useEffect(() => {
@@ -501,7 +501,7 @@ export function Studio({
           </button>}
           {ai && <button className="lab-secondary" onClick={()=>choose("api")}>体验 API</button>}
           {unbound && <a className="inline-flex min-h-10 items-center gap-1 text-sm text-sky-300 max-sm:mx-auto"
-            href={signup} onClick={()=>!ai && trackLab("signup",id)} target="_blank" rel="noreferrer">
+            href={signup} onClick={()=>trackLab("signup",id)} target="_blank" rel="noreferrer">
             获取 Key <ArrowUpRight size={15}/>
           </a>}
         </div>

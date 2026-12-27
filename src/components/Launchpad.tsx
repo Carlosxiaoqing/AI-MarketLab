@@ -1,3 +1,4 @@
+import { DailyReviewLink } from "./DailyReviewLink";
 import { useState } from "react";
 import { ArrowRight, Bot, Braces, LayoutGrid, Play, SlidersHorizontal } from "lucide-react";
 
@@ -69,5 +70,6 @@ export function Launchpad({open}: {open:(id:string)=>void}) {
           <Icon size={21} className={color+" shrink-0"}/><span className="min-w-0"><span className="block text-sm font-semibold">{label}</span><span className="mt-1 block text-xs text-slate-400">{detail}</span></span>
         </button>)}
     </div>
+    <DailyReviewLink/>
   </section>
 }

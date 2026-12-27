@@ -1,3 +1,5 @@
+import { DailyReviewLink } from "./DailyReviewLink";
+import { trackLab } from "../services/labEvents";
 import bundled from "../../deploy/skill-channels.json";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Copy } from "lucide-react";
@@ -39,6 +41,7 @@ export function AssistantHub({copy}:{copy:(text:string)=>void}) {
   return <section className="space-y-5">
     <div><h2 className="text-xl font-semibold">AI 量化工具</h2>
 </div>
+    <DailyReviewLink/>
     <div className="grid gap-4 md:grid-cols-2">
       <div className="min-w-0 rounded-xl border border-slate-700/70 bg-slate-900 p-4">
         <h3 className="font-semibold">选择安装环境</h3>
@@ -49,7 +52,7 @@ export function AssistantHub({copy}:{copy:(text:string)=>void}) {
         {tool==="VS Code"? <><p className="mb-3 text-sm leading-6 text-slate-300">{install[tool]}</p>
           <a className="lab-primary" target="_blank" rel="noreferrer" href={root+"quantdash-mcp#在-vs-code-中安装"}>打开 MCP 安装页 <ArrowUpRight size={16}/></a></> :
           <><pre className="mb-3 whitespace-pre-wrap break-all rounded-xl bg-slate-950 p-3 text-xs leading-6 text-blue-200">{install[tool]}</pre>
-          <button className="lab-secondary" onClick={()=>copy(install[tool])}><Copy size={15}/>复制安装命令</button></>}
+          <button className="lab-secondary" onClick={()=>{ copy(install[tool]); trackLab("install","ai"); }}><Copy size={15}/>复制安装命令</button></>}
         {tool==="Codex" && <details className="mt-4 border-t border-slate-700 pt-3 text-sm leading-6 text-slate-300">
           <summary className="cursor-pointer text-sky-300">自动更新与版本检查</summary>
           <p className="mt-2">支持后台刷新的 Codex 会在启动后检查 GitHub 更新。新开会话使用新版。手动下载的 ZIP 需单独更新。</p>
