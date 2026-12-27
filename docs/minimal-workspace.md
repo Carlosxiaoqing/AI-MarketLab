@@ -26,4 +26,4 @@
 | `node scripts/check-studio.mjs` | 模板、分享、AI 工具、模拟查询、授权和浏览器运行 |
 | `node scripts/check-research.mjs` | 研究工具深链、筛选、导出、查询失败与事件 |
 
-页面只生成已有的本机推送命令，不代存推送凭据。行情测试使用模拟响应。
+生产站支持[网页配置定时推送](hosted-recap.md)，另保留自管命令。验收使用模拟渠道和行情。

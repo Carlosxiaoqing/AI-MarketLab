@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "node --import tsx --test tests/strategyEngine.test.ts tests/quoteSnapshot.test.ts tests/klineData.test.ts tests/klineLoading.test.ts tests/security.test.ts tests/runnerBroker.test.ts tests/cloudflarePreview.test.ts tests/browserPython.test.ts tests/reliability.test.ts tests/authenticatedMarket.test.ts tests/unusualActivity/engine.test.ts tests/unusualActivity/regulatory.test.ts tests/unusualActivity/service.test.ts tests/stockSearch.test.ts tests/ashareBoard.test.ts tests/reviewSession.test.ts tests/workspaceRoute.test.ts",
+    "test": "node --import tsx --test tests/strategyEngine.test.ts tests/quoteSnapshot.test.ts tests/klineData.test.ts tests/klineLoading.test.ts tests/security.test.ts tests/runnerBroker.test.ts tests/cloudflarePreview.test.ts tests/browserPython.test.ts tests/reliability.test.ts tests/authenticatedMarket.test.ts tests/unusualActivity/engine.test.ts tests/unusualActivity/regulatory.test.ts tests/unusualActivity/service.test.ts tests/stockSearch.test.ts tests/ashareBoard.test.ts tests/reviewSession.test.ts tests/workspaceRoute.test.ts tests/recap-worker.test.ts tests/recap-channels.test.ts tests/recap-data.test.ts tests/templatePreview.test.ts",
     "python:browser:prepare": "node scripts/prepare-browser-python.mjs",
     "test:browser-python": "node --import tsx scripts/check-browser-python.mjs",
     "worker": "node dist-server/worker.js",

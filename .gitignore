@@ -14,6 +14,7 @@ python_sandbox/.venv/
 outputs/security/
 dist-cloudflare/
 .wrangler/
+.dev.vars*
 public/python/
 outputs/browser-python/
 

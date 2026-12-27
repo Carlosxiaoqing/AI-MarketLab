@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>运营看板 · 量研台</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="/admin/admin.css">
+  <script defer src="/admin/admin.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap line">
+      <div class="brand"><a href="/" aria-label="回到量研台"><img src="/mark.svg" width="30" height="30" alt="">量研台</a>管理后台</div>
+      <button type="button" id="logout" hidden>退出登录</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <noscript>需要启用 JavaScript 才能使用管理后台。</noscript>
+    <div id="status" role="status" aria-live="polite">正在检查登录状态…</div>
+    <form id="login" class="card" method="post" autocomplete="off" hidden>
+      <h1>管理员登录</h1>
+      <p>登录后可查看使用统计、推送结果并维护今日摘要。</p>
+      <label>账号<input id="user" type="text" value="admin" readonly></label>
+      <label>密码<input id="password" type="password" required autocomplete="off" maxlength="512"></label>
+      <button class="primary" type="submit">登录</button>
+    </form>
+    <section id="dashboard" hidden>
+      <div class="line title">
+        <div><h1>运营看板</h1><p id="range"></p></div>
+        <div class="filters">
+          <select id="days" aria-label="统计周期">
+            <option value="1">今天</option><option value="7" selected>近 7 天</option>
+            <option value="30">近 30 天</option><option value="90">近 90 天</option>
+          </select>
+          <button id="refresh" type="button">刷新</button>
+        </div>
+      </div>
+      <div class="stats card" id="stats"></div>
+      <p class="hint">按操作次数统计，包含重复访问。注册外跳仅代表点击注册入口。此处没有独立访客、注册完成或付费归因数据。关闭统计的访问不计入。</p>
+      <section class="card">
+        <div class="line"><h2>每日访问</h2><span>量研台首页 · 次</span></div>
+        <div id="trend"></div>
+        <details><summary>查看每日明细</summary><div id="daily"></div></details>
+      </section>
+      <div class="panels">
+        <section class="card"><h2>访问来源</h2><div id="sources"></div></section>
+        <section class="card"><h2>功能使用</h2><div id="features"></div>
+          <p>工作台成功次数已包含其中运行的模板。行情成功含手动查询和工作区加载成功。</p>
+        </section>
+      </div>
+      <section class="card">
+        <div class="line"><h2>订阅与推送</h2><span id="active"></span></div>
+        <p id="alarm"></p>
+        <div id="queues"></div>
+        <h3>所选周期的投递结果</h3>
+        <div id="deliveries"></div>
+        <p>投递明细保留约 30 天。已受理表示平台已接受请求。结果未知可能正在发送或未收到确认。无数据包含过期跳过的任务。</p>
+      </section>
+      <section class="card">
+        <div class="line"><h2>当日复盘摘要</h2><span id="today"></span></div>
+        <p id="mode"></p><pre id="summary" hidden></pre>
+        <p id="automatic"></p>
+        <h3>上传正式版</h3>
+        <p>请选择已核验的当日收盘报告，格式为 market-report v0.2.5 Markdown，最大 8 MiB。上传后，服务端只提取并保存数字摘要。请勿上传含密钥或私人资料的文件。</p>
+        <form id="upload" method="post">
+          <input id="file" aria-label="当日正式 Markdown" type="file" accept=".md,.markdown,text/markdown" required>
+          <button class="primary" type="submit">核对并发布</button>
+        </form>
+        <div id="receipt" role="status" aria-live="polite"></div>
+      </section>
+    </section>
+  </main>
+  <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <h2 id="confirm-title">确认发布今日摘要</h2>
+    <p id="confirm-message"></p>
+    <p>将上传这份 Markdown，提取数字摘要并替换当天内容。已投递的订阅不会重发，剩余任务按计划处理。</p>
+    <div class="actions">
+      <button type="button" id="cancel" autofocus>取消</button>
+      <button class="primary" type="button" id="publish">确认发布</button>
+    </div>
+  </dialog>
+</body>
+</html>

@@ -30,6 +30,7 @@ import {
   MarketApiError,
 } from "../services/authenticatedMarketService";
 import { signupUrl, trackLab } from "../services/labEvents";
+import { TemplatePreview } from "./TemplatePreview";
 import { PriceBars, displayTime } from "./PriceBars";
 import { sample } from "./Launchpad";
 
@@ -316,13 +317,14 @@ export function Research({
             <Task
               key={id}
               resume={id === start ? resume : undefined}
-              {...{ id, apiKey, copy, load, openKey, message, say }}
+              {...{ id, apiKey, copy, load, openKey, say }}
             />
           ) : (
             <ToolCards open={setId} />
           )}
         </div>
       </div>
+      <div role="status" className="studio-toast research-toast">{message}</div>
     </dialog>
   );
 }
@@ -334,13 +336,11 @@ function Task({
   copy,
   load,
   openKey,
-  message,
   say,
 }: Pick<Props, "apiKey" | "load" | "openKey"> & {
   resume?: string;
   id: string;
   copy: (text: string) => void;
-  message: string;
   say: (m: string) => void;
 }) {
   const migration = id === "migration",
@@ -400,7 +400,7 @@ function Task({
         params.current?.scrollIntoView({ block: "center" }),
       );
   }, [resume]);
-  const output = useRef<HTMLElement>(null);
+  const output = useRef<HTMLDivElement>(null);
   const req = useRef<QuantDashMarketClient | null>(null);
   const live = state === "live",
     busy = state === "loading";
@@ -507,7 +507,7 @@ df.to_excel("${label}.xlsx",index=False)`
   }
   return (
     <div className="research space-y-4 text-sm">
-      <div className="flex flex-wrap items-center justify-end gap-2 md:justify-between">
+      <div className="research-head flex flex-wrap items-center justify-end gap-2 md:justify-between">
         <h2 className="sr-only md:not-sr-only md:mr-3">
           {tools.find((t) => t.id === id)?.name}
         </h2>
@@ -530,7 +530,6 @@ df.to_excel("${label}.xlsx",index=False)`
           分享{choice ? "案例" : "工具"}
         </button>
       </div>
-      {message && <p role="status" className="studio-notice">{message}</p>}
       {options.length > 0 && (
         <div className="studio-options" role="group" aria-label="选择案例">
           {options.map(([k, name]) => (
@@ -549,8 +548,22 @@ df.to_excel("${label}.xlsx",index=False)`
           ))}
         </div>
       )}
+      {!screen && !access && <div ref={output} className="flex flex-wrap items-center gap-2 scroll-mt-16">
+        <button className="lab-primary" disabled={busy || state === "error"}
+          onClick={() => {
+            trackLab("load", id);
+            load(code, id, choice, live);
+          }}>
+          {exporting ? "载入 Excel 导出脚本" : migration ? "载入字段转换练习" : "载入 Python 计算"}
+        </button>
+        {exporting && <button className="lab-secondary" disabled={busy || state === "error"}
+          onClick={() => download(rows, label)}>下载 CSV</button>}
+        {(live || state === "demo") && <span className="studio-muted text-xs">
+          {live ? symbol + " · " + period + " · " + rows.length + " 根" : "使用模拟数据"}
+        </span>}
+      </div>}
       {info && (
-        <section className="studio-card">
+        <section className="studio-card research-explanation">
           <h3>{info[0]}</h3>
           <p className="mt-1 studio-muted">{info[1]}</p>
 
@@ -631,7 +644,7 @@ df.to_excel("${label}.xlsx",index=False)`
         </div>
       )}
       {!access && (state === "demo" || live) && (
-        <section ref={output} className="studio-card space-y-3">
+        <section className="studio-card space-y-3">
           <h3 className="studio-badge">
             {live
               ? "真实行情 · " +
@@ -641,34 +654,12 @@ df.to_excel("${label}.xlsx",index=False)`
               : "模拟数据"}
           </h3>
           {screen ? (
-            <Screen data={live ? stocks : quotes} />
+            <div ref={output} className="scroll-mt-16"><Screen data={live ? stocks : quotes} /></div>
           ) : (
             <>
 
-              <div className="flex flex-wrap gap-2">
-                {exporting && (
-                  <button
-                    className="lab-secondary"
-                    onClick={() => download(rows, label)}
-                  >
-                    下载 CSV
-                  </button>
-                )}
-                <button
-                  className="lab-primary"
-                  onClick={() => {
-                    trackLab("load", id);
-                    load(code, id, choice, live);
-                  }}
-                >
-                  {exporting
-                    ? "载入 Excel 导出脚本"
-                    : migration
-                      ? "载入字段转换练习"
-                      : "载入 Python 计算"}
-                </button>
-              </div>
-              <PriceBars key={label + period} bars={rows} />
+              {info ? <TemplatePreview key={choice + label + period} bars={rows} id={choice}
+                title={info[0]} live={live}/> : <PriceBars key={label + period} bars={rows} />}
             </>
           )}
         </section>

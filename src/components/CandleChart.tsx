@@ -53,7 +53,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
   stock,
   bars,
   minutePoints = [],
-  prevClose = stock.prevClose || stock.price,
+  prevClose: suppliedClose,
   interval,
   tradeDate = '',
   onChangeInterval,
@@ -69,7 +69,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
   onOpenStrategyModal,
 }) => {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
-  const [lockedIndex, setLockedIndex] = useState<number | null>(null);
+  const [lockedTime, setLockedTime] = useState<string | null>(null);
   const [mainOverlay, setMainOverlay] = useState<MainOverlay>('MA');
   const [subIndicator, setSubIndicator] = useState<SubIndicator>('MACD');
   const [chartStyle, setChartStyle] = useState<ChartRenderStyle>('candle');
@@ -80,8 +80,22 @@ export const CandleChart: React.FC<CandleChartProps> = ({
   // Clear hover & lock when symbol or interval changes
   useEffect(() => {
     setHoverIndex(null);
-    setLockedIndex(null);
-  }, [stock.symbol, interval]);
+    setLockedTime(null);
+  }, [stock.symbol, interval, tradeDate]);
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !document.querySelector('dialog[open], [role="dialog"]')) setIsFullscreen(false);
+    };
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.body.style.overflow = previous;
+      document.removeEventListener('keydown', escape);
+    };
+  }, [isFullscreen]);
 
   // Direct reactive reference to props: single source of truth updated incrementally by parent
   const liveBars = bars;
@@ -90,19 +104,48 @@ export const CandleChart: React.FC<CandleChartProps> = ({
   // Colors
   const upColor = isChinaColor ? '#d64049' : '#0b8c59';
   const downColor = isChinaColor ? '#0b8c59' : '#d64049';
+  const changeClass = (up: boolean) => up === isChinaColor ? 'text-[#c93840]' : 'text-[#05754a]';
 
   // Sizing
   const chartHeight = isFullscreen ? 580 : 380;
-  const paddingRight = 70;
+  const paddingRight = interval === 'timeline' ? 106 : 70;
   const paddingLeft = 12;
   const paddingTop = 16;
-  const svgWidth = 860;
+  // Draw in CSS pixels on small panels. A fixed desktop canvas cropped the
+  // newest bars and price axis until the user scrolled horizontally.
+  const [svgWidth, setSvgWidth] = useState(860);
+  useEffect(() => {
+    if (!containerRef.current || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width > 0) setSvgWidth(Math.min(860, Math.max(300, Math.round(entry.contentRect.width))));
+    });
+    observer.observe(containerRef.current);
+    return () => observer.disconnect();
+  }, []);
 
   // -------------------------------------------------------------
   // A. TIMELINE (分时走势) CALCULATIONS
   // -------------------------------------------------------------
   const isTimeline = interval === 'timeline';
-  const timelinePoints = liveMinutePoints;
+  // The intraday API has no VWAP or prior close. Never substitute a catalog
+  // price or a quote belonging to a different trading session.
+  const day = tradeDate.replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3');
+  const sameSession = !!day && hasConfirmedQuote(stock) && stock.quoteTimestamp?.slice(0, 10) === day;
+  const lastClose = stock.prevClose || suppliedClose || 0;
+  const hasPreviousClose = sameSession && lastClose > 0 && Number.isFinite(lastClose);
+  const prevClose = hasPreviousClose ? lastClose : liveMinutePoints[0]?.price || 0;
+  const timelinePoints = useMemo(() => liveMinutePoints.map(p => ({
+    ...p,
+    hasVwap: p.hasVwap !== false && p.avgPrice > 0 && Number.isFinite(p.avgPrice),
+    change: hasPreviousClose ? p.price - prevClose : 0,
+    changePercent: hasPreviousClose ? (p.price - prevClose) / prevClose * 100 : 0,
+  })), [liveMinutePoints, hasPreviousClose, prevClose]);
+  const chartEmpty = !(isTimeline ? timelinePoints.length : liveBars.length);
+  // Keep a pinned date stable when a rolling response drops the oldest bar.
+  const lockedPosition = lockedTime === null ? -1 : isTimeline
+    ? timelinePoints.findIndex(p => p.time === lockedTime)
+    : liveBars.findIndex(b => b.date === lockedTime);
+  const lockedIndex = lockedPosition < 0 ? null : lockedPosition;
 
   const { timelineYMin, timelineYMax, maxDevPct, maxTimelineVol } = useMemo(() => {
     if (!isTimeline || timelinePoints.length === 0) {
@@ -114,7 +157,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
 
     timelinePoints.forEach((p) => {
       const diff1 = Math.abs(p.price - prevClose);
-      const diff2 = Math.abs(p.avgPrice - prevClose);
+      const diff2 = p.hasVwap ? Math.abs(p.avgPrice - prevClose) : 0;
       if (diff1 > maxDiff) maxDiff = diff1;
       if (diff2 > maxDiff) maxDiff = diff2;
       if (p.volume > maxV) maxV = p.volume;
@@ -149,7 +192,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
     return timelinePoints
       .map((p, i) => `${i === 0 ? 'M' : 'L'} ${getTimelineX(i)} ${getTimelineYPrice(p.price)}`)
       .join(' ');
-  }, [isTimeline, timelinePoints, timelineSlotW, stock.market, timelineYMin, timelineYMax]);
+  }, [isTimeline, timelinePoints, timelineSlotW, stock.market, timelineYMin, timelineYMax, upperTimelineH]);
 
   const timelineAreaPath = useMemo(() => {
     if (!isTimeline || timelinePoints.length === 0) return '';
@@ -166,8 +209,8 @@ export const CandleChart: React.FC<CandleChartProps> = ({
       if (p.hasVwap === false) { startSegment = true; return ''; }
       const command = startSegment ? 'M' : 'L'; startSegment = false;
       return `${command} ${getTimelineX(i)} ${getTimelineYPrice(p.avgPrice)}`;
-    }).join(' ');
-  }, [isTimeline, timelinePoints, timelineSlotW, stock.market, timelineYMin, timelineYMax]);
+    }).join(' ').trim();
+  }, [isTimeline, timelinePoints, timelineSlotW, stock.market, timelineYMin, timelineYMax, upperTimelineH]);
 
   // Effective index: hovered bar takes precedence, falling back to clicked/locked bar
   const effectiveIndex = hoverIndex !== null ? hoverIndex : lockedIndex;
@@ -195,7 +238,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
       if (targetIdx >= timelinePoints.length - 1) return null; // Current latest point, not historical
       const histPoint = timelinePoints[targetIdx];
       const latestPoint = timelinePoints[timelinePoints.length - 1];
-      const latestPrice = hasConfirmedQuote(stock) ? stock.price : latestPoint.price;
+      const latestPrice = sameSession ? stock.price : latestPoint.price;
       const pDiff = +(latestPrice - histPoint.price).toFixed(2);
       const pctDiff = histPoint.price > 0 ? +((pDiff / histPoint.price) * 100).toFixed(2) : 0;
       const barsCount = timelinePoints.length - 1 - targetIdx;
@@ -230,14 +273,14 @@ export const CandleChart: React.FC<CandleChartProps> = ({
         isLocked: lockedIndex !== null && hoverIndex === null,
       };
     }
-  }, [isTimeline, timelinePoints, currentBars, effectiveIndex, stock.price, stock.quoteStatus, lockedIndex, hoverIndex]);
+  }, [isTimeline, timelinePoints, currentBars, effectiveIndex, stock.price, stock.quoteStatus, sameSession, lockedIndex, hoverIndex]);
 
   const isTradingOpen = isAsharesTradingTime();
 
   const timeAxisHeight = 24;
   const availableH = chartHeight - timeAxisHeight;
   const mainHeight = availableH * 0.65;
-  const volumeHeight = availableH * 0.16;
+  const volumeHeight = availableH * (subIndicator === 'VOLUME' ? 0.35 : 0.16);
   const subHeight = availableH * 0.19;
 
   const referencePrice = hasConfirmedQuote(stock) ? stock.price : currentBars.at(-1)?.close || 0;
@@ -247,8 +290,8 @@ export const CandleChart: React.FC<CandleChartProps> = ({
       return { minPrice: 0, maxPrice: 100, maxVol: 100, minSub: 0, maxSub: 100 };
     }
 
-    let minP = Infinity;
-    let maxP = -Infinity;
+    let minP = referencePrice;
+    let maxP = referencePrice;
     let maxV = 0;
 
     currentBars.forEach((b) => {
@@ -274,8 +317,8 @@ export const CandleChart: React.FC<CandleChartProps> = ({
     let minS = 0;
     let maxS = 100;
     if (subIndicator === 'MACD') {
-      minS = Infinity;
-      maxS = -Infinity;
+      minS = 0;
+      maxS = 0;
       currentBars.forEach((b) => {
         const dif = b.dif ?? 0;
         const dea = b.dea ?? 0;
@@ -286,20 +329,14 @@ export const CandleChart: React.FC<CandleChartProps> = ({
       const sMargin = Math.max(0.1, (maxS - minS) * 0.1);
       minS -= sMargin;
       maxS += sMargin;
-    } else if (subIndicator === 'RSI') {
-      minS = 0;
-      maxS = 100;
-    } else {
-      minS = 0;
-      maxS = maxVol;
     }
 
     return { minPrice: minP, maxPrice: maxP, maxVol: maxV, minSub: minS, maxSub: maxS };
-  }, [isTimeline, currentBars, mainOverlay, subIndicator]);
+  }, [isTimeline, currentBars, mainOverlay, subIndicator, referencePrice]);
 
   const nBars = currentBars.length;
   const candleSlotWidth = (svgWidth - paddingLeft - paddingRight) / Math.max(1, nBars);
-  const candleBarWidth = Math.max(2, Math.min(14, candleSlotWidth * 0.75));
+  const candleBarWidth = Math.min(14, candleSlotWidth * 0.75);
 
   const getYPrice = (val: number) => {
     return paddingTop + (1 - (val - minPrice) / (maxPrice - minPrice)) * (mainHeight - paddingTop);
@@ -319,16 +356,11 @@ export const CandleChart: React.FC<CandleChartProps> = ({
   const xTimeTicks = useMemo(() => {
     if (isTimeline || !currentBars || currentBars.length === 0) return [];
     const n = currentBars.length;
-    const targetCount = 6;
-    const step = Math.max(1, Math.floor((n - 1) / (targetCount - 1)));
-    const indices: number[] = [];
-    for (let i = 0; i < n; i += step) {
-      indices.push(i);
-    }
-    if (indices[indices.length - 1] !== n - 1) {
-      indices.push(n - 1);
-    }
-
+    const labelWidth = interval.endsWith('m') ? 105 : 66;
+    const count = Math.min(n, 6, Math.max(2, Math.floor((n - 1) * candleSlotWidth / labelWidth) + 1));
+    // Evenly sample both endpoints. Appending a leftover last tick created
+    // overlapping labels when n - 1 was not a multiple of the step.
+    const indices = Array.from({ length: count }, (_, i) => Math.round(i * (n - 1) / (count - 1 || 1)));
     return indices.map((idx) => {
       const bar = currentBars[idx];
       const x = paddingLeft + (idx + 0.5) * candleSlotWidth;
@@ -425,7 +457,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
     return currentBars
       .map((b, i) => `${i === 0 ? 'M' : 'L'} ${paddingLeft + (i + 0.5) * candleSlotWidth} ${getYPrice(b.close)}`)
       .join(' ');
-  }, [isTimeline, currentBars, candleSlotWidth, minPrice, maxPrice]);
+  }, [isTimeline, currentBars, candleSlotWidth, minPrice, maxPrice, mainHeight]);
 
   const klineAreaPath = useMemo(() => {
     if (isTimeline || currentBars.length === 0 || !klineLinePath) return '';
@@ -464,12 +496,12 @@ export const CandleChart: React.FC<CandleChartProps> = ({
     if (isTimeline) {
       const idx = nearestTimelineIndex(timelinePoints, (svgX - paddingLeft) / timelineSlotW, stock.market);
       if (idx >= 0 && idx < timelinePoints.length) {
-        setLockedIndex((prev) => (prev === idx ? null : idx));
+        setLockedTime(lockedIndex === idx ? null : timelinePoints[idx].time);
       }
     } else {
       const idx = Math.floor((svgX - paddingLeft) / candleSlotWidth);
       if (idx >= 0 && idx < nBars) {
-        setLockedIndex((prev) => (prev === idx ? null : idx));
+        setLockedTime(lockedIndex === idx ? null : currentBars[idx].date);
       }
     }
   };
@@ -482,9 +514,9 @@ export const CandleChart: React.FC<CandleChartProps> = ({
   const handleExportCSV = () => {
     if (isTimeline) {
       if (!timelinePoints || timelinePoints.length === 0) return;
-      const headers = ['时间,现价,均价,分钟成交量(' + (stock.market === 'CN' ? '股' : '源单位') + '),分钟成交额,涨跌额,涨跌幅%'];
+      const headers = ['时间,现价,均价,分钟成交量(' + (stock.market === 'CN' && timelinePoints[0].volumeUnit === 'shares' ? '股' : '源单位') + '),分钟成交额,涨跌额,涨跌幅%'];
       const rows = timelinePoints.map(
-        (p) => `${p.time},${p.price},${p.hasVwap === false ? '' : p.avgPrice},${p.volume},${p.amountAvailable === false ? '' : p.amount},${p.change},${p.changePercent}`
+        (p) => `${p.time},${p.price},${p.hasVwap === false ? '' : p.avgPrice},${p.volume},${p.amountAvailable === false ? '' : p.amount},${hasPreviousClose ? p.change.toFixed(4) : ''},${hasPreviousClose ? p.changePercent.toFixed(2) : ''}`
       );
       const csv = 'data:text/csv;charset=utf-8,\uFEFF' + [headers, ...rows].join('\n');
       const link = document.createElement('a');
@@ -493,7 +525,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
       link.click();
     } else {
       if (!currentBars || currentBars.length === 0) return;
-      const headers = ['日期,开盘,最高,最低,收盘,成交量(' + (stock.market === 'CN' ? '股' : '源单位') + '),成交额,MA5,MA20'];
+      const headers = ['日期,开盘,最高,最低,收盘,成交量(' + (stock.market === 'CN' && currentBars[0].volumeUnit === 'shares' ? '股' : '源单位') + '),成交额,MA5,MA20'];
       const rows = currentBars.map(
         (b) => `${b.date},${b.open},${b.high},${b.low},${b.close},${b.volume},${b.amountAvailable === false ? '' : b.amount},${b.ma5 ?? ''},${b.ma20 ?? ''}`
       );
@@ -519,7 +551,15 @@ export const CandleChart: React.FC<CandleChartProps> = ({
       {/* Chart Control Toolbar */}
       <div className="chart-toolbar flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-3 sm:px-4 py-3 border-b border-[#e1e5eb]">
         {/* Left: Timeframe Tabs */}
-        <div role="group" aria-label="行情周期" className="market-periods flex w-full items-center gap-0.5 overflow-x-auto">
+        <div role="group" aria-label="行情周期" onKeyDown={event => {
+          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+          const list = Array.from(event.currentTarget.querySelectorAll('button'));
+          const index = list.indexOf(event.target as HTMLButtonElement);
+          const next = event.key === 'Home' ? 0 : event.key === 'End' ? list.length - 1 :
+            (index + (event.key === 'ArrowLeft' ? -1 : 1) + list.length) % list.length;
+          event.preventDefault();
+          list[next]?.focus();
+        }} className="market-periods flex w-full items-center gap-0.5 overflow-x-auto">
           {[
             { id: 'timeline', label: '分时', icon: Activity },
             { id: '1m', label: '1分k', isCandle: true },
@@ -551,6 +591,65 @@ export const CandleChart: React.FC<CandleChartProps> = ({
               </button>
             );
           })}
+        </div>
+
+        <div className="market-actions flex flex-wrap items-center gap-2">
+          {/* Manual Refresh Button */}
+          {onRefreshNow && (
+            <button
+              onClick={onRefreshNow}
+              disabled={isRefreshing}
+              className="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-white hover:bg-[#f7f8fa] border border-[#e1e5eb] text-[#425067] hover:text-[#2049ad] flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              title="重新获取报价、K 线与分时数据"
+            >
+              <RefreshCw className="w-3.5 h-3.5 text-[#255ad4]" />
+              <span className="text-[11px]">刷新</span>
+            </button>
+          )}
+
+          {/* Strategy Backtest Button */}
+          {onOpenStrategyModal && (
+            <button
+              onClick={onOpenStrategyModal}
+              disabled={isTimeline || chartEmpty}
+              className="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-[#edf3ff] hover:bg-[#dfe9ff] border border-[#d2def8] text-[#255ad4] hover:text-[#2049ad] flex items-center gap-1.5 cursor-pointer transition-colors"
+              title={isTimeline ? '切换至 K 线后可回测' : chartEmpty ? '加载 K 线后可回测' : '使用当前 K 线回测策略'}
+            >
+              <Zap className="w-3.5 h-3.5 text-[#255ad4]" />
+              <span className="text-[11px]">策略回测</span>
+            </button>
+          )}
+
+          {/* Color Switcher */}
+          <button
+            onClick={() => setIsChinaColor(!isChinaColor)}
+            className="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-white hover:bg-[#f7f8fa] border border-[#e1e5eb] text-[#425067] hover:text-[#2049ad] flex items-center gap-1.5 cursor-pointer"
+            title="切换涨跌颜色风格"
+          >
+            <Palette className="w-3.5 h-3.5 text-[#556379]" />
+            <span className="text-[11px] min-w-[4em]">{isChinaColor ? 'A股红涨' : '国际绿涨'}</span>
+          </button>
+
+          {/* Export CSV */}
+          <button
+            onClick={handleExportCSV}
+            disabled={chartEmpty}
+            className="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-white hover:bg-[#f7f8fa] border border-[#e1e5eb] text-[#425067] hover:text-[#2049ad] flex items-center gap-1.5 cursor-pointer"
+            title="导出数据为 CSV 表格"
+          >
+            <Download className="w-3.5 h-3.5 text-[#556379]" />
+            <span className="text-[11px]">导出CSV</span>
+          </button>
+
+          {/* Fullscreen */}
+          <button
+            onClick={() => setIsFullscreen(!isFullscreen)}
+            aria-pressed={isFullscreen}
+            className="p-1.5 text-[#556379] hover:text-[#2049ad] hover:bg-[#f1f4f9] rounded-lg cursor-pointer"
+            title={isFullscreen ? '退出全屏' : '全屏看板'}
+          >
+            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+          </button>
         </div>
 
         {/* Center: Chart Style & Indicators (Hidden in Timeline mode) */}
@@ -627,19 +726,18 @@ export const CandleChart: React.FC<CandleChartProps> = ({
               <span className="w-3 h-0.5 bg-[#255ad4] inline-block"></span>
               <span>现价分时线</span>
             </span>
-            <span className="flex items-center gap-1.5 text-[#946009]">
+            {timelineAvgPath && <span className="flex items-center gap-1.5 text-[#946009]">
               <span className="w-3 h-0.5 bg-[#ae730c] inline-block"></span>
               <span>当日均价线 (VWAP)</span>
-            </span>
+            </span>}
             <span className="flex items-center gap-1.5 text-[#556379]">
               <span className="w-3 h-0.5 bg-[#8792a7] inline-block"></span>
-              <span>昨收平盘线: {prevClose.toFixed(2)}</span>
+              <span>{hasPreviousClose ? '昨收平盘线' : '首个分钟价参考'}: {prevClose > 0 ? prevClose.toFixed(2) : '--'}</span>
             </span>
           </div>
         )}
 
-        {/* Right: Actions */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="hidden w-full items-center flex-wrap gap-2 sm:flex">
           {/* Market Trading Session Status Badge */}
           {(() => {
             const isUS = stock.market === 'US';
@@ -668,22 +766,9 @@ export const CandleChart: React.FC<CandleChartProps> = ({
           })()}
 
 
-          <span className="hidden md:inline text-[11px] text-[#657084]" title="图表数据来源；与上方报价时间分别显示">
+          <span className="text-[11px] text-[#657084]" title="图表数据来源；与上方报价时间分别显示">
             {apiSource}
           </span>
-
-          {/* Manual Refresh Button */}
-          {onRefreshNow && (
-            <button
-              onClick={onRefreshNow}
-              disabled={isRefreshing}
-              className="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-white hover:bg-[#f7f8fa] border border-[#e1e5eb] text-[#425067] hover:text-[#2049ad] flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-              title="重新获取报价、K 线与分时数据"
-            >
-              <RefreshCw className="w-3.5 h-3.5 text-[#255ad4]" />
-              <span className="text-[11px]">刷新</span>
-            </button>
-          )}
 
           {/* Last Updated Timestamp */}
           {lastUpdatedTime && (
@@ -693,46 +778,6 @@ export const CandleChart: React.FC<CandleChartProps> = ({
             </span>
           )}
 
-          {/* Strategy Backtest Button */}
-          {onOpenStrategyModal && (
-            <button
-              onClick={onOpenStrategyModal}
-              className="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-[#edf3ff] hover:bg-[#dfe9ff] border border-[#d2def8] text-[#255ad4] hover:text-[#2049ad] flex items-center gap-1.5 cursor-pointer transition-colors"
-              title="一键运行经典量化策略回测（双均线/RSI布林/价值定投/盘口异动）"
-            >
-              <Zap className="w-3.5 h-3.5 text-[#255ad4]" />
-              <span className="text-[11px]">策略回测</span>
-            </button>
-          )}
-
-          {/* Color Switcher */}
-          <button
-            onClick={() => setIsChinaColor(!isChinaColor)}
-            className="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-white hover:bg-[#f7f8fa] border border-[#e1e5eb] text-[#425067] hover:text-[#2049ad] flex items-center gap-1.5 cursor-pointer"
-            title="切换涨跌颜色风格"
-          >
-            <Palette className="w-3.5 h-3.5 text-[#556379]" />
-            <span className="text-[11px]">{isChinaColor ? 'A股红涨' : '国际绿涨'}</span>
-          </button>
-
-          {/* Export CSV */}
-          <button
-            onClick={handleExportCSV}
-            className="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-white hover:bg-[#f7f8fa] border border-[#e1e5eb] text-[#425067] hover:text-[#2049ad] flex items-center gap-1.5 cursor-pointer"
-            title="导出数据为 CSV 表格"
-          >
-            <Download className="w-3.5 h-3.5 text-[#556379]" />
-            <span className="text-[11px]">导出CSV</span>
-          </button>
-
-          {/* Fullscreen */}
-          <button
-            onClick={() => setIsFullscreen(!isFullscreen)}
-            className="p-1.5 text-[#556379] hover:text-[#2049ad] hover:bg-[#f1f4f9] rounded-lg cursor-pointer"
-            title={isFullscreen ? '退出全屏' : '全屏看板'}
-          >
-            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-          </button>
         </div>
       </div>
 
@@ -746,13 +791,13 @@ export const CandleChart: React.FC<CandleChartProps> = ({
                 分时
               </span>
               <span className="font-mono text-[#28364c] whitespace-nowrap shrink-0 inline-block tabular-nums text-left font-medium">
-                {tradeDate && /^\d{8}$/.test(tradeDate) ? tradeDate.slice(0,4) + '-' + tradeDate.slice(4,6) + '-' + tradeDate.slice(6,8) + ' ' : ''}{activeMinute.time}
+                {day && day + ' '}{activeMinute.time}
               </span>
             </div>
             <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 font-mono tabular-nums">
               <span className="inline-block whitespace-nowrap text-left">
                 <span className="text-[#657084] font-sans">现价: </span>
-                <strong className={activeMinute.changePercent >= 0 ? 'text-[#c93840] font-bold' : 'text-[#05754a] font-bold'}>
+                <strong className={!hasPreviousClose ? 'text-[#425067]' : changeClass(activeMinute.changePercent >= 0)}>
                   {activeMinute.price.toFixed(2)}
                 </strong>
               </span>
@@ -762,8 +807,8 @@ export const CandleChart: React.FC<CandleChartProps> = ({
               </span>
               <span className="inline-block whitespace-nowrap text-left">
                 <span className="text-[#657084] font-sans">涨跌: </span>
-                <span className={activeMinute.changePercent >= 0 ? 'text-[#c93840]' : 'text-[#05754a]'}>
-                  {activeMinute.changePercent >= 0 ? '+' : ''}{activeMinute.change.toFixed(2)} ({activeMinute.changePercent >= 0 ? '+' : ''}{activeMinute.changePercent.toFixed(2)}%)
+                <span className={!hasPreviousClose ? 'text-[#425067]' : changeClass(activeMinute.changePercent >= 0)}>
+                  {!hasPreviousClose ? '--' : <>{activeMinute.changePercent >= 0 ? '+' : ''}{activeMinute.change.toFixed(2)} ({activeMinute.changePercent >= 0 ? '+' : ''}{activeMinute.changePercent.toFixed(2)}%)</>}
                 </span>
               </span>
               <span className="inline-block whitespace-nowrap text-left">
@@ -778,19 +823,19 @@ export const CandleChart: React.FC<CandleChartProps> = ({
                 <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-md bg-white border border-[#e1e5eb] text-xs">
                   <span className="text-[#255ad4] font-sans font-medium flex items-center gap-1">
                     {lockedIndex !== null && <Lock className="w-3 h-3 text-[#946009]" />}
-                    <span>距{hasConfirmedQuote(stock) ? '最新报价' : '分时末值'}:</span>
+                    <span>距{sameSession ? '最新报价' : '分时末值'}:</span>
                   </span>
-                  <strong className={historyDiff.isUp ? 'text-[#c93840] font-bold' : 'text-[#05754a] font-bold'}>
+                  <strong className={changeClass(historyDiff.isUp)}>
                     {historyDiff.diffSign}{historyDiff.priceDiff.toFixed(2)} ({historyDiff.diffSign}{historyDiff.percentDiff.toFixed(2)}%)
                   </strong>
                   <span className="text-[#556379] text-[11px]">
-                    (跨越 {historyDiff.barsCount} 分钟)
+                    (相隔 {historyDiff.barsCount} 根分钟线)
                   </span>
                   {lockedIndex !== null && (
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        setLockedIndex(null);
+                        setLockedTime(null);
                       }}
                       className="ml-1 text-[11px] text-[#946009] hover:text-[#7b4302] underline cursor-pointer flex items-center gap-0.5"
                       title="点击解除固定"
@@ -828,13 +873,13 @@ export const CandleChart: React.FC<CandleChartProps> = ({
               </span>
               <span className="inline-block whitespace-nowrap text-left">
                 <span className="text-[#657084] font-sans">收: </span>
-                <strong className={activeBarPercent >= 0 ? 'text-[#c93840]' : 'text-[#05754a]'}>
+                <strong className={changeClass(activeBarPercent >= 0)}>
                   {activeBar.close.toFixed(2)}
                 </strong>
               </span>
               <span className="inline-block whitespace-nowrap text-left">
                 <span className="text-[#657084] font-sans">{activeChange?.basis === 'previousClose' ? '较前收: ' : '较开盘: '}</span>
-                <span className={activeBarPercent >= 0 ? 'text-[#c93840]' : 'text-[#05754a]'}>
+                <span className={changeClass(activeBarPercent >= 0)}>
                   {activeBarPercent >= 0 ? '+' : ''}{activeBarChange.toFixed(2)} ({activeBarPercent >= 0 ? '+' : ''}{activeBarPercent.toFixed(2)}%)
                 </span>
               </span>
@@ -852,7 +897,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
                     {lockedIndex !== null && <Lock className="w-3 h-3 text-[#946009]" />}
                     <span>距{hasConfirmedQuote(stock) ? '最新报价' : '末根收盘'}:</span>
                   </span>
-                  <strong className={historyDiff.isUp ? 'text-[#c93840] font-bold' : 'text-[#05754a] font-bold'}>
+                  <strong className={changeClass(historyDiff.isUp)}>
                     {historyDiff.diffSign}{historyDiff.priceDiff.toFixed(2)} ({historyDiff.diffSign}{historyDiff.percentDiff.toFixed(2)}%)
                   </strong>
                   <span className="text-[#556379] text-[11px]">
@@ -862,7 +907,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        setLockedIndex(null);
+                        setLockedTime(null);
                       }}
                       className="ml-1 text-[11px] text-[#946009] hover:text-[#7b4302] underline cursor-pointer flex items-center gap-0.5"
                       title="点击解除固定"
@@ -899,7 +944,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
               <>
                 <span className="text-[#255ad4]">DIF: {activeBar.dif?.toFixed(3) ?? '-'}</span>
                 <span className="text-[#946009]">DEA: {activeBar.dea?.toFixed(3) ?? '-'}</span>
-                <span className={(activeBar.macd ?? 0) >= 0 ? 'text-[#c93840]' : 'text-[#05754a]'}>
+                <span className={changeClass((activeBar.macd ?? 0) >= 0)}>
                   MACD: {activeBar.macd?.toFixed(3) ?? '-'}
                 </span>
               </>
@@ -941,7 +986,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
         )}
         <svg
           viewBox={`0 0 ${svgWidth} ${chartHeight}`}
-          className="w-full h-auto cursor-crosshair block max-sm:only:min-w-[580px]"
+          className="w-full h-auto cursor-crosshair block"
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerLeave={handlePointerLeave}
@@ -968,10 +1013,10 @@ export const CandleChart: React.FC<CandleChartProps> = ({
                 stroke="#e4e9f1"
                 strokeDasharray="2 2"
               />
-              <text x={svgWidth - paddingRight + 6} y={paddingTop + 3} fill="#d64049" fontSize="10" fontFamily="monospace">
+              <text x={svgWidth - paddingRight + 6} y={paddingTop + 3} fill={upColor} fontSize="10" fontFamily="monospace">
                 +{maxDevPct.toFixed(2)}%
               </text>
-              <text x={svgWidth - paddingRight + 45} y={paddingTop + 3} fill="#5b687e" fontSize="10" fontFamily="monospace">
+              <text x={svgWidth - paddingRight + 52} y={paddingTop + 3} fill="#5b687e" fontSize="10" fontFamily="monospace">
                 {timelineYMax.toFixed(2)}
               </text>
 
@@ -995,7 +1040,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
                 0.00%
               </text>
               <text
-                x={svgWidth - paddingRight + 45}
+                x={svgWidth - paddingRight + 52}
                 y={getTimelineYPrice(prevClose) + 3}
                 fill="#606e85"
                 fontSize="10"
@@ -1013,10 +1058,10 @@ export const CandleChart: React.FC<CandleChartProps> = ({
                 stroke="#e4e9f1"
                 strokeDasharray="2 2"
               />
-              <text x={svgWidth - paddingRight + 6} y={upperTimelineH - 2} fill="#0b8c59" fontSize="10" fontFamily="monospace">
+              <text x={svgWidth - paddingRight + 6} y={upperTimelineH - 2} fill={downColor} fontSize="10" fontFamily="monospace">
                 -{maxDevPct.toFixed(2)}%
               </text>
-              <text x={svgWidth - paddingRight + 45} y={upperTimelineH - 2} fill="#5b687e" fontSize="10" fontFamily="monospace">
+              <text x={svgWidth - paddingRight + 52} y={upperTimelineH - 2} fill="#5b687e" fontSize="10" fontFamily="monospace">
                 {timelineYMin.toFixed(2)}
               </text>
 
@@ -1032,6 +1077,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
 
               {/* Vertical time grid lines (09:30, 10:30, 11:30/13:00, 14:00, 15:00) */}
               {timelineAxis.ticks.map(([m, timeLabel], idx) => {
+                if (svgWidth < 415 && idx % 2) return null;
                 const x = paddingLeft + m * timelineSlotW;
                 return (
                   <g key={m}>
@@ -1075,7 +1121,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
                     key={i}
                     x={x}
                     y={yV}
-                    width={Math.max(1, timelineSlotW * 0.8)}
+                    width={timelineSlotW * 0.8}
                     height={h}
                     fill={col}
                     fillOpacity="0.7"
@@ -1150,13 +1196,13 @@ export const CandleChart: React.FC<CandleChartProps> = ({
                         height={22}
                         rx="5"
                         fill="#ffffff"
-                        stroke={historyDiff.isUp ? '#d64049' : '#0b8c59'}
+                        stroke={historyDiff.isUp ? upColor : downColor}
                         strokeWidth="1.2"
                       />
                       <text
                         x={95}
                         y={15}
-                        fill={historyDiff.isUp ? '#c93840' : '#06754a'}
+                        className={changeClass(historyDiff.isUp)} fill="currentColor"
                         fontSize="10"
                         fontFamily="monospace"
                         fontWeight="bold"
@@ -1243,8 +1289,6 @@ export const CandleChart: React.FC<CandleChartProps> = ({
                 const vBottom = mainHeight + volumeHeight;
                 const vH = Math.max(1, vBottom - vY);
 
-                const isLast = i === nBars - 1;
-
                 return (
                   <g key={i}>
                     {/* Candlestick Wicks & Bodies (only in candle mode) */}
@@ -1257,7 +1301,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
                           x2={xCenter}
                           y2={yLow}
                           stroke={barColor}
-                          strokeWidth="1.2"
+                          strokeWidth={Math.min(1.2, candleBarWidth)}
                         />
 
                         {/* Candle Body */}
@@ -1268,7 +1312,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
                           height={candleH}
                           fill={barColor}
                           stroke={barColor}
-                          strokeWidth="0.8"
+                          strokeWidth={Math.min(0.8, candleSlotWidth * 0.15)}
                           rx="1"
                         />
                       </>
@@ -1470,13 +1514,13 @@ export const CandleChart: React.FC<CandleChartProps> = ({
                         height={22}
                         rx="5"
                         fill="#ffffff"
-                        stroke={historyDiff.isUp ? '#d64049' : '#0b8c59'}
+                        stroke={historyDiff.isUp ? upColor : downColor}
                         strokeWidth="1.2"
                       />
                       <text
                         x={95}
                         y={15}
-                        fill={historyDiff.isUp ? '#c93840' : '#06754a'}
+                        className={changeClass(historyDiff.isUp)} fill="currentColor"
                         fontSize="10"
                         fontFamily="monospace"
                         fontWeight="bold"

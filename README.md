@@ -6,7 +6,9 @@
 
 在量研台首页或 AI 工具中点击「查看报告」即可阅读，无需注册或行情 Key。示例用 200 只虚构股票展示盘中走势、题材、事件、情绪、次日观察和逐股附录。查找「北栈智算」可跳到多处记录。下载独立 HTML 或 Markdown 后也可离线阅读。
 
-真实复盘请在 [AI 工具](https://quantdash-marketlab.pages.dev/?template=ai&utm_source=github) 安装 Skill，按个人权限取数。复盘页的「定时推送」可生成[本机运行命令](https://github.com/quantdash-net/quantdash-alerts/blob/main/RECAP.md)。由自己的电脑或服务器读取当日正式 Markdown，并按北京时间向个人微信服务号、企业微信群或飞书群发送数字摘要。网页不会代存凭据、运行定时任务或自动生成当天的正式版。
+[订阅每日收盘摘要](https://quantdash-marketlab.pages.dev/review/?utm_source=github#subscribe) 支持飞书群、企业微信群和个人微信（Server酱 Turbo）。填写接收凭据，选北京时间 15:10 至 23:59，输入渠道收到的六位验证码即可。关闭网页后仍会自动推送。在原浏览器可改时间、暂停、更换接收方或取消。无需运行命令，也无需提交个人行情 Key。
+
+默认发送上证、深证、创业板收盘点位、涨跌幅和沪深成交额。若管理员已发布当日正式复盘，则发送该报告的市场统计摘要。休市或无有效数据时跳过。想生成个人完整报告，可在 [AI 工具](https://quantdash-marketlab.pages.dev/?template=ai&utm_source=github) 安装 Skill，按个人权限取数。也保留[自管推送脚本](https://github.com/quantdash-net/quantdash-alerts/blob/main/RECAP.md)。
 
 ## 研究工具
 
@@ -42,7 +44,7 @@ API 调试收到 403 时，页面会标出受限标的与查询类型，可查�
 
 分享链接只带内置模板名，不传持仓、代码、密钥或运行结果。编辑代码和载入外部策略后默认关闭 Key 读取，需逐次明确授权。只运行可信代码。
 
-文章链接格式 /?template=average&utm_source=csdn。模板选项 average、drawdown、volume、returns、strategy、export、api。主站、模板、AI 工具和复盘页只上报预设动作与来源标签，支持 DNT、GPC 和手动关闭统计。管理员可查看[主站实时日志看板](docs/lab-live.md)和[旧版 D1 历史汇总](docs/lab-stats.md)。注册页使用 utm_content 保留文章渠道、utm_campaign 记录模板，开启 DNT 时不带跟踪参数。该信号不能验证开户或支付。详见 scripts/check-studio.mjs 和部署手册。
+文章链接格式 /?template=average&utm_source=csdn。模板选项 average、drawdown、volume、returns、strategy、export、api。主站、模板、AI 工具和复盘页只上报预设动作与来源标签，支持 DNT、GPC 和手动关闭统计。[管理后台](https://quantdash-marketlab.pages.dev/admin/) 展示访问、功能操作、订阅、投递结果及来源统计，详见[托管服务说明](docs/hosted-recap.md)。注册页使用 utm_content 保留文章渠道、utm_campaign 记录模板，开启 DNT 时不带跟踪参数。该信号不能验证开户或支付。详见 scripts/check-studio.mjs 和部署手册。
 
 
 ## 本地开发和检查
@@ -66,7 +68,7 @@ npm run build
 
 npm test 包括行情/策略回归、真实 Python/浏览器策略一致性，以及鉴权、CSRF、任务权限、双并发队列、受控代理和 SDK 网络适配测试。可用 PYTHON_EXECUTABLE 指定测试解释器。
 
-## 公网部署
+## 自建 Linux 运行服务（独立于 Pages 在线版）
 
 完整步骤、运行额度、隔离边界、账户管理及回滚见 [DEPLOYMENT.md](DEPLOYMENT.md)。compose.yaml 提供 HTTPS 入口、web、worker；Python 镜像从 Python 3.12/Linux amd64 的带哈希 requirements.lock 构建。生产环境必须有 gVisor runsc，缺失时拒绝运行代码。
 
@@ -74,7 +76,7 @@ npm test 包括行情/策略回归、真实 Python/浏览器策略一致性，�
 
 邀请账户由你作为网站管理员创建，无需向腾讯云或其他平台申请，也没有公开注册入口。本机测试时在项目目录运行 `npm run user -- add testuser`，终端会显示生成的密码（仅显示一次），用它登录页面即可；`npm run user -- list` 可查看已有账号。再次添加同名账号会重置密码并使旧会话失效。账号仅在对应环境生效，部署后应按 DEPLOYMENT.md 在服务器上创建朋友使用的账号。登录不会自动配置 Python worker，在线执行仍需连接 Linux 隔离运行服务。
 
-API Key 仅存在页面内存中，刷新或退出运行账户后清除。每次运行通过独立输入传给该任务，不写入生成的示例代码或应用日志。Python 可以读取它，因此用户仍需确认代码用途。只开放同步 SDK/httpx 和 requests 的指定 QuantDash 行情读取接口，其他网络请求会被拒绝。
+用户输入的行情 API Key 仅存在页面内存中，刷新或退出运行账户后清除。每次运行通过独立输入传给该任务，不写入生成的示例代码或应用日志。Python 可以读取它，因此用户仍需确认代码用途。只开放同步 SDK/httpx 和 requests 的指定 QuantDash 行情读取接口，其他网络请求会被拒绝。
 
 控制台上限 512 KiB UTF-8/2,000 行，DataFrame 预览最多 5,000 行、100 列，总结果上限 4 MiB；网页按 100 行分页。原始 df 的处理范围由代码决定，预览限制不改变计算数据。
 

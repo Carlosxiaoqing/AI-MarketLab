@@ -1,3 +1,4 @@
+import { validLabEvent } from './lab-events.ts';
 import { Buffer } from 'node:buffer';
 import { marketTarget } from '../backend/market-target.ts';
 import { HttpError, RateLimiter, readBounded } from '../backend/common.ts';
@@ -8,7 +9,23 @@ import securityHeaders from './security-headers.json';
 import { RELEASE_ID } from './release.ts';
 import { createOperationalMetrics, parsePythonDiagnostic, type SafeLog, type MetricGroup } from './operational-metrics.ts';
 
-interface PreviewEnv { ASSETS: { fetch(request: Request): Promise<Response> } }
+type BoundWorker = { fetch(request: Request): Promise<Response> };
+interface PreviewEnv { ASSETS: BoundWorker; RECAP?: BoundWorker }
+const servicePaths = /^\/api\/(subscriptions\/(list|verify|confirm|update|delete)|admin\/(login|dashboard|logout|publish))$/;
+const approvedHost = (url: URL) => url.origin === 'https://quantdash-marketlab.pages.dev'
+  || ['127.0.0.1','localhost'].includes(url.hostname);
+
+async function service(request:Request, binding:BoundWorker, path:string, body:string) {
+  // Build a fresh internal request. Never forward arbitrary headers, URLs or query strings.
+  const session = path.startsWith('/api/admin/') ? '__Host-qd-admin' : '__Host-qd-owner';
+  const cookie=(request.headers.get('Cookie')||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(session+'='));
+  const headers=new Headers({'Content-Type':'application/json'});
+  if(path!=='/api/lab-event'){
+    headers.set('X-Lab-Address',request.headers.get('CF-Connecting-IP')||'unknown');
+    if(cookie) headers.set('Cookie',cookie);
+  }
+  return binding.fetch(new Request('https://lab.internal'+path,{method:'POST',headers,body}));
+}
 const disabled = '此版本未启用账号登录和服务端 Python 执行；请在网页中使用浏览器本机运行。';
 function secure(response: Response) {
   const headers = new Headers(response.headers);
@@ -53,6 +70,7 @@ export function createPreviewHandler(fetcher: typeof fetch = fetch, log: SafeLog
   const webMarket = createBrowserDataProxy(observedFetcher, 'web-market');
   const diagnosticClients = new RateLimiter(20, 60000, 5000), diagnosticTotal = new RateLimiter(120, 60000, 1);
   const eventClients = new RateLimiter(60, 60000, 5000), eventTotal = new RateLimiter(1200, 60000, 1);
+  const labClients = new RateLimiter(60,60000,5000), labTotal = new RateLimiter(600,60000,1);
   const clients = new RateLimiter(900, 60000, 5000);
   const upstreamRate = new RateLimiter(240, 60000, 1);
   const cache = new Map<string, { data: Buffer; expires: number }>();
@@ -89,6 +107,30 @@ export function createPreviewHandler(fetcher: typeof fetch = fetch, log: SafeLog
       try {
         const url = new URL(request.url), path = url.pathname;
         if (url.href.length > 4096) throw new HttpError(414, '请求地址过长。');
+        if (path.startsWith('/api/admin/') || path.startsWith('/api/subscriptions/')) {
+          const reject = (error:string,status:number)=>secure(json({error},status));
+          if(!servicePaths.test(path)||url.search||!approvedHost(url))return reject('无效的服务地址。',404);
+          if(request.method!=='POST'||request.headers.get('Origin')!==url.origin||
+            request.headers.get('X-QuantDash-Client')!=='lab'||
+            request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()!=='application/json')
+            return reject('请求来源或格式无效，请刷新重试。',403);
+          if(!env.RECAP)return reject('此环境未连接托管服务，请稍后重试。',503);
+          if(!labClients.take(request.headers.get('CF-Connecting-IP')||'unknown') || !labTotal.take('all'))return reject('请求频繁，请稍后再试。',429);
+          // Authenticate before accepting the larger report payload.
+          if(path==='/api/admin/publish'){
+            const auth=await service(request,env.RECAP,'/api/admin/authenticated','{}');
+            if(!auth.ok)return secure(auth);
+            await auth.body?.cancel();
+          }
+          let raw:string;
+          try {
+            const limit=path==='/api/admin/publish'?9*1024*1024:2048;
+            raw=(await readBounded(new Response(request.body),limit)).toString('utf8');
+            JSON.parse(raw);
+          } catch {return reject('内容过长或格式不正确。',400);}
+          try { return secure(await service(request,env.RECAP,path,raw)); }
+          catch { return reject('服务暂不可用，请稍后再试。',503); }
+        }
         if (path === '/api/lab-event') {
           if (request.method !== 'POST' || request.headers.get('Origin') !== url.origin || request.headers.get('X-QuantDash-Client') !== 'lab') throw new HttpError(403, 'Invalid event');
           if (!eventClients.take(request.headers.get('CF-Connecting-IP') || 'unknown') || !eventTotal.take('all')) throw new HttpError(429, 'Slow down');
@@ -96,8 +138,12 @@ export function createPreviewHandler(fetcher: typeof fetch = fetch, log: SafeLog
           let event: string;
           try { event = (await readBounded(new Response(request.body), 96)).toString('utf8'); }
           catch { throw new HttpError(400, 'Invalid event'); }
-          if (!/^((open|load|run|query|signup)\.(average|returns|drawdown|volume|strategy|export|api|migration|indicators|cases|screener|download|access)|(open|signup)\.home|(open|signup|install)\.ai|(open|read|download|signup|install|schedule)\.review)\.(csdn|zhihu|tencent|juejin|blog|github|direct)$/.test(event)) throw new HttpError(400, 'Unknown event');
+          if (!validLabEvent(event)) throw new HttpError(400, 'Unknown event');
           log({lab:event});
+          if(env.RECAP && approvedHost(url)){
+            try { return secure(await service(request,env.RECAP,path,JSON.stringify({event}))); }
+            catch { return secure(json({ok:false},503)); }
+          }
           return secure(json({ok:true}));
         }
         if (path === '/api/diagnostics') {
@@ -143,7 +189,7 @@ export function createPreviewHandler(fetcher: typeof fetch = fetch, log: SafeLog
     const started = Date.now(), path = new URL(request.url).pathname;
     const response = await handle(request, env);
     if (path.startsWith('/api/') || path === '/healthz' || path === '/readyz') {
-      const group: MetricGroup = path === '/api/lab-event' ? 'events' : path === '/api/diagnostics' ? 'diagnostics' : path === '/api/browser-python/http' ? 'sdk'
+      const group: MetricGroup = path === '/api/lab-event' || servicePaths.test(path) ? 'events' : path === '/api/diagnostics' ? 'diagnostics' : path === '/api/browser-python/http' ? 'sdk'
         : path.startsWith('/api/auth/') || path.startsWith('/api/jobs') || path === '/api/run-python' ? 'blocked-api'
         : path.startsWith('/api/') ? 'market' : 'health';
       observe(group, response.status, Date.now() - started);

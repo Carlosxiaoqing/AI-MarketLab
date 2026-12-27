@@ -131,7 +131,13 @@ html { scroll-padding-top:84px }
 .daily-card:hover { border-color:#b9c9e6 }
 .daily-card p { color:var(--muted); font-size:13px; margin:6px 0 17px }
 .daily-card span { display:inline-flex; gap:5px; color:var(--accent); font-weight:550; font-size:14px }
-.daily-card:hover span { color:var(--accent-hover); text-decoration:underline; text-underline-offset:4px }
+.daily-card { position:relative }
+.daily-card>div { width:100% }
+.daily-actions { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin:-10px 0 }
+.daily-actions a { display:flex; min-height:42px; align-items:center }
+.daily-read::after { content:""; position:absolute; inset:0; border-radius:inherit }
+.daily-subscribe { position:relative }
+.daily-actions a:hover span { color:var(--accent-hover); text-decoration:underline; text-underline-offset:4px }
 .shortcuts { padding:18px 22px 13px; display:grid; grid-template-rows:auto repeat(4,1fr) }
 .shortcuts h2 { font-size:17px; margin-bottom:9px }
 .shortcuts button{ gap:12px; padding:6px 7px; margin:0 -7px; border-radius:9px; text-align:left; color:#253148; min-height:51px; font-weight:520; font-size:14px }
@@ -196,7 +202,7 @@ html { scroll-padding-top:84px }
   .legend{gap:15px}
   .run-strip { flex-wrap:wrap; gap:8px; padding-block:12px }
   .run-strip>div{margin-left:auto}
-  .run-strip p{ max-width:none }
+  .run-strip p{ max-width:none; flex-basis:19em }
   .launch-side{gap:16px}
 }
 @media(max-width:910px){
@@ -242,7 +248,7 @@ html { scroll-padding-top:84px }
   .guide-line span {right:calc(100% + 8px)}
   .demo-plot{margin:13px 3px 36px 38px; min-height:clamp(160px,45vw,208px); font-size:11px}
   .run-strip {justify-content:center;padding:12px 0 15px;gap:10px}
-  .run-strip p {font-size:12px}
+  .run-strip p {font-size:12px;flex-basis:auto}
   .run-strip>div{width:100%;gap:8px}
   .run-strip button{flex:1; padding:8px; font-size:13px; min-height:42px; gap:6px}
   .launch-side { grid-template-columns:1fr; grid-template-rows:auto auto; gap:14px }
@@ -305,4 +311,30 @@ html { scroll-padding-top:84px }
     animation-iteration-count:1 !important;
     scroll-behavior:auto !important;
   }
+}
+
+/* Keep control positions stable while a new series or result is loading. */
+.market-status { width:min(100%,28rem); justify-content:flex-end }
+@media (max-width:630px) {
+  .market-status { justify-content:flex-start }
+}
+@media (max-width:410px) {
+  .market-status { flex-direction:column; align-items:flex-start; gap:6px }
+}
+.market-actions { width:100% }
+.market-actions button { min-height:34px }
+.market-actions button:disabled { opacity:.5; cursor:default }
+.backtest-switch { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; font-size:13px }
+.backtest-switch button { min-height:40px; padding:5px 3px; line-height:1.35 }
+@media (max-width:480px) {
+  .backtest-switch { font-size:12px }
+  .backtest-switch button { min-height:44px }
+}
+@media (min-width:681px) {
+  .run-strip .lab-primary { min-width:156px }
+}
+@container (max-width:480px) {
+  .market-actions { display:grid; grid-template-columns:auto auto auto auto 34px; gap:4px }
+  .market-actions button { min-height:38px; justify-content:center; padding-inline:4px }
+  .market-actions button:not(:last-of-type) svg { display:none }
 }

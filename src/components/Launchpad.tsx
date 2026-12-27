@@ -126,7 +126,7 @@ export function Launchpad({open,onFind}: {open:(id:string)=>void;onFind:()=>void
         </div>
       </section>
       <aside className="launch-side">
-        <DailyReviewLink/>
+        <DailyReviewLink subscription/>
         <section className="shortcuts surface"><h2>常用工具</h2>
           {entries.map(({id,icon:Icon,label,detail})=><button key={id} aria-haspopup="dialog" onClick={()=>open(id)}>
             <i><Icon size={17}/></i><span>{label}</span><small>{detail}</small><ChevronRight size={15}/>

@@ -99,15 +99,26 @@ export const UnusualActivityTool: React.FC<UnusualActivityToolProps> = ({
   const formRef = useRef<HTMLFormElement>(null);
   const abortSearchRef = useRef<AbortController | null>(null);
   const abortReportRef = useRef<AbortController | null>(null);
+  const abortCompareRef = useRef<AbortController | null>(null);
   const lastInitialRef = useRef<string | undefined>(undefined);
 
+  // A key change invalidates the previous account's results and requests.
   useEffect(() => {
-    if (hasKey) setMessage((current) => current === NO_KEY_MESSAGE ? '' : current);
-  }, [hasKey]);
+    setReport(null);
+    setIsLoading(false);
+    setMessage('');
+    return () => abortReportRef.current?.abort();
+  }, [apiKey]);
+
+  useEffect(() => {
+    setCompareRows([]);
+    setCompareStatus('idle');
+    return () => abortCompareRef.current?.abort();
+  }, [apiKey, basket, report]);
 
   useEffect(() => {
     const trimmed = query.trim();
-    if (!trimmed) {
+    if (!trimmed || !showSuggestions) {
       setSuggestions([]);
       setIsSearching(false);
       return;
@@ -136,7 +147,7 @@ export const UnusualActivityTool: React.FC<UnusualActivityToolProps> = ({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query, boardFilter]);
+  }, [query, boardFilter, showSuggestions]);
 
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
@@ -144,11 +155,6 @@ export const UnusualActivityTool: React.FC<UnusualActivityToolProps> = ({
     };
     document.addEventListener('mousedown', onClick);
     return () => document.removeEventListener('mousedown', onClick);
-  }, []);
-
-  useEffect(() => () => {
-    abortSearchRef.current?.abort();
-    abortReportRef.current?.abort();
   }, []);
 
   const runReport = async (value: string, options?: { honorFilterHint?: boolean }) => {
@@ -163,6 +169,7 @@ export const UnusualActivityTool: React.FC<UnusualActivityToolProps> = ({
     const controller = new AbortController();
     abortReportRef.current = controller;
     setIsLoading(true);
+    setReport(null);
     setMessage('');
     setShowSuggestions(false);
     if (options?.honorFilterHint) {
@@ -228,13 +235,17 @@ export const UnusualActivityTool: React.FC<UnusualActivityToolProps> = ({
   const counts = report?.same_direction_events_10d;
   const reportStock = report ? asCnStock(report.symbol, report.name) : null;
   const inBasket = reportStock ? isInReviewBasket(basket, reportStock.symbol) : false;
-  const showCompare = basket.length >= 2 && basket.length <= 5;
+  const comparison = basket.filter(item => classifyAShareBoard(item.symbol, item.market));
+  const showCompare = comparison.length >= 2 && comparison.length <= 5;
   const filteredEmpty = Boolean(query.trim()) && !isSearching && suggestions.length === 0 && showSuggestions;
 
   const loadComparison = async () => {
-    if (!hasKey || !showCompare) return;
+    if (!hasKey || !showCompare || compareStatus === 'loading') return;
+    abortCompareRef.current?.abort();
+    const controller = new AbortController();
+    abortCompareRef.current = controller;
     setCompareStatus('loading');
-    const initial: CompareRow[] = basket.map((item) => {
+    const initial: CompareRow[] = comparison.map((item) => {
       if (report && report.symbol.toUpperCase() === item.symbol.toUpperCase()) {
         const near = nearestRule(report);
         return {
@@ -249,10 +260,12 @@ export const UnusualActivityTool: React.FC<UnusualActivityToolProps> = ({
     });
     setCompareRows(initial);
     for (let i = 0; i < initial.length; i++) {
+      if (controller.signal.aborted) return;
       if (initial[i].status === 'ready') continue;
       setCompareRows((rows) => rows.map((row, index) => index === i ? { ...row, status: 'loading' } : row));
       try {
-        const next = await loadUnusualActivityReport(apiKey, initial[i].symbol);
+        const next = await loadUnusualActivityReport(apiKey, initial[i].symbol, controller.signal);
+        if (controller.signal.aborted) return;
         const near = nearestRule(next);
         setCompareRows((rows) => rows.map((row, index) => index === i ? {
           ...row,
@@ -262,6 +275,7 @@ export const UnusualActivityTool: React.FC<UnusualActivityToolProps> = ({
           remaining: near ? formatRemaining(near.remaining, near.direction) : '数据不足',
         } : row));
       } catch (error) {
+        if (controller.signal.aborted) return;
         setCompareRows((rows) => rows.map((row, index) => index === i ? {
           ...row,
           status: 'error',
@@ -297,7 +311,20 @@ export const UnusualActivityTool: React.FC<UnusualActivityToolProps> = ({
               type="search"
               maxLength={40}
               value={query}
-              onChange={(event) => { setQuery(event.target.value); setShowSuggestions(true); }}
+              onChange={(event) => {
+                abortReportRef.current?.abort();
+                setIsLoading(false);
+                setMessage('');
+                setBoardHint(null);
+                setQuery(event.target.value);
+                setShowSuggestions(true);
+              }}
+              onKeyDown={event => {
+                if (event.key === 'Escape' && !event.nativeEvent.isComposing && showSuggestions) {
+                  event.preventDefault();
+                  setShowSuggestions(false);
+                }
+              }}
               onFocus={() => setShowSuggestions(true)}
               placeholder="例如 600519 或 贵州茅台"
               className="w-full rounded-xl border border-[#e1e5eb] bg-white py-2.5 pl-10 pr-10 text-base sm:text-sm text-[#192333] placeholder:text-[#657084] outline-none focus:border-[#255ad4] focus:ring-3 focus:ring-[#255ad4]/10"
@@ -307,7 +334,7 @@ export const UnusualActivityTool: React.FC<UnusualActivityToolProps> = ({
           <button
             type="submit"
             disabled={isLoading || !query.trim()}
-            className="rounded-xl bg-[#255ad4] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#1c48b4] disabled:cursor-not-allowed disabled:bg-[#e6eaf1] disabled:text-[#657084]"
+            className="min-w-28 rounded-xl bg-[#255ad4] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#1c48b4] disabled:cursor-not-allowed disabled:bg-[#e6eaf1] disabled:text-[#657084]"
           >
             {isLoading ? '正在计算…' : '查看结果'}
           </button>
@@ -373,7 +400,13 @@ export const UnusualActivityTool: React.FC<UnusualActivityToolProps> = ({
         </section>
       )}
 
-      {!report && !message && (
+      {isLoading && (
+        <p role="status" className="rounded-2xl border border-[#e1e5eb] bg-white p-5 text-sm text-[#556379]">
+          正在查询 {query} 的行情并计算异动空间…
+        </p>
+      )}
+
+      {!report && !message && !isLoading && (
         <section className="rounded-2xl border border-[#e1e5eb] bg-white px-5 py-8 text-center">
           <h2 className="text-base font-semibold text-[#192333]">搜索一只股票开始</h2>
           <p className="mt-2 text-sm text-[#556379]">结果会显示最近规则线与剩余空间，以及 3 日、10 日、30 日进度和 T+1 / T+2 参考价。</p>
@@ -484,13 +517,13 @@ export const UnusualActivityTool: React.FC<UnusualActivityToolProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-base font-semibold text-[#192333]">本次复盘对照</h3>
-                  <p className="mt-1 text-xs text-[#657084]">只对照篮里这 {basket.length} 只股票，不是全市场扫描。行情按只依次估算，以免一次打满用量。</p>
+                  <p className="mt-1 text-xs text-[#657084]">仅对照复盘列表里的 {comparison.length} 只沪深北 A 股，按只依次查询。</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => void loadComparison()}
                   disabled={!hasKey || compareStatus === 'loading'}
-                  className="rounded-lg bg-[#255ad4] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#1c48b4] disabled:cursor-not-allowed disabled:bg-[#e6eaf1] disabled:text-[#657084]"
+                  className="min-w-28 rounded-lg bg-[#255ad4] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#1c48b4] disabled:cursor-not-allowed disabled:bg-[#e6eaf1] disabled:text-[#657084]"
                 >
                   {compareStatus === 'loading' ? '正在估算…' : hasKey ? '估算剩余空间' : '设 Key 后可估算'}
                 </button>
@@ -506,7 +539,7 @@ export const UnusualActivityTool: React.FC<UnusualActivityToolProps> = ({
                     </tr>
                   </thead>
                   <tbody className="text-[#28364c]">
-                    {(compareRows.length ? compareRows : basket.map((item) => ({
+                    {(compareRows.length ? compareRows : comparison.map((item) => ({
                       symbol: item.symbol,
                       name: item.name,
                       status: 'idle' as const,

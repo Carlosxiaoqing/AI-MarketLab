@@ -1,5 +1,5 @@
 import { applyQuoteSnapshot, markQuoteFailure, hasConfirmedQuote } from './utils/quoteSnapshot';
-import { metricsOff } from "./services/labEvents";
+import { metricsOff, trackLab } from "./services/labEvents";
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Research, toolFromURL } from "./components/Research";
 import { ToolFinder, sdkUrl } from './components/ToolFinder';
@@ -7,7 +7,6 @@ import { Launchpad } from './components/Launchpad';
 import { Studio } from './components/Studio';
 import { Header } from './components/Header';
 import { StockSearchSelector } from './components/StockSearchSelector';
-import { CandleChart } from './components/CandleChart';
 import { CodeGeneratorDrawer } from './components/CodeGeneratorDrawer';
 import { StrategyShowcase } from './components/StrategyShowcase';
 import { StrategyBacktestModal } from './components/StrategyBacktestModal';
@@ -39,6 +38,7 @@ import {
   type ReviewItem,
 } from './utils/reviewSession';
 
+const CandleChart = React.lazy(async () => ({default: (await import('./components/CandleChart')).CandleChart}));
 const STRATEGY_DEMO_STOCK = ALL_SUPPORTED_STOCKS[0];
 
 function initialRoute(): AppRoute {
@@ -85,6 +85,7 @@ export default function App() {
   const [drawerLoadTrigger, setDrawerLoadTrigger] = useState<number>(0);
 
   const handleOpenStrategyModal = useCallback((strategyId?: string, source: 'teaching' | 'market' = 'teaching') => {
+    trackLab("open","backtest");
     setStrategyModalSource(source);
     if (strategyId) {
       setActiveStrategyId(strategyId);
@@ -108,6 +109,7 @@ export default function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isAutoPolling, setIsAutoPolling] = useState(false);
+  const previousPolling = useRef(false);
   const pollingRef = useRef(isAutoPolling); pollingRef.current = isAutoPolling;
   const [lastUpdatedTime, setLastUpdatedTime] = useState('尚未查询');
   const [bars, setBars] = useState<KlineBar[]>([]);
@@ -174,6 +176,13 @@ export default function App() {
 
 
   useEffect(() => {
+    const justPaused = previousPolling.current && !isAutoPolling;
+    previousPolling.current = isAutoPolling;
+    // The previous effect has disposed both requests. Pausing is not a new query.
+    if (justPaused && activeWorkspace === 'market' && apiKey && previousKeyRef.current === apiKey) {
+      setIsLoading(false); setIsRefreshing(false);
+      return;
+    }
     const client = new QuantDashMarketClient(apiKey);
     let active = true, historyTimer: ReturnType<typeof setTimeout>, quoteTimer: ReturnType<typeof setTimeout>;
     let historyFailures = 0, quoteFailures = 0;
@@ -205,6 +214,7 @@ export default function App() {
       try {
         const response = await client.history(stock, interval);
         if (!active) return;
+        if (first && (response.data.bars.length || response.data.minutePoints?.length)) trackLab("success", "market");
         setBars(response.data.bars); setMinutePoints(response.data.minutePoints || []);
         setChartTradeDate(response.data.tradeDate || ''); setLatencyMs(response.latencyMs);
         setApiSource(response.source); setChartIsStale(false); setChartLoadedAt(new Date().toISOString());
@@ -248,7 +258,7 @@ export default function App() {
     return () => { active = false; clearTimeout(historyTimer); clearTimeout(quoteTimer); client.dispose(); document.removeEventListener('visibilitychange', visible); };
   }, [apiKey, currentStock.symbol, interval, refreshNonce, isAutoPolling, activeWorkspace]);
 
-  const clearChart = () => { setBars([]); setMinutePoints([]); setChartTradeDate(''); setChartLoadedAt(null); setChartIsStale(false); };
+  const clearChart = () => { setLastUpdatedTime("尚未查询"); setLatencyMs(0); setBars([]); setMinutePoints([]); setChartTradeDate(''); setChartLoadedAt(null); setChartIsStale(false); };
   const applyStock = (stock: StockSymbol, record = true) => {
     if (stock.symbol !== currentStockRef.current.symbol) {
       clearChart(); setPrevClose(0); setApiSource(apiKey ? '行情加载中' : '请先设置行情 Key');
@@ -293,6 +303,12 @@ export default function App() {
 
 
   const [finding, setFinding] = useState(false);
+  useEffect(() => { if (finding) trackLab("open","finder"); }, [finding]);
+  useEffect(() => {
+    const section = activeWorkspace === "strategy" ? "practice"
+      : activeWorkspace === "tools" && route.toolsView === "unusual" ? "unusual" : activeWorkspace;
+    trackLab("open",section);
+  }, [activeWorkspace, route.toolsView]);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [activeWorkspace, route.toolsView]);
@@ -389,7 +405,7 @@ export default function App() {
           <section className="flex flex-wrap items-center gap-4 justify-between">
             <h1 className="text-2xl font-semibold">行情数据</h1>
             {!apiKey && <button type="button" onClick={() => setIsKeyModalOpen(true)} className="lab-secondary">连接真实行情</button>}
-            {apiKey && <div className="flex flex-wrap items-center gap-3 text-sm">
+            {apiKey && <div className="market-status flex flex-wrap items-center gap-3 text-sm">
               <span className="text-[#566277]">{apiSource}</span>
               <button type="button" aria-pressed={isAutoPolling} onClick={() => setIsAutoPolling(value => !value)} className="text-[var(--accent)] underline underline-offset-2">{isAutoPolling ? '暂停自动刷新' : '开启每分钟自动刷新'}</button>
               {quoteError && <span role="status" className="text-amber-800">{quoteError}</span>}
@@ -421,16 +437,18 @@ export default function App() {
             </div>
           </div>
           <section id="market-chart" aria-label="行情与指标">
-            <CandleChart
-              stock={currentStock} bars={bars} minutePoints={minutePoints}
-              prevClose={prevClose || currentStock.prevClose || currentStock.price}
-              interval={interval} onChangeInterval={handleChangeInterval}
-              onOpenCode={() => navigate({ workspace: 'python', toolsView: 'list' })}
-              isLoading={isLoading} latencyMs={latencyMs} apiSource={apiSource}
-              hasApiKey={Boolean(apiKey)} isAutoPolling={isAutoPolling}
-              lastUpdatedTime={lastUpdatedTime} onRefreshNow={handleRefreshNow}
-              isRefreshing={isRefreshing} onOpenStrategyModal={() => handleOpenStrategyModal(undefined, 'market')}
-            />
+            <React.Suspense fallback={<p role="status" className="p-4 text-sm">正在加载行情图…</p>}>
+              <CandleChart
+                stock={currentStock} bars={bars} minutePoints={minutePoints}
+                prevClose={prevClose} tradeDate={chartTradeDate}
+                interval={interval} onChangeInterval={handleChangeInterval}
+                onOpenCode={() => navigate({ workspace: 'python', toolsView: 'list' })}
+                isLoading={isLoading} latencyMs={latencyMs} apiSource={apiSource}
+                hasApiKey={Boolean(apiKey)} isAutoPolling={isAutoPolling}
+                lastUpdatedTime={lastUpdatedTime} onRefreshNow={handleRefreshNow}
+                isRefreshing={isRefreshing} onOpenStrategyModal={() => handleOpenStrategyModal(undefined, 'market')}
+              />
+            </React.Suspense>
           </section>
         </>}
 
@@ -467,6 +485,7 @@ export default function App() {
             {icpRecord && <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer">{icpRecord}</a>}
             <a href={sdkUrl} target="_blank" rel="noreferrer">Python SDK 快速入门 ↗</a>
             <button onClick={() => setIsQuickStartOpen(true)}>新手指南</button>
+            {import.meta.env.VITE_WEB_PREVIEW && <a href="/admin/" rel="noreferrer" target="_blank">管理后台</a>}
           </div>
           <details>
             <summary>统计与隐私</summary>
