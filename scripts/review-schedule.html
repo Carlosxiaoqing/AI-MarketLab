@@ -1,13 +1,13 @@
 <dialog id="schedule" aria-labelledby="schedule-title" aria-describedby="schedule-desc">
   <div class="review-heading">
-    <h2 id="schedule-title">定时推送收盘摘要</h2>
-    <button type="button" id="close" aria-label="关闭推送配置" autofocus>×</button>
+    <h2 id="schedule-title">配置定时推送</h2>
+    <button type="button" id="close" aria-label="关闭推送配置">×</button>
   </div>
-  <p id="schedule-desc">生成本机运行命令。量研台不托管任务，也不接收你的密钥或机器人地址。</p>
+  <p id="schedule-desc">选择收盘摘要的接收渠道和时间，生成本机运行命令。网页不会发送消息，也不接收密钥或机器人地址。</p>
   <form id="setup">
     <div class="fields">
       <label>接收渠道
-        <select id="channel">
+        <select id="channel" aria-describedby="credential" autofocus>
           <option value="weixin">个人微信 · Server 酱</option>
           <option value="wecom">企业微信群机器人</option>
           <option value="feishu">飞书群机器人</option>
@@ -19,8 +19,10 @@
     </div>
     <p id="time-note">推送时间为 15:10 至 23:59。请留出生成和核对正式版的时间。</p>
     <p class="hint" id="credential"></p>
-    <button type="submit" class="accent">生成本机命令</button>
-    <a href="https://github.com/quantdash-net/quantdash-alerts/blob/main/RECAP.md" target="_blank" rel="noreferrer">安装与配置指南 ↗</a>
+    <div class="actions">
+      <button type="submit" class="accent">生成本机命令</button>
+      <a href="https://github.com/quantdash-net/quantdash-alerts/blob/main/RECAP.md" target="_blank" rel="noreferrer">安装与配置指南 ↗</a>
+    </div>
   </form>
   <div id="commands" hidden>
     <h3 tabindex="-1">先预览，再启用</h3>

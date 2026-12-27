@@ -26,34 +26,35 @@ export const FinancialDuPont: React.FC<FinancialDuPontProps> = ({
   const roeComputed = +(netMargin * assetTurnover * equityMultiplier * 0.1).toFixed(2);
 
   return (
-    <div className="bg-[#101726] border border-slate-800 rounded-xl p-5 shadow-xl">
+    <div className="bg-white border border-[#dfe6e3] rounded-2xl p-4 sm:p-5">
       {/* Top Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#dfe6e3]">
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+          <div className="p-2 rounded-lg bg-[#eaf7f3] text-[#087d6b] border border-[#c8e8de]">
             <Layers className="w-5 h-5" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-base font-bold text-white tracking-wide">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <h2 className="text-base font-semibold text-[#172521] tracking-tight">
                 {stock.name} ({stock.symbol}) 杜邦财务模型与季报透视
               </h2>
-              <span className="text-xs px-2 py-0.5 rounded-full border bg-indigo-500/10 border-indigo-500/30 text-indigo-300 font-medium">
+              <span className="text-xs px-2 py-0.5 rounded-full border bg-[#eaf7f3] border-[#c8e8de] text-[#087d6b] font-medium">
                 {selectedQuarter}
               </span>
             </div>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-[#586b64] mt-0.5">
               深度解析净资产收益率 (ROE) 驱动核心：盈利能力、营运效率与资本杠杆
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Quarter selector */}
           <select
             value={selectedQuarter}
             onChange={(e) => setSelectedQuarter(e.target.value)}
-            className="bg-slate-900 border border-slate-700/80 text-xs text-slate-200 rounded-lg px-3 py-1.5 focus:outline-none focus:border-indigo-500 cursor-pointer"
+            aria-label="选择季度报告"
+            className="bg-white border border-[#dfe6e3] text-sm text-[#233b33] rounded-lg px-3 py-1.5 focus:outline-none focus:border-[#087d6b] cursor-pointer"
           >
             {reports.map((r) => (
               <option key={r.quarter} value={r.quarter}>
@@ -64,70 +65,70 @@ export const FinancialDuPont: React.FC<FinancialDuPontProps> = ({
 
           <button
             onClick={onOpenCode}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 text-slate-200 text-xs border border-slate-700/60 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-[#eaf3f0] text-[#233b33] text-xs border border-[#dfe6e3] transition-colors"
           >
-            <Code className="w-3.5 h-3.5 text-indigo-400" />
+            <Code className="w-3.5 h-3.5 text-[#087d6b]" />
             <span>获取财务 API 代码</span>
           </button>
         </div>
       </div>
 
       {/* DuPont Decomposition Diagram */}
-      <div className="my-5 p-4 rounded-xl bg-slate-950/40 border border-slate-800/80">
-        <div className="text-xs font-semibold text-slate-300 mb-3 flex items-center justify-between">
+      <div className="my-5 p-4 rounded-xl bg-[#f6f8f8] border border-[#dfe6e3]">
+        <div className="text-xs font-semibold text-[#3f554d] mb-3 flex items-center justify-between">
           <span>杜邦拆解逻辑 (ROE = 销售净利润率 × 资产周转率 × 权益乘数)</span>
-          <span className="text-indigo-400 font-mono text-[11px]">DuPont Analysis Tree</span>
+          <span className="hidden xl:inline text-[#66756f] font-mono text-[11px]">DuPont Analysis Tree</span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-stretch">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 items-stretch">
           {/* Node: ROE */}
-          <div className="bg-[#151D33] border-2 border-indigo-500/50 rounded-xl p-4 flex flex-col justify-between">
+          <div className="bg-[#eaf7f3] border border-[#c8e8de] rounded-xl p-4 flex flex-col justify-between">
             <div>
-              <div className="text-xs font-medium text-indigo-300">加权 ROE (净资产收益率)</div>
-              <div className="text-2xl font-bold text-white mt-2">
+              <div className="text-xs font-medium text-[#087d6b]">加权 ROE (净资产收益率)</div>
+              <div className="text-2xl font-bold text-[#172521] mt-2">
                 {activeReport?.roe ? `${activeReport.roe.toFixed(1)}%` : `${roeComputed}%`}
               </div>
             </div>
-            <div className="text-[11px] text-slate-400 mt-2">
+            <div className="text-[11px] text-[#586b64] mt-2">
               股东权益回报能力核心指标
             </div>
           </div>
 
           {/* Node: Net Margin */}
-          <div className="bg-[#12192B] border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+          <div className="bg-white border border-[#dfe6e3] rounded-xl p-4 flex flex-col justify-between">
             <div>
-              <div className="text-xs font-medium text-slate-400">1. 盈利能力 (净利润率)</div>
-              <div className="text-xl font-bold text-emerald-400 mt-2">
+              <div className="text-xs font-medium text-[#586b64]">1. 盈利能力 (净利润率)</div>
+              <div className="text-xl font-bold text-[#05754a] mt-2">
                 {netMargin}%
               </div>
             </div>
-            <div className="text-[11px] text-slate-400 mt-2">
+            <div className="text-[11px] text-[#586b64] mt-2">
               毛利率 {activeReport?.grossMargin.toFixed(1)}% · 成本管控强劲
             </div>
           </div>
 
           {/* Node: Asset Turnover */}
-          <div className="bg-[#12192B] border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+          <div className="bg-white border border-[#dfe6e3] rounded-xl p-4 flex flex-col justify-between">
             <div>
-              <div className="text-xs font-medium text-slate-400">2. 营运效率 (总资产周转率)</div>
-              <div className="text-xl font-bold text-blue-400 mt-2">
+              <div className="text-xs font-medium text-[#586b64]">2. 营运效率 (总资产周转率)</div>
+              <div className="text-xl font-bold text-[#087d6b] mt-2">
                 {assetTurnover} 次/年
               </div>
             </div>
-            <div className="text-[11px] text-slate-400 mt-2">
+            <div className="text-[11px] text-[#586b64] mt-2">
               资产产出效率与现金流周转速度
             </div>
           </div>
 
           {/* Node: Equity Multiplier */}
-          <div className="bg-[#12192B] border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+          <div className="bg-white border border-[#dfe6e3] rounded-xl p-4 flex flex-col justify-between">
             <div>
-              <div className="text-xs font-medium text-slate-400">3. 财务杠杆 (权益乘数)</div>
-              <div className="text-xl font-bold text-amber-400 mt-2">
+              <div className="text-xs font-medium text-[#586b64]">3. 财务杠杆 (权益乘数)</div>
+              <div className="text-xl font-bold text-[#946009] mt-2">
                 {equityMultiplier}x
               </div>
             </div>
-            <div className="text-[11px] text-slate-400 mt-2">
+            <div className="text-[11px] text-[#586b64] mt-2">
               资产负债率约 53.5% · 杠杆稳健可控
             </div>
           </div>
@@ -135,9 +136,9 @@ export const FinancialDuPont: React.FC<FinancialDuPontProps> = ({
       </div>
 
       {/* Quarterly Trend Table & Growth */}
-      <div className="overflow-x-auto rounded-lg border border-slate-800/80">
-        <table className="w-full text-left text-xs text-slate-300">
-          <thead className="bg-slate-900/80 text-slate-400 border-b border-slate-800 uppercase font-mono">
+      <div className="overflow-x-auto rounded-lg border border-[#dfe6e3]">
+        <table className="w-full whitespace-nowrap tabular-nums text-left text-[13px] text-[#3f554d]">
+          <thead className="bg-[#f6f8f8] text-[#586b64] border-b border-[#dfe6e3] uppercase font-mono">
             <tr>
               <th className="py-2.5 px-4">季度报告</th>
               <th className="py-2.5 px-4">营业收入 (亿元)</th>
@@ -148,7 +149,7 @@ export const FinancialDuPont: React.FC<FinancialDuPontProps> = ({
               <th className="py-2.5 px-4">ROE</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800/50">
+          <tbody className="divide-y divide-[#edf1ef]">
             {reports.map((r) => {
               const isSelected = r.quarter === selectedQuarter;
               return (
@@ -156,22 +157,22 @@ export const FinancialDuPont: React.FC<FinancialDuPontProps> = ({
                   key={r.quarter}
                   onClick={() => setSelectedQuarter(r.quarter)}
                   className={`cursor-pointer transition-colors ${
-                    isSelected ? 'bg-indigo-950/30 text-white font-medium' : 'hover:bg-slate-800/40'
+                    isSelected ? 'bg-[#eaf7f3] text-[#172521] font-medium' : 'hover:bg-[#eaf3f0]'
                   }`}
                 >
-                  <td className="py-2.5 px-4 font-mono font-semibold text-slate-200">
+                  <td className="py-2.5 px-4 font-mono font-semibold text-[#233b33]">
                     {r.quarter}
                   </td>
                   <td className="py-2.5 px-4 font-mono">{r.revenue.toLocaleString()}</td>
-                  <td className="py-2.5 px-4 font-mono text-emerald-400">
+                  <td className="py-2.5 px-4 font-mono text-[#05754a]">
                     +{r.revenueYoY.toFixed(1)}%
                   </td>
                   <td className="py-2.5 px-4 font-mono">{r.netProfit.toLocaleString()}</td>
-                  <td className="py-2.5 px-4 font-mono text-emerald-400">
+                  <td className="py-2.5 px-4 font-mono text-[#05754a]">
                     +{r.profitYoY.toFixed(1)}%
                   </td>
                   <td className="py-2.5 px-4 font-mono">{r.grossMargin.toFixed(1)}%</td>
-                  <td className="py-2.5 px-4 font-mono text-indigo-300 font-bold">
+                  <td className="py-2.5 px-4 font-mono text-[#087d6b] font-bold">
                     {r.roe.toFixed(1)}%
                   </td>
                 </tr>

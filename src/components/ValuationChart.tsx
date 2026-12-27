@@ -21,9 +21,9 @@ export const ValuationChart: React.FC<ValuationChartProps> = ({
 
   // Evaluate valuation level
   const getValuationStatus = (percentile: number) => {
-    if (percentile < 25) return { text: '历史估值偏低 (低估区间)', color: 'text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/30' };
-    if (percentile < 70) return { text: '历史估值适中 (合理区间)', color: 'text-blue-400', bg: 'bg-blue-500/10 border-blue-500/30' };
-    return { text: '历史估值偏高 (高估区间)', color: 'text-amber-400', bg: 'bg-amber-500/10 border-amber-500/30' };
+    if (percentile < 25) return { text: '历史估值偏低 (低估区间)', color: 'text-[#05754a]', bg: 'bg-[#eaf7f3] border-[#c8e8de]' };
+    if (percentile < 70) return { text: '历史估值适中 (合理区间)', color: 'text-[#087d6b]', bg: 'bg-[#eaf7f3] border-[#c8e8de]' };
+    return { text: '历史估值偏高 (高估区间)', color: 'text-[#946009]', bg: 'bg-[#fff9ec] border-[#f0deb7]' };
   };
 
   const status = getValuationStatus(pePercentile);
@@ -61,43 +61,45 @@ export const ValuationChart: React.FC<ValuationChartProps> = ({
   const lowBandPath = valuationData.map((d, i) => `${getX(i)},${getY(metric === 'pe' ? d.lowBand : d.pb * 0.7)}`).join(' L ');
 
   return (
-    <div className="bg-[#101726] border border-slate-800 rounded-xl p-5 shadow-xl">
+    <div className="bg-white border border-[#dfe6e3] rounded-2xl p-4 sm:p-5">
       {/* Top Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#dfe6e3]">
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20">
+          <div className="p-2 rounded-lg bg-[#eaf7f3] text-[#087d6b] border border-[#c8e8de]">
             <Compass className="w-5 h-5" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-base font-bold text-white tracking-wide">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <h2 className="text-base font-semibold text-[#172521] tracking-tight">
                 {stock.name} ({stock.symbol}) 历史估值分位数波段
               </h2>
               <span className={`text-xs px-2 py-0.5 rounded-full border ${status.bg} ${status.color} font-medium`}>
                 {status.text}
               </span>
             </div>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-[#586b64] mt-0.5">
               近 3 年季度滚动 PE-TTM / PB 估值中枢与机会风险通道
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Metric switcher */}
-          <div className="flex items-center bg-slate-900/90 p-1 rounded-lg border border-slate-800 text-xs">
+          <div className="flex items-center bg-[#f6f8f8] p-1 rounded-lg border border-[#dfe6e3] text-xs">
             <button
+              aria-pressed={metric === 'pe'}
               onClick={() => setMetric('pe')}
               className={`px-3 py-1 rounded transition-colors ${
-                metric === 'pe' ? 'bg-blue-600 text-white font-medium' : 'text-slate-400 hover:text-slate-200'
+                metric === 'pe' ? 'bg-[#087d6b] text-white font-medium' : 'text-[#586b64] hover:text-[#233b33]'
               }`}
             >
               市盈率 PE-TTM
             </button>
             <button
+              aria-pressed={metric === 'pb'}
               onClick={() => setMetric('pb')}
               className={`px-3 py-1 rounded transition-colors ${
-                metric === 'pb' ? 'bg-blue-600 text-white font-medium' : 'text-slate-400 hover:text-slate-200'
+                metric === 'pb' ? 'bg-[#087d6b] text-white font-medium' : 'text-[#586b64] hover:text-[#233b33]'
               }`}
             >
               市净率 PB
@@ -106,9 +108,9 @@ export const ValuationChart: React.FC<ValuationChartProps> = ({
 
           <button
             onClick={onOpenCode}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 text-slate-200 text-xs border border-slate-700/60 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-[#eaf3f0] text-[#233b33] text-xs border border-[#dfe6e3] transition-colors"
           >
-            <Code className="w-3.5 h-3.5 text-blue-400" />
+            <Code className="w-3.5 h-3.5 text-[#087d6b]" />
             <span>获取接口代码</span>
           </button>
         </div>
@@ -116,63 +118,63 @@ export const ValuationChart: React.FC<ValuationChartProps> = ({
 
       {/* Metric Cards Row */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 my-4">
-        <div className="bg-[#141E33]/60 border border-slate-800/60 rounded-lg p-3">
-          <div className="text-xs text-slate-400">最新 PE-TTM</div>
-          <div className="text-lg font-bold text-white mt-1">
+        <div className="min-w-0 bg-[#f6f8f8] rounded-xl p-3 tabular-nums">
+          <div className="text-xs text-[#586b64]">最新 PE-TTM</div>
+          <div className="text-lg font-bold text-[#172521] mt-1">
             {stock.peTTM > 0 ? stock.peTTM.toFixed(1) : '-'}
           </div>
-          <div className="text-[11px] text-slate-500 mt-0.5">行业中位数 18.4</div>
+          <div className="text-[11px] text-[#66756f] mt-0.5">行业中位数 18.4</div>
         </div>
 
-        <div className="bg-[#141E33]/60 border border-slate-800/60 rounded-lg p-3">
-          <div className="text-xs text-slate-400">历史分位数</div>
-          <div className="text-lg font-bold text-blue-400 mt-1">
+        <div className="min-w-0 bg-[#f6f8f8] rounded-xl p-3 tabular-nums">
+          <div className="text-xs text-[#586b64]">历史分位数</div>
+          <div className="text-lg font-bold text-[#087d6b] mt-1">
             {pePercentile}%
           </div>
-          <div className="text-[11px] text-slate-500 mt-0.5">近 3 年相对位置</div>
+          <div className="text-[11px] text-[#66756f] mt-0.5">近 3 年相对位置</div>
         </div>
 
-        <div className="bg-[#141E33]/60 border border-slate-800/60 rounded-lg p-3">
-          <div className="text-xs text-slate-400">最新 PB 市净率</div>
-          <div className="text-lg font-bold text-white mt-1">
+        <div className="min-w-0 bg-[#f6f8f8] rounded-xl p-3 tabular-nums">
+          <div className="text-xs text-[#586b64]">最新 PB 市净率</div>
+          <div className="text-lg font-bold text-[#172521] mt-1">
             {stock.pb > 0 ? stock.pb.toFixed(2) : '-'}
           </div>
-          <div className="text-[11px] text-slate-500 mt-0.5">净资产溢价倍数</div>
+          <div className="text-[11px] text-[#66756f] mt-0.5">净资产溢价倍数</div>
         </div>
 
-        <div className="bg-[#141E33]/60 border border-slate-800/60 rounded-lg p-3">
-          <div className="text-xs text-slate-400">总市值</div>
-          <div className="text-lg font-bold text-emerald-400 mt-1">
+        <div className="min-w-0 bg-[#f6f8f8] rounded-xl p-3 tabular-nums">
+          <div className="text-xs text-[#586b64]">总市值</div>
+          <div className="text-lg font-bold text-[#05754a] mt-1">
             {stock.marketCap > 0 ? `${stock.marketCap.toLocaleString()} 亿` : '-'}
           </div>
-          <div className="text-[11px] text-slate-500 mt-0.5">流通股现价乘数</div>
+          <div className="text-[11px] text-[#66756f] mt-0.5">流通股现价乘数</div>
         </div>
       </div>
 
       {/* SVG Chart */}
-      <div className="relative w-full overflow-hidden bg-slate-950/40 rounded-lg border border-slate-800/60 p-2">
-        <div className="flex items-center justify-between text-xs text-slate-400 px-2 pb-1">
-          <div className="flex items-center gap-4">
+      <div className="relative w-full overflow-x-auto bg-white border-t border-[#dfe6e3] pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#586b64] pb-2">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-0.5 bg-blue-400 inline-block"></span>
+              <span className="w-2.5 h-0.5 bg-[#087d6b] inline-block"></span>
               <span>实际{metric.toUpperCase()}</span>
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-0.5 bg-red-400/70 inline-block border-b border-dashed"></span>
+              <span className="w-2.5 h-0.5 bg-[#ce3e46] inline-block border-b border-dashed"></span>
               <span>80%高估通道</span>
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-0.5 bg-slate-500 inline-block border-b border-dashed"></span>
+              <span className="w-2.5 h-0.5 bg-[#85948e] inline-block border-b border-dashed"></span>
               <span>50%中枢通道</span>
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-0.5 bg-emerald-400/70 inline-block border-b border-dashed"></span>
+              <span className="w-2.5 h-0.5 bg-[#088753] inline-block border-b border-dashed"></span>
               <span>20%低估通道</span>
             </span>
           </div>
 
           {activePoint && (
-            <div className="text-[11px] text-slate-300 font-mono">
+            <div className="text-[11px] text-[#3f554d] font-mono">
               {activePoint.date} · {metric.toUpperCase()}: {(metric === 'pe' ? activePoint.peTTM : activePoint.pb).toFixed(1)} · 分位: {activePoint.pePercentile}%
             </div>
           )}
@@ -195,13 +197,13 @@ export const ValuationChart: React.FC<ValuationChartProps> = ({
                     y1={y}
                     x2={svgWidth - padding.right}
                     y2={y}
-                    stroke="#1e293b"
+                    stroke="#dfe6e3"
                     strokeDasharray="3 3"
                   />
                   <text
                     x={padding.left - 8}
                     y={y + 4}
-                    fill="#64748b"
+                    fill="#66756f"
                     fontSize="10"
                     textAnchor="end"
                   >
@@ -219,7 +221,7 @@ export const ValuationChart: React.FC<ValuationChartProps> = ({
                   key={d.date}
                   x={getX(i)}
                   y={svgHeight - 12}
-                  fill="#64748b"
+                  fill="#66756f"
                   fontSize="10"
                   textAnchor="middle"
                 >
@@ -229,12 +231,12 @@ export const ValuationChart: React.FC<ValuationChartProps> = ({
             })}
 
             {/* Band lines */}
-            <path d={`M ${highBandPath}`} fill="none" stroke="#f87171" strokeWidth="1.2" strokeDasharray="4 4" opacity="0.6" />
-            <path d={`M ${midBandPath}`} fill="none" stroke="#94a3b8" strokeWidth="1" strokeDasharray="2 2" opacity="0.5" />
-            <path d={`M ${lowBandPath}`} fill="none" stroke="#34d399" strokeWidth="1.2" strokeDasharray="4 4" opacity="0.6" />
+            <path d={`M ${highBandPath}`} fill="none" stroke="#c93840" strokeWidth="1.2" strokeDasharray="4 4" opacity="0.6" />
+            <path d={`M ${midBandPath}`} fill="none" stroke="#758982" strokeWidth="1" strokeDasharray="2 2" opacity="0.5" />
+            <path d={`M ${lowBandPath}`} fill="none" stroke="#088753" strokeWidth="1.2" strokeDasharray="4 4" opacity="0.6" />
 
             {/* Value Line */}
-            <path d={`M ${valuePath}`} fill="none" stroke="#3b82f6" strokeWidth="2.5" />
+            <path d={`M ${valuePath}`} fill="none" stroke="#087d6b" strokeWidth="2.5" />
 
             {/* Points & Interactive Nodes */}
             {valuationData.map((d, i) => {
@@ -253,8 +255,8 @@ export const ValuationChart: React.FC<ValuationChartProps> = ({
                     cx={cx}
                     cy={cy}
                     r={isHovered ? 5 : 3}
-                    fill={isHovered ? '#60a5fa' : '#3b82f6'}
-                    stroke="#0b0f19"
+                    fill={isHovered ? '#173c34' : '#087d6b'}
+                    stroke="#ffffff"
                     strokeWidth="2"
                   />
                 </g>
