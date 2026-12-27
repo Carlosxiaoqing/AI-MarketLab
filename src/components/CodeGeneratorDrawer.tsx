@@ -401,7 +401,7 @@ export const CodeGeneratorDrawer: React.FC<CodeGeneratorDrawerProps> = ({
                 if (line.includes('===') || line.includes('---')) color = 'py-muted';
                 if (line.includes('收益率') || line.includes('RSI') || line.includes('胜率') || line.includes('阿尔法')) color = 'py-highlight';
                 if (line.includes('金叉') || line.includes('买入') || line.includes('▲')) color = 'py-rise';
-                if (line.includes('死叉') || line.includes('平仓') || line.includes('▼')) color = 'py-positive';
+                if (line.includes('死叉') || line.includes('平仓') || line.includes('▼')) color = 'py-fall';
                 return <div key={idx} className={color}>{line}</div>;
               })}
             </div>

@@ -144,25 +144,25 @@ export const StockSearchSelector: React.FC<StockSearchSelectorProps> = ({
             setIsOpen(!isOpen);
             setTimeout(() => inputRef.current?.focus(), 50);
           }}
-          className="flex items-center gap-2 sm:gap-3 px-3 py-2.5 bg-white hover:bg-[#f6f8f8] border border-[#dfe6e3] hover:border-[#9ccfc3] aria-expanded:border-[#087d6b] aria-expanded:ring-3 aria-expanded:ring-[#087d6b]/10 rounded-xl text-left transition-colors cursor-pointer w-full sm:w-auto max-w-full justify-between"
+          className="flex items-center gap-2 sm:gap-3 px-3 py-2.5 bg-white hover:bg-[#f7f8fa] border border-[#e1e5eb] hover:border-[#a3b9ee] aria-expanded:border-[#255ad4] aria-expanded:ring-3 aria-expanded:ring-[#255ad4]/10 rounded-xl text-left transition-colors cursor-pointer w-full sm:w-auto max-w-full justify-between"
         >
-          <Search aria-hidden="true" className="shrink-0 w-4 h-4 text-[#087d6b]" />
+          <Search aria-hidden="true" className="shrink-0 w-4 h-4 text-[#255ad4]" />
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="truncate font-semibold text-[#172521] text-base tracking-tight">{currentStock.name}</span>
-            <span className="font-mono text-xs text-[#586b64] tabular-nums">
+            <span className="truncate font-semibold text-[#192333] text-base tracking-tight">{currentStock.name}</span>
+            <span className="font-mono text-xs text-[#556379] tabular-nums">
               {currentStock.symbol}
             </span>
             <AShareBoardBadge board={classifyStockBoard(currentStock)} />
             {isLoading && (
-              <Loader2 className="w-3.5 h-3.5 text-[#087d6b] animate-spin" />
+              <Loader2 className="w-3.5 h-3.5 text-[#255ad4] animate-spin" />
             )}
           </div>
 
-          <div className="shrink-0 flex flex-col sm:flex-row items-end sm:items-center gap-0.5 sm:gap-2.5 pl-2 sm:pl-3 border-l border-[#dfe6e3] font-mono text-[13px] tabular-nums">
-            <span className="text-[#172521] font-semibold">{hasConfirmedQuote(currentStock) ? currentStock.price.toFixed(2) : '--'}</span>
+          <div className="shrink-0 flex flex-col sm:flex-row items-end sm:items-center gap-0.5 sm:gap-2.5 pl-2 sm:pl-3 border-l border-[#e1e5eb] font-mono text-[13px] tabular-nums">
+            <span className="text-[#192333] font-semibold">{hasConfirmedQuote(currentStock) ? currentStock.price.toFixed(2) : '--'}</span>
             <span
               className={
-                !hasConfirmedQuote(currentStock) ? 'text-[#586b64]' : currentStock.changePercent >= 0
+                !hasConfirmedQuote(currentStock) ? 'text-[#556379]' : currentStock.changePercent >= 0
                   ? 'text-[#c93840] font-medium'
                   : 'text-[#05754a] font-medium'
               }
@@ -172,11 +172,11 @@ export const StockSearchSelector: React.FC<StockSearchSelectorProps> = ({
           </div>
 
           <ChevronDown
-            className={`shrink-0 w-4 h-4 text-[#586b64] transition-transform ${isOpen ? 'rotate-180' : ''}`}
+            className={`shrink-0 w-4 h-4 text-[#556379] transition-transform ${isOpen ? 'rotate-180' : ''}`}
           />
         </button>
 
-        <p className="basis-full text-xs leading-relaxed text-[#66756f]" aria-live="polite">
+        <p className="basis-full text-xs leading-relaxed text-[#657084]" aria-live="polite">
           {!hasApiKey ? '可搜索标的并加入复盘，连接行情后显示报价' : hasConfirmedQuote(currentStock)
             ? (currentStock.quoteStatus === 'stale' ? '更新失败，保留上次报价 · ' : '') + (currentStock.quoteSource || '行情报价') + ' · 接口时间 ' + formatQuoteTime(currentStock.quoteTimestamp)
             : currentStock.quoteStatus === 'unavailable' ? '报价暂不可用，请刷新重试' : '报价加载中；目录示例价格不作为现价展示'}
@@ -184,7 +184,7 @@ export const StockSearchSelector: React.FC<StockSearchSelectorProps> = ({
         {boardHint && (
           <p role="status" className="basis-full text-[11px] text-[#946009]">
             {boardHint}
-            <button type="button" onClick={() => { setBoardFilter('all'); setBoardHint(null); }} className="ml-2 text-[#087d6b] underline underline-offset-2">
+            <button type="button" onClick={() => { setBoardFilter('all'); setBoardHint(null); }} className="ml-2 text-[#255ad4] underline underline-offset-2">
               回到全部
             </button>
           </p>
@@ -203,8 +203,8 @@ export const StockSearchSelector: React.FC<StockSearchSelectorProps> = ({
                 disabled={isLoading}
                 className={`px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
                   isSelected
-                    ? 'bg-[#e9f7f3] border-[#087d6b] text-[#087d6b]'
-                    : 'bg-[#f6f8f8] border-[#dfe6e3] text-[#586b64] hover:text-[#086353] hover:border-[#92bab0]'
+                    ? 'bg-[#edf3ff] border-[#255ad4] text-[#255ad4]'
+                    : 'bg-[#f7f8fa] border-[#e1e5eb] text-[#556379] hover:text-[#2049ad] hover:border-[#99b1e7]'
                 }`}
               >
                 <span>{stock.name}</span>
@@ -223,11 +223,11 @@ export const StockSearchSelector: React.FC<StockSearchSelectorProps> = ({
 
       {/* Dropdown Panel */}
       {isOpen && (
-        <div className="absolute top-full left-0 mt-2 w-full sm:w-[28rem] max-h-[min(34rem,72dvh)] flex flex-col bg-white border border-[#dfe6e3] rounded-2xl shadow-[0_12px_32px_rgba(23,37,33,0.12)] z-50 overflow-y-auto overscroll-contain">
+        <div className="absolute top-full left-0 mt-2 w-full sm:w-[28rem] max-h-[min(34rem,72dvh)] flex flex-col bg-white border border-[#e1e5eb] rounded-2xl shadow-[0_12px_32px_rgba(25,35,51,0.12)] z-50 overflow-y-auto overscroll-contain">
           {/* Search Input Box */}
-          <div className="p-3 border-b border-[#dfe6e3] bg-white space-y-2.5 shrink-0">
+          <div className="p-3 border-b border-[#e1e5eb] bg-white space-y-2.5 shrink-0">
             <div className="relative">
-              <Search className="w-4 h-4 text-[#586b64] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#556379] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 ref={inputRef}
                 type="text"
@@ -238,12 +238,12 @@ export const StockSearchSelector: React.FC<StockSearchSelectorProps> = ({
                 }}
                 aria-label="搜索股票代码、名称或拼音"
                 placeholder="股票代码、名称或拼音"
-                className="w-full bg-[#f6f8f8] border border-[#dfe6e3] rounded-xl pl-9 pr-20 py-2.5 text-base sm:text-sm text-[#172521] placeholder:text-[#66756f] focus:outline-none focus:border-[#087d6b] focus:ring-3 focus:ring-[#087d6b]/10 transition-colors"
+                className="w-full bg-[#f7f8fa] border border-[#e1e5eb] rounded-xl pl-9 pr-20 py-2.5 text-base sm:text-sm text-[#192333] placeholder:text-[#657084] focus:outline-none focus:border-[#255ad4] focus:ring-3 focus:ring-[#255ad4]/10 transition-colors"
                 autoFocus
               />
               <button
                 onClick={handleQueryCurrentInput}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 px-3 py-2 rounded-lg bg-[#087d6b] hover:bg-[#066853] text-white text-xs font-medium flex items-center gap-1 cursor-pointer transition-colors"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 px-3 py-2 rounded-lg bg-[#255ad4] hover:bg-[#1c48b4] text-white text-xs font-medium flex items-center gap-1 cursor-pointer transition-colors"
               >
                 <span>查询</span>
                 <ArrowRight className="w-3 h-3" />
@@ -263,8 +263,8 @@ export const StockSearchSelector: React.FC<StockSearchSelectorProps> = ({
                       onClick={() => setMarketFilter(m)}
                       className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
                         marketFilter === m
-                          ? 'bg-[#087d6b] text-white font-medium'
-                          : 'text-[#586b64] hover:text-[#086353] hover:bg-[#eaf3f0]'
+                          ? 'bg-[#255ad4] text-white font-medium'
+                          : 'text-[#556379] hover:text-[#2049ad] hover:bg-[#f1f4f9]'
                       }`}
                     >
                       {label}
@@ -273,10 +273,10 @@ export const StockSearchSelector: React.FC<StockSearchSelectorProps> = ({
                 })}
               </div>
 
-              <div className="flex items-center gap-1 text-[#586b64] text-[11px]">
+              <div className="flex items-center gap-1 text-[#556379] text-[11px]">
                 {isSearching ? (
                   <>
-                    <Loader2 className="w-3 h-3 animate-spin text-[#087d6b]" />
+                    <Loader2 className="w-3 h-3 animate-spin text-[#255ad4]" />
                     <span>检索中…</span>
                   </>
                 ) : (
@@ -288,9 +288,9 @@ export const StockSearchSelector: React.FC<StockSearchSelectorProps> = ({
           </div>
 
           {/* Stocks List */}
-          <div className="max-h-80 min-h-28 overflow-y-auto overscroll-contain divide-y divide-[#edf1ef] p-1.5">
+          <div className="max-h-80 min-h-28 overflow-y-auto overscroll-contain divide-y divide-[#edf0f5] p-1.5">
             {searchTerm.trim() && filteredStocks.length === 0 && (
-              <div role="status" className="px-3 py-5 text-center text-sm text-[#586b64]">
+              <div role="status" className="px-3 py-5 text-center text-sm text-[#556379]">
                 {isSearching
                   ? '正在检索匹配的股票…'
                   : showBoardFilter && boardFilter !== 'all'
@@ -307,30 +307,30 @@ export const StockSearchSelector: React.FC<StockSearchSelectorProps> = ({
                 <button
                   key={stock.symbol}
                   onClick={() => handleSelect(stock)}
-                  className={`w-full flex items-center justify-between gap-3 p-2.5 rounded-xl text-left transition-colors cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#087d6b] ${
-                    isSelected ? 'bg-[#e9f7f3]' : 'hover:bg-[#f6f8f8]'
+                  className={`w-full flex items-center justify-between gap-3 p-2.5 rounded-xl text-left transition-colors cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#255ad4] ${
+                    isSelected ? 'bg-[#edf3ff]' : 'hover:bg-[#f7f8fa]'
                   }`}
                 >
                   <div className="min-w-0 flex items-center gap-2.5">
-                    <div className="shrink-0 w-8 h-8 rounded-lg bg-[#eef3f1] flex items-center justify-center text-[11px] font-semibold text-[#3f554d] uppercase">
+                    <div className="shrink-0 w-8 h-8 rounded-lg bg-[#f0f3f7] flex items-center justify-center text-[11px] font-semibold text-[#425067] uppercase">
                       {stock.market}
                     </div>
                     <div className="min-w-0">
-                      <div className="text-sm font-semibold text-[#172521] flex items-center gap-1.5">
+                      <div className="text-sm font-semibold text-[#192333] flex items-center gap-1.5">
                         <span className="truncate">{stock.name}</span>
-                        {isSelected && <Check className="w-3.5 h-3.5 text-[#087d6b]" />}
+                        {isSelected && <Check className="w-3.5 h-3.5 text-[#255ad4]" />}
                       </div>
-                      <div className="mt-1 text-xs text-[#586b64] font-mono flex flex-wrap items-center gap-1.5">
-                        <span className="text-[#3f554d]">{stock.symbol}</span>
+                      <div className="mt-1 text-xs text-[#556379] font-mono flex flex-wrap items-center gap-1.5">
+                        <span className="text-[#425067]">{stock.symbol}</span>
                         <AShareBoardBadge board={classifyStockBoard(stock)} />
-                        {stock.market === 'HK' && <span className="text-[#66756f]">港股</span>}
-                        {stock.market === 'US' && <span className="text-[#66756f]">美股</span>}
+                        {stock.market === 'HK' && <span className="text-[#657084]">港股</span>}
+                        {stock.market === 'US' && <span className="text-[#657084]">美股</span>}
                       </div>
                     </div>
                   </div>
 
                   <div className="shrink-0 text-right font-mono tabular-nums">
-                    <div className="text-sm font-semibold text-[#172521]">{hasConfirmedQuote(stock) ? stock.price.toFixed(2) : '--'}</div>
+                    <div className="text-sm font-semibold text-[#192333]">{hasConfirmedQuote(stock) ? stock.price.toFixed(2) : '--'}</div>
                     <div className={`text-[11px] ${isUp ? 'text-[#c93840]' : 'text-[#05754a]'}`}>
                       {!hasConfirmedQuote(stock) ? '--' : stock.changePercent !== 0 ? (
                         <>
@@ -348,10 +348,10 @@ export const StockSearchSelector: React.FC<StockSearchSelectorProps> = ({
 
             {/* Custom direct query row */}
             {searchTerm.trim().length > 0 && (
-              <div className="p-2 border-t border-[#dfe6e3]">
+              <div className="p-2 border-t border-[#e1e5eb]">
                 <button
                   onClick={handleQueryCurrentInput}
-                  className="w-full py-2.5 px-3 bg-[#e9f7f3] hover:bg-[#d5f1e8] border border-[#c8e8de] rounded-xl text-xs text-[#087d6b] font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  className="w-full py-2.5 px-3 bg-[#edf3ff] hover:bg-[#dfe9ff] border border-[#d2def8] rounded-xl text-xs text-[#255ad4] font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   <ArrowRight aria-hidden="true" className="w-3.5 h-3.5 shrink-0" />
                   <span className="truncate">

@@ -25,13 +25,13 @@ export const ReviewSessionPanel: React.FC<ReviewSessionPanelProps> = ({
 }) => {
   return (
     <aside className="space-y-4 lg:sticky lg:top-20 min-w-0">
-      <section className="rounded-2xl border border-[#dfe6e3] bg-white p-4 sm:p-5">
-        <h2 className="flex items-center justify-between text-[15px] font-semibold text-[#172521]">本次复盘<span className="text-xs font-medium tabular-nums text-[#66756f]">{basket.length}</span></h2>
+      <section className="rounded-2xl border border-[#e1e5eb] bg-white p-4 sm:p-5">
+        <h2 className="flex items-center justify-between text-[15px] font-semibold text-[#192333]">本次复盘<span className="text-xs font-medium tabular-nums text-[#657084]">{basket.length}</span></h2>
 
         {basket.length === 0 ? (
-          <p className="mt-3 text-[13px] leading-relaxed text-[#66756f]">暂无复盘标的</p>
+          <p className="mt-3 text-[13px] leading-relaxed text-[#657084]">暂无复盘标的</p>
         ) : (
-          <ul className="mt-2 divide-y divide-[#dfe6e3]">
+          <ul className="mt-2 divide-y divide-[#e1e5eb]">
             {basket.map((item) => (
               <ReviewRow
                 key={item.symbol}
@@ -45,19 +45,19 @@ export const ReviewSessionPanel: React.FC<ReviewSessionPanelProps> = ({
         )}
       </section>
 
-      <section className="rounded-2xl border border-[#dfe6e3] bg-white p-4 sm:p-5">
-        <h2 className="text-[15px] font-semibold text-[#172521]">最近查看</h2>
+      <section className="rounded-2xl border border-[#e1e5eb] bg-white p-4 sm:p-5">
+        <h2 className="text-[15px] font-semibold text-[#192333]">最近查看</h2>
 
         {recent.length === 0 ? (
-          <p className="mt-3 text-[13px] leading-relaxed text-[#66756f]">暂无记录</p>
+          <p className="mt-3 text-[13px] leading-relaxed text-[#657084]">暂无记录</p>
         ) : (
-          <ul className="mt-2 divide-y divide-[#dfe6e3]">
+          <ul className="mt-2 divide-y divide-[#e1e5eb]">
             {recent.map((item) => (
               <li key={item.symbol} className="py-3 last:pb-0">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-[#172521]">{item.name}</p>
-                    <p className="mt-1 flex flex-wrap items-center gap-1.5 font-mono text-xs text-[#586b64]">
+                    <p className="truncate text-sm font-medium text-[#192333]">{item.name}</p>
+                    <p className="mt-1 flex flex-wrap items-center gap-1.5 font-mono text-xs text-[#556379]">
                       <span>{item.symbol}</span>
                       <AShareBoardBadge board={item.board} />
                     </p>
@@ -66,7 +66,7 @@ export const ReviewSessionPanel: React.FC<ReviewSessionPanelProps> = ({
                     <button
                       type="button"
                       onClick={() => onAddToBasket(item)}
-                      className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-[#dfe6e3] px-2 py-1.5 text-xs text-[#3f554d] hover:text-[#086353] hover:bg-[#eaf3f0]"
+                      className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-[#e1e5eb] px-2 py-1.5 text-xs text-[#425067] hover:text-[#2049ad] hover:bg-[#f1f4f9]"
                     >
                       <Plus className="h-3 w-3" />
                       加入本次复盘
@@ -97,8 +97,8 @@ const ReviewRow: React.FC<{
   <li className="py-3 last:pb-0">
     <div className="flex items-start justify-between gap-2">
       <div className="min-w-0">
-        <p className="truncate text-sm font-medium text-[#172521]">{item.name}</p>
-        <p className="mt-1 flex flex-wrap items-center gap-1.5 font-mono text-xs text-[#586b64]">
+        <p className="truncate text-sm font-medium text-[#192333]">{item.name}</p>
+        <p className="mt-1 flex flex-wrap items-center gap-1.5 font-mono text-xs text-[#556379]">
           <span>{item.symbol}</span>
           <AShareBoardBadge board={item.board} />
         </p>
@@ -107,7 +107,7 @@ const ReviewRow: React.FC<{
         type="button"
         onClick={onRemove}
         aria-label={`从本次复盘移除 ${item.symbol}`}
-        className="shrink-0 rounded-lg p-2 text-[#66756f] hover:bg-[#fce9ea] hover:text-[#c93840]"
+        className="shrink-0 rounded-lg p-2 text-[#657084] hover:bg-[#fce9ea] hover:text-[#c93840]"
       >
         <X className="h-3.5 w-3.5" />
       </button>
@@ -127,7 +127,7 @@ const MiniAction: React.FC<{ onClick: () => void; icon: 'market' | 'unusual'; la
   <button
     type="button"
     onClick={onClick}
-    className="inline-flex items-center gap-1 rounded-lg border border-[#dfe6e3] px-2 py-1.5 text-xs text-[#3f554d] hover:text-[#086353] hover:bg-[#eaf3f0]"
+    className="inline-flex items-center gap-1 rounded-lg border border-[#e1e5eb] px-2 py-1.5 text-xs text-[#425067] hover:text-[#2049ad] hover:bg-[#f1f4f9]"
   >
     {icon === 'market' ? <CandlestickChart className="h-3 w-3" /> : <Activity className="h-3 w-3" />}
     {label}

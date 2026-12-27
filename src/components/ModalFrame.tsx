@@ -45,16 +45,16 @@ export const ModalFrame = ({ titleId, title, closeLabel, onClose, children }: Mo
         if (pressedBackdrop.current && event.target === event.currentTarget) onClose();
         pressedBackdrop.current = false;
       }}
-      className="m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-lg overflow-hidden rounded-2xl border-0 bg-white p-0 text-[#172521] shadow-[0_18px_64px_rgba(23,37,33,0.16)] backdrop:bg-[#172521]/35"
+      className="m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-lg overflow-hidden rounded-2xl border-0 bg-white p-0 text-[#192333] shadow-[0_18px_64px_rgba(25,35,51,0.16)] backdrop:bg-[#192333]/35"
     >
-      <div className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain [&_:focus-visible]:outline-[#087d6b]">
-        <div className="flex items-center justify-between gap-2 border-b border-[#dfe6e3] py-3 pr-2 pl-5 sm:pr-4 sm:pl-6">
+      <div className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain [&_:focus-visible]:outline-[#255ad4]">
+        <div className="flex items-center justify-between gap-2 border-b border-[#e1e5eb] py-3 pr-2 pl-5 sm:pr-4 sm:pl-6">
           <h2 id={titleId} className="text-base leading-snug font-semibold sm:text-lg">{title}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label={closeLabel}
-            className="flex size-11 shrink-0 items-center justify-center rounded-xl text-[#66756f] transition-colors hover:bg-[#f6f8f8] hover:text-[#172521]"
+            className="flex size-11 shrink-0 items-center justify-center rounded-xl text-[#657084] transition-colors hover:bg-[#f7f8fa] hover:text-[#192333]"
           >
             <X className="size-5" aria-hidden="true" />
           </button>

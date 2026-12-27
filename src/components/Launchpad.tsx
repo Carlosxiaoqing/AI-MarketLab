@@ -85,14 +85,14 @@ export function Launchpad({open,onFind}: {open:(id:string)=>void;onFind:()=>void
             }}>
             <svg viewBox="0 0 700 210" role="img" aria-label="30 日模拟收盘价与移动平均线，下方为成交量" preserveAspectRatio="none">
               <defs><linearGradient id="priceFill" x1="0" x2="0" y1="0" y2="1">
-                <stop stopColor="#24ac91" stopOpacity=".22"/><stop offset="1" stopColor="#24ac91" stopOpacity=".005"/>
+                <stop stopColor="var(--close)" stopOpacity=".15"/><stop offset="1" stopColor="var(--close)" stopOpacity=".005"/>
               </linearGradient></defs>
               {!candles && <path d={price+" L688 172 H12Z"} fill="url(#priceFill)"/>}
               {sample.map((b,index)=>{
                 const h=30*b.volume/volumes;
                 const color=b.close>b.open?"#ce5250":"#0a8973";
                 return <g key={b.day}>
-                  <rect fill={candles?color:"#7ebbb0"} opacity={cursor===index?1:.52} x={x(index)-6} y={209-h} width={12} height={h} rx={1.4}/>
+                  <rect fill={candles?color:"#b1c3e6"} opacity={cursor===index?1:.52} x={x(index)-6} y={209-h} width={12} height={h} rx={1.4}/>
                   {candles && <>
                     <path d={`M${x(index)} ${y(b.high)} V${y(b.low)}`} stroke={color} strokeWidth={1.4}/>
                     <rect fill={color} x={x(index)-6} y={y(Math.max(b.open,b.close))} width="12" height={Math.max(1.7,Math.abs(y(b.open)-y(b.close)))}/>
@@ -100,9 +100,9 @@ export function Launchpad({open,onFind}: {open:(id:string)=>void;onFind:()=>void
                 </g>
               })}
               <g strokeLinecap="round" strokeLinejoin="round" fill="none">
-                {!candles && <path d={price} stroke="#078672" strokeWidth="2.6" vectorEffect="non-scaling-stroke"/>}
-                <path d={ma5} stroke="#db952f" strokeWidth="1.85" vectorEffect="non-scaling-stroke"/>
-                <path d={path(windowSize)} stroke="#7286cd" strokeWidth="1.85" vectorEffect="non-scaling-stroke"/>
+                {!candles && <path d={price} stroke="var(--close)" strokeWidth="2.6" vectorEffect="non-scaling-stroke"/>}
+                <path d={ma5} stroke="var(--ma-short)" strokeWidth="1.85" vectorEffect="non-scaling-stroke"/>
+                <path d={path(windowSize)} stroke="var(--ma-long)" strokeWidth="1.85" vectorEffect="non-scaling-stroke"/>
               </g>
             </svg>
             {ran && cursor===null && <span className="ma-gap" aria-hidden="true"

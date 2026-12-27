@@ -20,8 +20,8 @@ export const AShareBoardBadge: React.FC<{
       title={meta.description}
       className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] leading-none whitespace-nowrap ${
         official
-          ? 'border-[#c8e8de] bg-[#eaf7f3] text-[#087d6b]'
-          : 'border-[#dfe6e3] bg-[#eef3f1] text-[#586b64]'
+          ? 'border-[#d2def8] bg-[#eef3ff] text-[#255ad4]'
+          : 'border-[#e1e5eb] bg-[#f0f3f7] text-[#556379]'
       } ${className}`}
     >
       {meta.shortLabel}
@@ -50,10 +50,10 @@ export const AShareBoardFilterBar: React.FC<{
               onClick={() => onChange(filter)}
               className={`px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
                 selected
-                  ? 'bg-[#e2f4ed] text-[#086353] font-semibold'
+                  ? 'bg-[#e9f0ff] text-[#2049ad] font-semibold'
                   : official
-                    ? 'text-[#586b64] hover:text-[#086353] hover:bg-[#eaf3f0]'
-                    : 'text-[#66756f] hover:text-[#3f554d] hover:bg-[#eaf3f0]'
+                    ? 'text-[#556379] hover:text-[#2049ad] hover:bg-[#f1f4f9]'
+                    : 'text-[#657084] hover:text-[#425067] hover:bg-[#f1f4f9]'
               }`}
             >
               {filterLabel(filter)}
@@ -61,7 +61,7 @@ export const AShareBoardFilterBar: React.FC<{
           );
         })}
       </div>
-      <p className="text-[11px] leading-relaxed text-[#586b64]">
+      <p className="text-[11px] leading-relaxed text-[#556379]">
         {ASHARE_BOARD_RULE_NOTE}暂不支持行业和题材筛选。
       </p>
     </div>
