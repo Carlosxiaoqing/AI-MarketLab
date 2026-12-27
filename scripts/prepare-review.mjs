@@ -32,6 +32,7 @@ const next = `
     <button type="button" data-schedule aria-haspopup="dialog" hidden>定时推送</button>
   </div>
   <small role="status"></small>
+  <p class="privacy">预览版仅上报操作和来源标签，不记录搜索词、凭据或推送设置。支持 DNT 与 GPC。<button type="button" id="privacy" hidden>关闭本浏览器的操作统计</button></p>
 </section>`;
 const modal = await readFile('scripts/review-schedule.html', 'utf8');
 const page = report

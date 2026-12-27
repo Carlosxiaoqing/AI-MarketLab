@@ -18,6 +18,7 @@
     "test:security": "node --import tsx --test tests/security.test.ts tests/runnerBroker.test.ts",
     "trial:load": "node scripts/trial-load.mjs",
     "build:cloudflare": "node scripts/prepare-review.mjs && node scripts/build-cloudflare-preview.mjs",
+    "deploy:review": "wrangler pages deploy dist-cloudflare --project-name quantdash-marketlab --branch daily-review",
     "deploy:cloudflare": "wrangler pages deploy dist-cloudflare --project-name quantdash-marketlab --branch main",
     "test:browser-export": "node --import tsx scripts/check-browser-python.mjs",
     "test:browser-export-ui": "node scripts/check-browser-export-ui.mjs",

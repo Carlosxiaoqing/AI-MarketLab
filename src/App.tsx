@@ -1,4 +1,5 @@
 import { applyQuoteSnapshot, markQuoteFailure, hasConfirmedQuote } from './utils/quoteSnapshot';
+import { metricsOff } from "./services/labEvents";
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Research, toolFromURL } from "./components/Research";
 import { Launchpad } from './components/Launchpad';
@@ -438,6 +439,15 @@ export default function App() {
             {icpRecord && <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer" className="text-slate-400 hover:text-white">{icpRecord}</a>}
           </div>
         </div>
+        <details className="mx-auto mt-3 max-w-7xl text-slate-400">
+          <summary className="cursor-pointer py-2">预览版统计与隐私</summary>
+          <p>仅上报预设的功能、操作和来源标签。不记录 Key、持仓、搜索词或代码。支持 DNT 和 GPC。</p>
+          {metricsOff() ? <p>当前浏览器已停用操作统计。</p> :
+            <button className="py-3 text-sky-300" onClick={e=>{
+              try { localStorage.setItem("qd_no_metrics","1"); e.currentTarget.textContent="已关闭操作统计"; }
+              catch { e.currentTarget.textContent="无法保存，请开启浏览器 DNT 或 GPC"; }
+            }}>关闭当前浏览器的预览版操作统计</button>}
+        </details>
       </footer>
 
       {/* 7. Modals */}

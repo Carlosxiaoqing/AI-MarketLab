@@ -92,7 +92,7 @@ export function createPreviewHandler(fetcher: typeof fetch = fetch, log: SafeLog
         if (path === '/api/lab-event') {
           if (request.method !== 'POST' || request.headers.get('Origin') !== url.origin || request.headers.get('X-QuantDash-Client') !== 'lab') throw new HttpError(403, 'Invalid event');
           if (!eventClients.take(request.headers.get('CF-Connecting-IP') || 'unknown') || !eventTotal.take('all')) throw new HttpError(429, 'Slow down');
-          if (request.headers.get('DNT') === '1') return secure(json({ok:true}));
+          if (request.headers.get('DNT') === '1' || request.headers.get('Sec-GPC') === '1') return secure(json({ok:true}));
           let event: string;
           try { event = (await readBounded(new Response(request.body), 96)).toString('utf8'); }
           catch { throw new HttpError(400, 'Invalid event'); }

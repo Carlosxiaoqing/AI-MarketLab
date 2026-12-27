@@ -27,6 +27,12 @@ class LiveTests(unittest.TestCase):
         self.assertEqual(choose(ignored + [dict(ROW, Id=other, Status="1 day ago"), ROW]), ID)
         self.assertEqual(choose([ROW, dict(ROW, Id=other, Status="just now")]), other)
 
+    def test_preview_never_selects_production(self):
+        preview = dict(ROW, Environment="Preview", Branch="daily-review", Status="1 hour ago")
+        self.assertIsNone(LIVE["deployment"]([ROW], review=True))
+        self.assertIsNone(LIVE["deployment"]([preview]))
+        self.assertEqual(LIVE["deployment"]([preview], review=True), ID)
+
     def run_fixture(self, valid=True, denied=False):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
