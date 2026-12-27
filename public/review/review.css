@@ -39,4 +39,5 @@ dialog pre{background:#113448;color:#f1fffb}
   header span{letter-spacing:0}
   #continue{margin-bottom:12px}
 }
+.privacy{font-size:13px;color:#43596b}.privacy button{margin-left:6px;font-size:13px}
 @media print{.review-bar,#continue,dialog{display:none!important}}

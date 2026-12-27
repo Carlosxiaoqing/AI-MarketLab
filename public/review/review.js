@@ -1,6 +1,20 @@
 (() => {
   const $ = selector => document.querySelector(selector);
-  const dnt = navigator.doNotTrack === "1";
+  let dnt = navigator.doNotTrack === "1" || navigator.globalPrivacyControl === true;
+  try { dnt ||= localStorage.getItem("qd_no_metrics") === "1"; } catch { dnt = true; }
+  const privacy = $("#privacy");
+  privacy.hidden = dnt;
+  privacy.addEventListener("click", () => {
+    dnt = true;
+    $('[data-step="signup"]').search = "";
+    $('[data-step="install"]').search = "?template=ai";
+    $(".back").search = "";
+    try {
+      localStorage.setItem("qd_no_metrics","1");
+      privacy.textContent = "已关闭操作统计";
+    } catch { privacy.textContent = "本次已关闭，无法保存偏好"; }
+    privacy.disabled = true;
+  });
   const campaign = new URLSearchParams(location.search).get("utm_source");
   const source = !dnt && ["csdn","zhihu","tencent","juejin","blog","github"].includes(campaign) ? campaign : "direct";
   const track = action => {

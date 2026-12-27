@@ -78,7 +78,21 @@ try {
   await privatePage.goto(base+"/review/?utm_source=github");
   assert.equal(await privatePage.locator('[data-step=signup]').getAttribute("href"),"https://quantdash.net/auth/register/");
   assert(!requests.some(url=>url.includes("/api/")));
-  console.log("DNT: no API requests or registration tags");
+  const gpc = await browser.newPage();
+  await gpc.addInitScript(()=>Object.defineProperty(navigator,"globalPrivacyControl",{value:true}));
+  const gpcEvents = [];
+  gpc.on("request",req=>{ if (req.url().includes("lab-event")) gpcEvents.push(req.url()); });
+  await gpc.goto(base+"/?utm_source=github");
+  await gpc.goto(base+"/review/?utm_source=github");
+  assert.equal(await gpc.locator("#privacy").isHidden(),true);
+  assert.deepEqual(gpcEvents, []);
+  const optOut = await browser.newPage();
+  await optOut.goto(base+"/review/?utm_source=github");
+  await optOut.locator("#privacy").click();
+  await optOut.reload();
+  assert.equal(await optOut.locator("#privacy").isHidden(), true);
+  assert.equal(await optOut.locator('[data-step=signup]').getAttribute("href"),"https://quantdash.net/auth/register/");
+  console.log("Opt-out, GPC and DNT: no tracking requests or registration tags");
 } finally {
   await browser.close();
 }
