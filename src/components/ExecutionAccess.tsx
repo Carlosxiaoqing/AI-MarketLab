@@ -28,19 +28,32 @@ export function ExecutionAccess({ busy, onSession }: Props) {
     catch (e) { setMessage(e instanceof Error ? e.message : '退出失败。'); }
     finally { setLoading(false); }
   };
-  return <div className="p-4 border-b border-slate-800 bg-slate-900/60 text-xs">
-    {session.user ? <div className="flex flex-wrap items-center gap-3 text-slate-300">
-      <span>已登录：{session.user}</span><span>每个账户同时运行或排队 1 个任务，全站并发 2 个。</span>
-      <button type="button" disabled={loading || busy} onClick={() => void logout()} className="text-blue-400 disabled:opacity-50">退出登录</button>
-    </div> : <form onSubmit={(e) => void submit(e)} className="flex flex-wrap items-center gap-2">
-      <span className="text-slate-300">在线运行需使用邀请账户</span>
-      <input aria-label="运行账户" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)}
-        maxLength={32} required pattern="[a-zA-Z0-9_-]{3,32}" placeholder="账户" className="bg-slate-950 border border-slate-700 rounded px-2 py-1.5" />
-      <input aria-label="运行账户密码" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)}
-        minLength={12} maxLength={256} required placeholder="密码" className="bg-slate-950 border border-slate-700 rounded px-2 py-1.5" />
-      <button type="submit" disabled={loading || busy} className="bg-blue-600 text-white rounded px-3 py-1.5 disabled:opacity-50">{loading ? '请稍候…' : '登录'}</button>
-      <span className="text-slate-500">仅限邀请使用，暂无公开注册。请联系网站管理员获取账号和密码。</span>
-    </form>}
-    {message && <p role="alert" className="mt-2 text-amber-400">{message}</p>}
-  </div>;
+  return (
+    <section className="py-panel py-access">
+      {session.user ? (
+        <div className="py-row">
+          <strong>已登录 · {session.user}</strong>
+          <p>每个账户同时运行或排队 1 个任务，全站并发 2 个。</p>
+          <button type="button" disabled={loading || busy} onClick={() => void logout()}>退出登录</button>
+        </div>
+      ) : (
+        <form onSubmit={(e) => void submit(e)}>
+          <h2>在线运行需使用邀请账户</h2>
+          <label>
+            运行账户
+            <input aria-label="运行账户" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)}
+              maxLength={32} required pattern="[a-zA-Z0-9_-]{3,32}" placeholder="账户" />
+          </label>
+          <label>
+            运行账户密码
+            <input aria-label="运行账户密码" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)}
+              minLength={12} maxLength={256} required placeholder="密码" />
+          </label>
+          <button type="submit" disabled={loading || busy} className="py-primary">{loading ? '请稍候…' : '登录'}</button>
+          <p>仅限邀请使用，暂无公开注册。请联系网站管理员获取账号和密码。</p>
+        </form>
+      )}
+      {message && <p role="alert">{message}</p>}
+    </section>
+  );
 }

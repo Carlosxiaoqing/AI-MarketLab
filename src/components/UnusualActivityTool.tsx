@@ -274,25 +274,24 @@ export const UnusualActivityTool: React.FC<UnusualActivityToolProps> = ({
 
   return (
     <>
-      <section className="rounded-2xl border border-slate-800 bg-gradient-to-br from-[#111D35] via-[#101827] to-[#111827] p-5 sm:p-7 shadow-xl">
-        <nav aria-label="面包屑" className="text-xs text-slate-400">
-          <button type="button" onClick={onBackToTools} className="text-blue-300 hover:text-blue-200 underline-offset-2 hover:underline">
+      <section className="px-0.5 pt-1">
+        <nav aria-label="面包屑" className="text-xs text-[#586b64]">
+          <button type="button" onClick={onBackToTools} className="text-[#087d6b] hover:text-[#065949] underline-offset-2 hover:underline">
             小工具
           </button>
-          <span className="px-1.5 text-slate-600">/</span>
-          <span className="text-slate-200">异动空间</span>
+          <span className="px-1.5 text-[#80908b]">/</span>
+          <span className="text-[#233b33]">异动空间</span>
         </nav>
-        <h1 className="mt-3 text-xl sm:text-2xl font-bold text-white">异动空间</h1>
-        <p className="mt-1 text-xs text-slate-400">异动检测</p>
-        <p className="mt-2 text-sm text-slate-300">查一只沪深北 A 股距离 3 日 / 10 日 / 30 日规则线还有多远。计算在浏览器中完成，行情走你自己的 Key。</p>
+        <h1 className="mt-2 text-xl sm:text-2xl font-semibold tracking-tight text-[#172521]">异动空间</h1>
+        <p className="mt-2 text-sm text-[#3f554d]">查看沪深北 A 股距离 3 日、10 日和 30 日异动规则线还有多远。</p>
       </section>
 
-      <form ref={formRef} onSubmit={handleSubmit} className="relative rounded-2xl border border-slate-800 bg-[#0F172A]/80 p-4 sm:p-5 space-y-3" autoComplete="off">
+      <form ref={formRef} onSubmit={handleSubmit} className="relative rounded-2xl border border-[#dfe6e3] bg-white p-4 sm:p-5 space-y-3 text-[#172521]" autoComplete="off">
         <AShareBoardFilterBar value={boardFilter} onChange={setBoardFilter} />
-        <label htmlFor="unusual-search" className="text-xs font-medium text-slate-400">股票代码或名称</label>
+        <label htmlFor="unusual-search" className="block mb-1.5 text-sm font-medium text-[#172521]">股票代码或名称</label>
         <div className="flex flex-col sm:flex-row gap-2">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#66756f]" />
             <input
               id="unusual-search"
               type="search"
@@ -301,23 +300,23 @@ export const UnusualActivityTool: React.FC<UnusualActivityToolProps> = ({
               onChange={(event) => { setQuery(event.target.value); setShowSuggestions(true); }}
               onFocus={() => setShowSuggestions(true)}
               placeholder="例如 600519 或 贵州茅台"
-              className="w-full rounded-xl border border-slate-700/80 bg-slate-900/90 py-2.5 pl-10 pr-10 text-sm text-white placeholder:text-slate-500 outline-none focus:border-blue-500"
+              className="w-full rounded-xl border border-[#dfe6e3] bg-white py-2.5 pl-10 pr-10 text-base sm:text-sm text-[#172521] placeholder:text-[#66756f] outline-none focus:border-[#087d6b] focus:ring-3 focus:ring-[#087d6b]/10"
             />
-            {isSearching && <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-blue-400" />}
+            {isSearching && <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[#087d6b]" />}
           </div>
           <button
             type="submit"
             disabled={isLoading || !query.trim()}
-            className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
+            className="rounded-xl bg-[#087d6b] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#066853] disabled:cursor-not-allowed disabled:bg-[#e4ebe8] disabled:text-[#65756f]"
           >
             {isLoading ? '正在计算…' : '查看结果'}
           </button>
         </div>
-        <p className="text-[11px] text-slate-500">支持沪深北 A 股。名称搜索复用量研台已有的检索；未设 Key 时不会拉行情数据。</p>
+        <p className="text-xs leading-relaxed text-[#66756f]">使用个人 Key 获取行情，计算在浏览器中完成。未设置 Key 时仅搜索标的。</p>
         {boardHint && (
-          <p role="status" className="text-[11px] text-amber-200">
+          <p role="status" className="text-[11px] text-[#946009]">
             {boardHint}
-            <button type="button" onClick={() => { setBoardFilter('all'); setBoardHint(null); }} className="ml-2 text-blue-300 underline underline-offset-2">
+            <button type="button" onClick={() => { setBoardFilter('all'); setBoardHint(null); }} className="ml-2 text-[#087d6b] underline underline-offset-2">
               回到全部
             </button>
             {(() => {
@@ -327,7 +326,7 @@ export const UnusualActivityTool: React.FC<UnusualActivityToolProps> = ({
                 <button
                   type="button"
                   onClick={() => { setBoardFilter(board); setBoardHint(null); }}
-                  className="ml-2 text-blue-300 underline underline-offset-2"
+                  className="ml-2 text-[#087d6b] underline underline-offset-2"
                 >
                   改为{boardLabel(board)}
                 </button>
@@ -336,18 +335,18 @@ export const UnusualActivityTool: React.FC<UnusualActivityToolProps> = ({
           </p>
         )}
         {showSuggestions && query.trim() && (suggestions.length > 0 || isSearching || filteredEmpty) && (
-          <ul role="listbox" className="absolute left-4 right-4 sm:left-5 sm:w-[min(100%-2.5rem,28rem)] z-20 mt-1 max-h-72 overflow-auto rounded-xl border border-slate-700/80 bg-[#111827] shadow-2xl">
+          <ul role="listbox" className="absolute left-4 right-4 sm:left-5 sm:right-5 sm:max-w-[28rem] z-20 mt-1 max-h-72 overflow-auto overscroll-contain p-1.5 divide-y divide-[#edf1ef] rounded-xl border border-[#dfe6e3] bg-white shadow-[0_12px_32px_rgba(23,37,33,0.12)]">
             {suggestions.slice(0, 8).map((item) => (
               <li key={item.symbol}>
                 <button
                   type="button"
                   role="option"
                   onClick={() => handleSelect(item)}
-                  className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-slate-800/80"
+                  className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-sm hover:bg-[#eaf3f0] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#087d6b]"
                 >
                   <span className="min-w-0">
-                    <span className="block truncate text-white">{item.name}</span>
-                    <span className="mt-0.5 flex items-center gap-1.5 font-mono text-xs text-blue-400">
+                    <span className="block truncate font-medium text-[#172521]">{item.name}</span>
+                    <span className="mt-0.5 flex items-center gap-1.5 font-mono text-xs text-[#087d6b]">
                       {item.symbol}
                       <AShareBoardBadge board={classifyAShareBoard(item.symbol, item.market)} />
                     </span>
@@ -356,45 +355,45 @@ export const UnusualActivityTool: React.FC<UnusualActivityToolProps> = ({
               </li>
             ))}
             {isSearching && suggestions.length === 0 && (
-              <li className="px-3 py-2 text-xs text-slate-400">正在检索匹配的股票名称…</li>
+              <li className="px-3 py-2 text-xs text-[#586b64]">正在检索匹配的股票名称…</li>
             )}
             {filteredEmpty && (
-              <li className="px-3 py-2 text-xs text-slate-400">在当前大类下没有匹配，建议改「全部」或改用代码。</li>
+              <li className="px-3 py-2 text-xs text-[#586b64]">在当前大类下没有匹配，建议改「全部」或改用代码。</li>
             )}
           </ul>
         )}
       </form>
 
       {message && (
-        <section role="status" className="rounded-2xl border border-amber-500/30 bg-amber-950/20 px-4 py-3 text-sm text-amber-200">
+        <section role="status" className="rounded-2xl border border-[#f0deb7] bg-[#fff9ec] px-4 py-3 text-sm text-[#946009]">
           {message}
           {message === NO_KEY_MESSAGE && (
-            <button type="button" onClick={onOpenKeyModal} className="ml-3 text-blue-300 underline underline-offset-2">设置行情 Key</button>
+            <button type="button" onClick={onOpenKeyModal} className="ml-3 text-[#087d6b] underline underline-offset-2">设置行情 Key</button>
           )}
         </section>
       )}
 
       {!report && !message && (
-        <section className="rounded-2xl border border-dashed border-slate-800 bg-[#0F172A]/40 px-5 py-10 text-center">
-          <h2 className="text-base font-semibold text-white">搜索一只股票开始</h2>
-          <p className="mt-2 text-sm text-slate-400">结果会显示最近规则线与剩余空间，以及 3 日、10 日、30 日进度和 T+1 / T+2 参考价。</p>
+        <section className="rounded-2xl border border-[#dfe6e3] bg-white px-5 py-8 text-center">
+          <h2 className="text-base font-semibold text-[#172521]">搜索一只股票开始</h2>
+          <p className="mt-2 text-sm text-[#586b64]">结果会显示最近规则线与剩余空间，以及 3 日、10 日、30 日进度和 T+1 / T+2 参考价。</p>
         </section>
       )}
 
       {report && reportStock && (
         <div className="space-y-4">
-          <section className="rounded-2xl border border-slate-800 bg-[#0F172A]/80 p-5 sm:p-6">
+          <section className="rounded-2xl border border-[#dfe6e3] bg-white p-5 sm:p-6">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-xl font-bold text-white">{report.name}</h2>
-              <span className="rounded-lg border border-slate-700/60 bg-slate-800 px-2 py-0.5 font-mono text-xs text-blue-400">{report.symbol}</span>
+              <h2 className="text-xl font-bold text-[#172521]">{report.name}</h2>
+              <span className="rounded-lg border border-[#dfe6e3] bg-[#eef3f1] px-2 py-0.5 font-mono text-xs text-[#087d6b]">{report.symbol}</span>
               <AShareBoardBadge board={classifyAShareBoard(report.symbol)} />
             </div>
-            <p className="mt-2 text-xs text-slate-500">基准 {report.benchmark_name}（{report.benchmark_symbol}）· 数据截至 {report.latest_date} · {report.data_adjustment}</p>
+            <p className="mt-2 text-xs text-[#66756f]">基准 {report.benchmark_name}（{report.benchmark_symbol}）· 数据截至 {report.latest_date} · {report.data_adjustment}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => onOpenMarket(reportStock)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#dfe6e3] px-3 py-1.5 text-xs text-[#233b33] hover:bg-[#eaf3f0]"
               >
                 <CandlestickChart className="h-3.5 w-3.5" />
                 在行情数据中看 K 线
@@ -403,7 +402,7 @@ export const UnusualActivityTool: React.FC<UnusualActivityToolProps> = ({
                 <button
                   type="button"
                   onClick={() => onRemoveFromBasket(reportStock.symbol)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-950/30 px-3 py-1.5 text-xs text-emerald-300 hover:bg-emerald-900/30"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#c8e8de] bg-[#eaf7f3] px-3 py-1.5 text-xs text-[#05754a] hover:bg-[#d3f0e6]"
                 >
                   <Check className="h-3.5 w-3.5" />
                   已在本次复盘
@@ -412,7 +411,7 @@ export const UnusualActivityTool: React.FC<UnusualActivityToolProps> = ({
                 <button
                   type="button"
                   onClick={() => onAddToBasket(reportStock)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#dfe6e3] px-3 py-1.5 text-xs text-[#233b33] hover:bg-[#eaf3f0]"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   加入本次复盘
@@ -420,31 +419,31 @@ export const UnusualActivityTool: React.FC<UnusualActivityToolProps> = ({
               )}
             </div>
 
-            <div className="mt-5 rounded-xl border border-blue-900/40 bg-slate-900/50 p-4 sm:p-5">
-              <p className="text-xs text-slate-400">当前最近的规则线</p>
-              <h3 className="mt-1 text-xl font-semibold text-white">{nearest ? `${nearest.label} · ${nearest.direction === 'up' ? '上涨' : '下跌'}` : '有效行情不足'}</h3>
-              <p className="mt-1 text-base tabular-nums text-slate-200">{nearest ? `距离规则线还差 ${formatRemaining(nearest.remaining, nearest.direction)}` : '暂时无法估算'}</p>
+            <div className="mt-5 rounded-xl bg-[#eaf7f3] p-4 sm:p-5">
+              <p className="text-xs text-[#586b64]">当前最近的规则线</p>
+              <h3 className="mt-1 text-xl font-semibold text-[#172521]">{nearest ? `${nearest.label} · ${nearest.direction === 'up' ? '上涨' : '下跌'}` : '有效行情不足'}</h3>
+              <p className="mt-1 text-base tabular-nums text-[#233b33]">{nearest ? `距离规则线还差 ${formatRemaining(nearest.remaining, nearest.direction)}` : '暂时无法估算'}</p>
             </div>
 
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
-                <p className="text-xs text-slate-400">最新收盘价</p>
-                <p className="mt-0.5 text-lg font-semibold tabular-nums text-white">{formatNumber(report.last_close, 2)}</p>
+              <div className="rounded-xl bg-[#f6f8f8] p-4">
+                <p className="text-xs text-[#586b64]">最新收盘价</p>
+                <p className="mt-0.5 text-lg font-semibold tabular-nums text-[#172521]">{formatNumber(report.last_close, 2)}</p>
               </div>
-              <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
-                <p className="text-xs text-slate-400">T+1 收盘触线价</p>
-                <p className="mt-0.5 text-lg font-semibold tabular-nums text-white">{closestPrice == null ? '—' : formatNumber(closestPrice, 2)}</p>
-                <p className="text-[11px] text-slate-500">
+              <div className="rounded-xl bg-[#f6f8f8] p-4">
+                <p className="text-xs text-[#586b64]">T+1 收盘触线价</p>
+                <p className="mt-0.5 text-lg font-semibold tabular-nums text-[#172521]">{closestPrice == null ? '—' : formatNumber(closestPrice, 2)}</p>
+                <p className="text-xs leading-relaxed text-[#66756f]">
                   {closestPrice == null ? '有效报价不足' : closestReachable === false ? '超出下一交易日情景涨跌停范围' : '按指数持平情景估算'}
                 </p>
               </div>
             </div>
           </section>
 
-          <section className="rounded-2xl border border-slate-800 bg-[#0F172A]/80 p-5 sm:p-6 space-y-4">
+          <section className="rounded-2xl border border-[#dfe6e3] bg-white p-5 sm:p-6 space-y-4">
             <div>
-              <h3 className="text-base font-semibold text-white">规则进度（估算）</h3>
-              <p className="mt-1 text-xs text-slate-500">偏离值 = 个股区间涨跌幅 − 对应指数区间涨跌幅。剩余空间单位为百分点，不是股价涨跌幅。</p>
+              <h3 className="text-base font-semibold text-[#172521]">规则进度（估算）</h3>
+              <p className="mt-1 text-xs text-[#66756f]">偏离值 = 个股区间涨跌幅 − 对应指数区间涨跌幅。剩余空间单位为百分点，不是股价涨跌幅。</p>
             </div>
             {UNUSUAL_RULE_GROUPS.map(([key, label]) => (
               <ProgressRow key={key} label={label} data={report[key]} />
@@ -452,9 +451,9 @@ export const UnusualActivityTool: React.FC<UnusualActivityToolProps> = ({
           </section>
 
           {counts && (
-            <section className="rounded-2xl border border-slate-800 bg-[#0F172A]/80 p-5 sm:p-6">
-              <h3 className="text-base font-semibold text-white">近 10 日同向次数（估算）</h3>
-              <p className="mt-1 text-xs text-slate-500">阈值 {counts.threshold} 次。已确认来自收录公告，其余为按日线估算，不代表交易所认定。</p>
+            <section className="rounded-2xl border border-[#dfe6e3] bg-white p-5 sm:p-6">
+              <h3 className="text-base font-semibold text-[#172521]">近 10 日同向次数（估算）</h3>
+              <p className="mt-1 text-xs text-[#66756f]">阈值 {counts.threshold} 次。已确认来自收录公告，其余为按日线估算，不代表交易所认定。</p>
               <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 text-sm">
                 <CountCard label="上涨次数" value={`${counts.up_count} / ${counts.threshold}`} detail={`公告 ${counts.confirmed_up_count} · 估算 ${counts.estimated_up_count} · 剩余 ${counts.up_remaining}`} />
                 <CountCard label="下跌次数" value={`${counts.down_count} / ${counts.threshold}`} detail={`公告 ${counts.confirmed_down_count} · 估算 ${counts.estimated_down_count} · 剩余 ${counts.down_remaining}`} />
@@ -462,12 +461,12 @@ export const UnusualActivityTool: React.FC<UnusualActivityToolProps> = ({
             </section>
           )}
 
-          <section className="rounded-2xl border border-slate-800 bg-[#0F172A]/80 p-5 sm:p-6 space-y-4">
+          <section className="rounded-2xl border border-[#dfe6e3] bg-white p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-base font-semibold text-white">异动参考价</h3>
-              <span className="rounded-lg border border-slate-700/60 bg-slate-800/80 px-2 py-0.5 text-[11px] text-slate-300">指数累计持平假设</span>
+              <h3 className="text-base font-semibold text-[#172521]">异动参考价</h3>
+              <span className="rounded-lg border border-[#dfe6e3] bg-[#eef3f1] px-2 py-0.5 text-[11px] text-[#3f554d]">指数累计持平假设</span>
             </div>
-            <p className="text-xs text-slate-500">假设指数累计涨跌幅为 0%，T+2 的中间交易日收盘价保持不变。触线价按 0.01 元报价：上涨向上取整、下跌向下取整。</p>
+            <p className="text-xs text-[#66756f]">假设指数累计涨跌幅为 0%，T+2 的中间交易日收盘价保持不变。触线价按 0.01 元报价：上涨向上取整、下跌向下取整。</p>
             <div className="grid gap-4 lg:grid-cols-2">
               {([['T+1', '下一交易日'], ['T+2', '第二个交易日']] as const).map(([horizon, caption]) => (
                 <HorizonCard
@@ -481,24 +480,24 @@ export const UnusualActivityTool: React.FC<UnusualActivityToolProps> = ({
           </section>
 
           {showCompare && (
-            <section className="rounded-2xl border border-slate-800 bg-[#0F172A]/80 p-5 sm:p-6">
+            <section className="rounded-2xl border border-[#dfe6e3] bg-white p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-base font-semibold text-white">本次复盘对照</h3>
-                  <p className="mt-1 text-xs text-slate-500">只对照篮里这 {basket.length} 只股票，不是全市场扫描。行情按只依次估算，以免一次打满用量。</p>
+                  <h3 className="text-base font-semibold text-[#172521]">本次复盘对照</h3>
+                  <p className="mt-1 text-xs text-[#66756f]">只对照篮里这 {basket.length} 只股票，不是全市场扫描。行情按只依次估算，以免一次打满用量。</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => void loadComparison()}
                   disabled={!hasKey || compareStatus === 'loading'}
-                  className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-500 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
+                  className="rounded-lg bg-[#087d6b] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#066853] disabled:cursor-not-allowed disabled:bg-[#e4ebe8] disabled:text-[#65756f]"
                 >
                   {compareStatus === 'loading' ? '正在估算…' : hasKey ? '估算剩余空间' : '设 Key 后可估算'}
                 </button>
               </div>
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full min-w-[28rem] text-left text-sm">
-                  <thead className="text-[11px] uppercase tracking-wide text-slate-500">
+                  <thead className="text-[11px] uppercase tracking-wide text-[#66756f]">
                     <tr>
                       <th className="pb-2 font-medium">代码</th>
                       <th className="pb-2 font-medium">大类</th>
@@ -506,16 +505,16 @@ export const UnusualActivityTool: React.FC<UnusualActivityToolProps> = ({
                       <th className="pb-2 font-medium">剩余空间</th>
                     </tr>
                   </thead>
-                  <tbody className="text-slate-200">
+                  <tbody className="text-[#233b33]">
                     {(compareRows.length ? compareRows : basket.map((item) => ({
                       symbol: item.symbol,
                       name: item.name,
                       status: 'idle' as const,
                     }))).map((row) => (
-                      <tr key={row.symbol} className="border-t border-slate-800">
+                      <tr key={row.symbol} className="border-t border-[#dfe6e3]">
                         <td className="py-2">
-                          <span className="font-mono text-xs text-blue-300">{row.symbol}</span>
-                          <span className="ml-2 text-xs text-slate-400">{row.name}</span>
+                          <span className="font-mono text-xs text-[#087d6b]">{row.symbol}</span>
+                          <span className="ml-2 text-xs text-[#586b64]">{row.name}</span>
                         </td>
                         <td className="py-2"><AShareBoardBadge board={classifyAShareBoard(row.symbol)} /></td>
                         <td className="py-2 text-xs">{row.status === 'ready' ? row.nearestLabel : row.status === 'error' ? (row.error || '估算失败') : row.status === 'loading' ? '正在估算…' : '尚未估算'}</td>
@@ -528,7 +527,7 @@ export const UnusualActivityTool: React.FC<UnusualActivityToolProps> = ({
             </section>
           )}
 
-          <p className="text-xs leading-relaxed text-slate-500">
+          <p className="text-xs leading-relaxed text-[#66756f]">
             结果是规则估算，不代表交易所认定，不是投资建议。日线数据估算，仅供规则参考。{report.official_status_note} {report.calculation_note} {report.regulatory_context?.note}
           </p>
         </div>
@@ -538,27 +537,27 @@ export const UnusualActivityTool: React.FC<UnusualActivityToolProps> = ({
 };
 
 const CountCard: React.FC<{ label: string; value: string; detail: string }> = ({ label, value, detail }) => (
-  <div className="col-span-2 sm:col-span-2 rounded-xl border border-slate-800 bg-slate-900/50 p-4">
-    <p className="text-xs text-slate-400">{label}</p>
-    <p className="mt-1 text-lg font-semibold tabular-nums text-white">{value}</p>
-    <p className="mt-1 text-[11px] text-slate-500">{detail}</p>
+  <div className="col-span-2 sm:col-span-2 rounded-xl bg-[#f6f8f8] p-4">
+    <p className="text-xs text-[#586b64]">{label}</p>
+    <p className="mt-1 text-lg font-semibold tabular-nums text-[#172521]">{value}</p>
+    <p className="mt-1 text-xs leading-relaxed text-[#66756f]">{detail}</p>
   </div>
 );
 
 const ProgressRow: React.FC<{ label: string; data: SpaceRow }> = ({ label, data }) => {
   if (!data || data.deviation == null) {
     return (
-      <article className="rounded-xl border border-slate-800 bg-slate-900/40 p-4">
-        <strong className="text-sm text-white">{label}</strong>
-        <p className="mt-1 text-xs text-slate-500">有效行情不足，暂不展示进度。</p>
+      <article className="rounded-xl bg-[#f6f8f8] p-4">
+        <strong className="text-sm text-[#172521]">{label}</strong>
+        <p className="mt-1 text-xs text-[#66756f]">有效行情不足，暂不展示进度。</p>
       </article>
     );
   }
   return (
-    <article className="rounded-xl border border-slate-800 bg-slate-900/40 p-4 space-y-3">
+    <article className="rounded-xl bg-[#f6f8f8] p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <strong className="text-sm text-white">{label}</strong>
-        <span className="text-xs text-slate-400">当前偏离 {formatDeviation(data.deviation)}</span>
+        <strong className="text-sm text-[#172521]">{label}</strong>
+        <span className="text-xs text-[#586b64]">当前偏离 {formatDeviation(data.deviation)}</span>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <DirectionBar side="up" title="上涨" threshold={data.threshold} progress={data.up_progress_pct} remaining={data.up_remaining_pp} />
@@ -572,17 +571,17 @@ const DirectionBar: React.FC<{ side: 'up' | 'down'; title: string; threshold: nu
   side, title, threshold, progress, remaining,
 }) => {
   const pct = Math.max(0, Math.min(100, Number(progress) || 0));
-  const bar = side === 'up' ? 'bg-red-500' : 'bg-emerald-500';
+  const bar = side === 'up' ? 'bg-[#d8454c]' : 'bg-[#139662]';
   return (
     <div>
       <div className="mb-1 flex items-center justify-between text-xs">
-        <strong className="font-medium text-slate-200">{title}规则线 {formatSigned((side === 'up' ? 1 : -1) * threshold)}</strong>
-        <span className="tabular-nums text-slate-400">{formatNumber(pct, 1)}%</span>
+        <strong className="font-medium text-[#233b33]">{title}规则线 {formatSigned((side === 'up' ? 1 : -1) * threshold)}</strong>
+        <span className="tabular-nums text-[#586b64]">{formatNumber(pct, 1)}%</span>
       </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-slate-800" role="progressbar" aria-label={`${title}偏离进度`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+      <div className="h-2 overflow-hidden rounded-full bg-[#e0e9e6]" role="progressbar" aria-label={`${title}偏离进度`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
         <span className={`block h-full rounded-full ${bar}`} style={{ width: `${pct}%` }} />
       </div>
-      <p className="mt-1 text-[11px] text-slate-500">距离规则线 {formatRemaining(remaining, side)}</p>
+      <p className="mt-1 text-xs leading-relaxed text-[#66756f]">距离规则线 {formatRemaining(remaining, side)}</p>
     </div>
   );
 };
@@ -593,17 +592,17 @@ const HorizonCard: React.FC<{ horizon: string; caption: string; rows: Record<str
     ? '上市初期可能无常规涨跌幅限制'
     : `${horizon === 'T+2' ? '若前一日收盘不变，' : ''}情景涨跌停范围 ${formatNumber(limit.daily_limit_down, 2)}–${formatNumber(limit.daily_limit_up, 2)} 元`;
   return (
-    <article className="rounded-xl border border-slate-800 bg-slate-900/50 p-4 space-y-3">
+    <article className="rounded-xl bg-[#f6f8f8] p-4 space-y-3">
       <div className="flex items-baseline justify-between gap-2">
-        <strong className="text-white">{horizon}</strong>
-        <span className="text-xs text-slate-400">{caption}</span>
+        <strong className="text-[#172521]">{horizon}</strong>
+        <span className="text-xs text-[#586b64]">{caption}</span>
       </div>
-      <p className="text-[11px] text-slate-500">{limits}</p>
+      <p className="text-xs leading-relaxed text-[#66756f]">{limits}</p>
       {UNUSUAL_RULE_GROUPS.map(([key, label]) => {
         const row = rows[key] || {};
         return (
-          <div key={key} className="rounded-lg border border-slate-800/80 p-3">
-            <h4 className="mb-2 text-xs font-semibold text-slate-200">{label}</h4>
+          <div key={key} className="border-t border-[#dfe6e3] pt-3">
+            <h4 className="mb-2 text-xs font-semibold text-[#233b33]">{label}</h4>
             <div className="grid gap-2 sm:grid-cols-2">
               <PriceSide side="up" label="上涨" row={row} />
               <PriceSide side="down" label="下跌" row={row} />
@@ -626,11 +625,11 @@ const PriceSide: React.FC<{ side: 'up' | 'down'; label: string; row: Partial<Hor
         ? '未套用常规涨跌幅限制'
         : '在情景涨跌停范围内';
   return (
-    <div className={`rounded-md px-2 py-2 ${outside ? 'bg-amber-950/30' : 'bg-slate-950/40'}`}>
-      <p className="text-[11px] text-slate-400">{label} · 距规则线 {formatRemaining(row[`${side}_remaining_pp` as const], side)}</p>
-      <p className="mt-0.5 text-base font-semibold tabular-nums text-white">{price == null ? '—' : formatNumber(price, 2)}</p>
-      <p className="text-[10px] text-slate-500">{side === 'up' ? '上涨收盘触线价（向上取整）' : '下跌收盘触线价（向下取整）'}</p>
-      <p className={`text-[10px] ${outside ? 'text-amber-300' : 'text-slate-500'}`}>{status}</p>
+    <div className={`rounded-lg p-2.5 ${outside ? 'bg-[#fff9ec]' : 'bg-white'}`}>
+      <p className="text-[11px] text-[#586b64]">{label} · 距规则线 {formatRemaining(row[`${side}_remaining_pp` as const], side)}</p>
+      <p className={`mt-0.5 text-base font-semibold tabular-nums ${side === 'up' ? 'text-[#c93840]' : 'text-[#05754a]'}`}>{price == null ? '—' : formatNumber(price, 2)}</p>
+      <p className="text-xs leading-relaxed text-[#66756f]">{side === 'up' ? '上涨收盘触线价（向上取整）' : '下跌收盘触线价（向下取整）'}</p>
+      <p className={`text-[11px] ${outside ? 'text-[#946009]' : 'text-[#66756f]'}`}>{status}</p>
     </div>
   );
 };

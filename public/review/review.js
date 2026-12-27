@@ -46,12 +46,75 @@
     observer.observe($("#continue"));
   }
 
+  // lookup.js tracks the active desktop link, even when that sidebar is hidden.
+  const menu = $("#menu"), contents = $("#contents");
+  const directory = [...document.querySelectorAll("aside a, #menu a, nav a")];
+  const updateDirectory = () => {
+    const hash = $("aside a.active")?.hash || "#top";
+    const shortcut = $("nav a[href='" + hash + "']") || contents;
+    for (const item of [...directory, contents]) {
+      if (item === shortcut || item.hash === hash) item.setAttribute("aria-current", "location");
+      else item.removeAttribute("aria-current");
+    }
+  };
+  new MutationObserver(updateDirectory).observe($("aside"), {
+    attributes: true, attributeFilter: ["class"], subtree: true,
+  });
+  $('aside a[href="#top"]').classList.add("active");
+  contents.hidden = false;
+  contents.addEventListener("click", () => menu.showModal());
+  $("#menu [data-close]").addEventListener("click", () => menu.close());
+  for (const link of directory) {
+    link.addEventListener("click", event => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      if (menu.open) menu.close();
+      const section = document.getElementById(link.hash.slice(1));
+      const target = section.querySelector(":scope > summary, :scope > .search #query") || section;
+      if (target === section) target.tabIndex = -1;
+      requestAnimationFrame(() => target.focus({ preventScroll: true }));
+    });
+  }
+  $("#query").addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.isComposing) $("#matches a")?.click();
+  });
+  const headings = $("#sec7 table").tHead.rows[0].cells;
+  for (const cell of document.querySelectorAll("#sec7 td:not(:first-child)")) {
+    cell.dataset.column = headings[cell.cellIndex].textContent;
+  }
+  // Both miniature lines reuse the corresponding report series.
+  const lines = document.querySelectorAll("#sec1 figure polyline");
+  document.querySelectorAll(".hero .metrics div:nth-child(-n+2) b").forEach((value, index) => {
+    const line = lines[index];
+    if (!line) return;
+    const { x, y, width, height } = line.getBBox();
+    const spark = document.createElementNS(line.namespaceURI, "svg");
+    spark.setAttribute("class", "spark");
+    spark.setAttribute("aria-hidden", "true");
+    spark.setAttribute("preserveAspectRatio", "none");
+    spark.setAttribute("viewBox", [x, y - 4, width, height + 8].join(" "));
+    const trace = line.cloneNode();
+    trace.setAttribute("stroke", "currentColor");
+    trace.setAttribute("stroke-width", "1.4");
+    trace.setAttribute("vector-effect", "non-scaling-stroke");
+    spark.append(trace);
+    value.append(spark);
+  });
+
   const schedule = $("#schedule"), channel = $("#channel"), at = $("#at"), commands = $("#commands");
   document.querySelectorAll("[data-schedule]").forEach(button => {
     button.hidden = false;
     button.addEventListener("click", () => schedule.showModal());
   });
   $("#close").addEventListener("click", () => schedule.close());
+  for (const dialog of [schedule, menu]) {
+    dialog.addEventListener("click", event => {
+      if (event.target !== dialog) return;
+      const { left, right, top, bottom } = dialog.getBoundingClientRect();
+      if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
+        dialog.close();
+      }
+    });
+  }
   const channels = {
     weixin: "个人微信通过 Server 酱 Turbo 服务号接收。先绑定微信，在本机设置 SERVERCHAN_SEND_KEY。",
     wecom: "在目标企业微信群添加机器人，在本机设置 WECOM_WEBHOOK_URL。",
@@ -71,7 +134,9 @@
     $("#preview").textContent = base;
     $("#send").textContent = base + " --at " + at.value + " --send";
     commands.hidden = false;
-    $("#commands h3").focus();
+    const instructions = $("#commands h3");
+    instructions.focus({ preventScroll: true });
+    instructions.scrollIntoView({ block: "start", container: "nearest" });
     track("schedule");
   });
   document.querySelectorAll("[data-copy]").forEach(button => {

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import "./studio.css";
 import {
   Activity,
   ArrowLeftRight,
@@ -11,6 +12,7 @@ import {
   Share2,
   Copy,
   ChevronRight,
+  ArrowLeft,
 } from "lucide-react";
 import {
   adapterCode,
@@ -77,23 +79,23 @@ export function ToolCards({ open, onOpenUnusual }: { open: (id: string) => void;
     ? [...tools, { id: "unusual", name: "异动空间", desc: "沪深北 A 股异动阈值", icon: Activity }]
     : tools;
   return (
-    <div className="space-y-7">
-      {groups.map(({ title, ids }, index) => (
+    <div className="studio-tools">
+      {groups.map(({ title, ids }) => (
         <section key={title}>
-          <h2 className="mb-3 text-sm font-medium text-slate-300">{title}</h2>
-          <div className={onOpenUnusual ? "grid gap-3 sm:grid-cols-2 lg:grid-cols-4" : "grid gap-3 sm:grid-cols-2 lg:grid-cols-3"}>
+          <h2>{title}</h2>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {ids.map(id => {
               const entry = entries.find(item => item.id === id);
               if (!entry) return null;
               const { name, desc, icon: Icon } = entry;
               return (
-                <button key={id} onClick={() => id === "unusual" ? onOpenUnusual?.() : open(id)}
-                  className="group flex items-center gap-3 rounded-2xl border border-slate-800 bg-[#101a2d] p-4 text-left transition-colors hover:border-blue-400/60 hover:bg-[#14243c] sm:min-h-28">
-                  <span className={"grid size-10 shrink-0 place-items-center rounded-xl "+(index ? "bg-teal-400/10 text-teal-300" : "bg-blue-400/10 text-blue-300")}><Icon size={20} /></span>
-                  <span><strong className="block text-sm font-semibold text-white">{name}</strong>
-                    <span className="mt-1 block text-xs leading-5 text-slate-400">{desc}</span>
+                <button key={id} data-tool={id} onClick={() => id === "unusual" ? onOpenUnusual?.() : open(id)}
+                  className="studio-tool">
+                  <Icon size={21} aria-hidden/>
+                  <span><strong>{name}</strong>
+                    <small>{desc}</small>
                   </span>
-                  <ChevronRight size={16} className="ml-auto shrink-0 text-slate-500 group-hover:text-sky-300" />
+                  <ChevronRight size={16} aria-hidden/>
                 </button>
               );
             })}
@@ -153,7 +155,7 @@ function Screen({ data }: { data: Quote[] }) {
     .sort((a, b) => b.pct - a.pct);
   return (
     <div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 items-end gap-3">
         <label>
           最低涨跌幅 (%)
           <input
@@ -174,11 +176,15 @@ function Screen({ data }: { data: Quote[] }) {
           />
         </label>
       </div>
-      <p className="my-3 text-teal-300">
-        符合条件 {results.length} / {data.length} · 按涨跌幅从高到低
-      </p>
-      <table className="w-full text-right tabular-nums">
-        <thead className="text-slate-400">
+      <div className="studio-row my-2">
+        <p aria-live="polite" className="studio-muted text-xs">
+          符合条件 {results.length} / {data.length} · 按涨跌幅从高到低
+        </p>
+        <button className="studio-text" onClick={()=>{ setMin("0"); setMax("") }}>重置条件</button>
+      </div>
+      <div className="studio-results">
+      <table>
+        <thead>
           <tr>
             <th className="text-left">代码</th>
             <th>最新价</th>
@@ -187,16 +193,18 @@ function Screen({ data }: { data: Quote[] }) {
         </thead>
         <tbody>
           {results.map((q) => (
-            <tr key={q.symbol} className="border-t border-slate-800">
+            <tr key={q.symbol}>
               <td className="py-2 text-left">{q.symbol}</td>
               <td>{q.last_price}</td>
-              <td className={q.pct >= 0 ? "text-red-300" : "text-teal-300"}>
-                {q.pct}%
+              <td className={q.pct > 0 ? "text-[#b34439]" : q.pct < 0 ? "text-[#087d6b]" : ""}>
+                {q.pct > 0 ? "+" : ""}{q.pct}%
               </td>
             </tr>
           ))}
         </tbody>
       </table>
+      {!results.length && <p className="studio-empty">没有符合条件的股票，请调整筛选条件。</p>}
+      </div>
     </div>
   );
 }
@@ -221,6 +229,7 @@ export function Research({
   const body = useRef<HTMLDivElement>(null);
   const [start, resume] = initial.split(":");
   const [id, setId] = useState(start);
+  const lastTool = useRef("");
   const tool = tools.find((t) => t.id === id);
   const [message, say] = useState("");
   useEffect(() => {
@@ -231,6 +240,10 @@ export function Research({
   useEffect(() => {
     body.current?.scrollTo(0, 0);
     say("");
+    if (!tool && lastTool.current) {
+      body.current?.querySelector<HTMLButtonElement>('[data-tool="' + lastTool.current + '"]')?.focus();
+      lastTool.current = "";
+    }
     if (tool) trackLab("open", id);
   }, [id]);
   useEffect(() => {
@@ -252,14 +265,16 @@ export function Research({
       ref={modal}
       onCancel={close}
       aria-label="研究工具"
-      className="lab-studio m-auto open:flex flex-col overflow-hidden rounded-2xl border border-slate-700 bg-[#0e1627] text-slate-100 backdrop:bg-black/70"
+      className="lab-studio studio-dialog"
     >
-      <div className="lab-top flex shrink-0 items-center gap-2 border-b border-slate-800 px-4 py-2">
+      <div className="lab-top studio-head">
+        {tool && <button type="button" className="studio-dismiss" aria-label="全部研究工具"
+          onClick={() => { lastTool.current = id; setId("all"); }}><ArrowLeft size={18}/></button>}
         <strong className={tool?"hidden md:block font-semibold":"text-base"}>研究工具</strong>
         {tool && (
           <select
             aria-label="切换工具"
-            className="min-w-0 rounded-lg bg-slate-800 p-2 text-sm md:hidden"
+            className="studio-field min-w-0 md:hidden"
             value={id}
             onChange={(e) => setId(e.target.value)}
           >
@@ -271,22 +286,21 @@ export function Research({
           </select>
         )}
         <button
-          className="ml-auto p-2"
+          className="studio-dismiss ml-auto"
           aria-label="关闭研究工具"
-          onClick={close}
+          onClick={() => { modal.current?.close(); close(); }}
         >
           <X size={19} />
         </button>
       </div>
       <div className="flex min-h-0 flex-1">
         {tool && (
-          <nav className="hidden w-48 overflow-y-auto shrink-0 space-y-1 border-r border-slate-800 p-3 md:block">
+          <nav className="studio-sidebar hidden md:block" aria-label="切换研究工具">
             {tools.map(({ id: k, name, icon: Icon }) => (
               <button
                 key={k}
                 onClick={() => setId(k)}
                 aria-pressed={id === k}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-3 text-sm text-slate-300 hover:bg-slate-800 aria-pressed:bg-blue-500/15 aria-pressed:text-sky-300"
               >
                 <Icon size={17} />
                 {name}
@@ -296,7 +310,7 @@ export function Research({
         )}
         <div
           ref={body}
-          className="lab-scroll min-w-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6"
+          className="lab-scroll studio-body"
         >
           {tool ? (
             <Task
@@ -494,39 +508,34 @@ df.to_excel("${label}.xlsx",index=False)`
   return (
     <div className="research space-y-4 text-sm">
       <div className="flex flex-wrap items-center justify-end gap-2 md:justify-between">
-        <h2 className="sr-only md:not-sr-only md:mr-3 md:text-xl md:font-bold">
+        <h2 className="sr-only md:not-sr-only md:mr-3">
           {tools.find((t) => t.id === id)?.name}
         </h2>
       {!access && (
         <button
-          className="mr-auto py-2 text-xs text-sky-300"
-          onClick={() => params.current?.scrollIntoView({ block: "center" })}
+          className="studio-text mr-auto"
+          onClick={() => {
+            params.current?.scrollIntoView({ block: "center" });
+            params.current?.focus({ preventScroll:true });
+          }}
         >
           {apiKey ? "查询参数 ↓" : "真实行情 ↓"}
         </button>
       )}
         <button
-          className="ml-auto flex items-center gap-1 py-2 text-xs text-sky-300"
+          className="studio-text ml-auto"
           onClick={() => copy(link)}
         >
           <Share2 size={14} />
           分享{choice ? "案例" : "工具"}
         </button>
       </div>
-      {message && (
-        <p
-          role="status"
-          className="sticky top-0 z-10 rounded-lg bg-teal-950 p-2 text-teal-200"
-        >
-          {message}
-        </p>
-      )}
+      {message && <p role="status" className="studio-notice">{message}</p>}
       {options.length > 0 && (
-        <div className="flex flex-wrap gap-2">
+        <div className="studio-options" role="group" aria-label="选择案例">
           {options.map(([k, name]) => (
             <button
               key={k}
-              className="rounded-lg bg-slate-800 px-3 py-2.5 text-xs aria-pressed:bg-blue-600"
               aria-pressed={choice === k}
               onClick={() => {
                 if (k !== choice) {
@@ -541,12 +550,12 @@ df.to_excel("${label}.xlsx",index=False)`
         </div>
       )}
       {info && (
-        <section className="rounded-xl border border-blue-400/20 bg-blue-500/10 p-4">
-          <h3 className="font-semibold text-blue-100">{info[0]}</h3>
+        <section className="studio-card">
+          <h3>{info[0]}</h3>
+          <p className="mt-1 studio-muted">{info[1]}</p>
 
           <details className="mt-3">
             <summary>查看计算代码</summary>
-            <p className="mt-2 text-slate-300">{info[1]}</p>
             <pre>{computation}</pre>
           </details>
 
@@ -554,7 +563,7 @@ df.to_excel("${label}.xlsx",index=False)`
       )}
       {migration && (
         <>
-          <div className="flex flex-wrap gap-3 text-sky-300">
+          <div className="flex flex-wrap gap-3">
             <a href={repo} target="_blank" rel="noreferrer">
               迁移仓库 ↗
             </a>
@@ -585,7 +594,7 @@ df.to_excel("${label}.xlsx",index=False)`
               </summary>
               <pre>{source}</pre>
               <button
-                className="mt-2 flex items-center gap-2 text-sky-300"
+                className="studio-text mt-2"
                 onClick={() => copy(source)}
               >
                 <Copy size={14} />
@@ -599,17 +608,17 @@ df.to_excel("${label}.xlsx",index=False)`
           </button>
           <details>
             <summary>字段对照</summary>
-            <p className="mt-2 text-slate-300">{entry[5]} → {entry[4]} · timestamp → {choice === "minute" ? "时间" : "日期"}（{entry[6]}） · close → 收盘 · volume → 成交量（原始单位）</p>
+            <p className="mt-2 studio-muted">{entry[5]} → {entry[4]} · timestamp → {choice === "minute" ? "时间" : "日期"}（{entry[6]}） · close → 收盘 · volume → 成交量（原始单位）</p>
           </details>
         </>
       )}
 
       {access && (
-        <div className="rounded-xl bg-slate-800/65 p-4">
+        <div className="studio-card">
           <h3 className="font-semibold">
             本页研究工具已发起 {requests} 次行情请求
           </h3>
-          <p className="my-2 text-xs text-slate-400">
+          <p className="my-2 text-sm studio-muted">
             含失败请求，刷新清零。账户额度请到控制台查看。
           </p>
           <a
@@ -622,8 +631,8 @@ df.to_excel("${label}.xlsx",index=False)`
         </div>
       )}
       {!access && (state === "demo" || live) && (
-        <section ref={output} className="space-y-3">
-          <h3 className={live ? "text-teal-300" : "text-amber-200"}>
+        <section ref={output} className="studio-card space-y-3">
+          <h3 className="studio-badge">
             {live
               ? "真实行情 · " +
                 (screen
@@ -666,7 +675,9 @@ df.to_excel("${label}.xlsx",index=False)`
       )}
       <section
         ref={params}
-        className="space-y-3 rounded-xl border border-slate-700/70 bg-[#111d32] p-3 sm:p-4"
+        tabIndex={-1}
+        aria-label={access ? "验证接口权限" : "真实行情"}
+        className="studio-card space-y-3"
       >
         <div className="flex items-center justify-between">
           <strong>{access ? "验证接口权限" : "真实行情"}</strong>
@@ -678,7 +689,7 @@ df.to_excel("${label}.xlsx",index=False)`
             核对套餐 ↗
           </a>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 items-end gap-3">
           {migration ? (
             <label>
               示例代码
@@ -793,9 +804,9 @@ df.to_excel("${label}.xlsx",index=False)`
             </button>
           )}
         </div>
-        {!valid && <p role="alert" className="text-xs text-amber-300">请检查证券代码、市场和数量</p>}
+        {!valid && <p role="alert" className="studio-alert">请检查证券代码、市场和数量</p>}
         {notice && (
-          <p role="alert" className={live ? "text-teal-300" : "text-amber-300"}>
+          <p role="alert" className={live ? "studio-feedback" : "studio-alert"}>
             {notice}
           </p>
         )}

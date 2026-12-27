@@ -4,6 +4,7 @@ import { StockSymbol, KlineInterval, CodeTab } from '../types/stock';
 import { generateSnippet } from '../services/codeSnippetService';
 import { executePythonSnippet, watchPythonJob, currentPythonJob, type ExecutionSession } from '../services/pythonRunnerService';
 import { ExecutionAccess } from './ExecutionAccess';
+import './python-workspace.css';
 import { WEB_PREVIEW } from '../utils/deployment';
 import { executeBrowserPython, type BrowserPythonResult } from '../services/browserPythonService';
 import { selectBrowserApiKey } from '../services/browserKeyPolicy';
@@ -19,7 +20,9 @@ import {
   CheckCircle2,
   AlertCircle,
   Trash2,
-
+  Code2,
+  LoaderCircle,
+  ChevronDown,
   ExternalLink,
 } from 'lucide-react';
 
@@ -215,164 +218,92 @@ export const CodeGeneratorDrawer: React.FC<CodeGeneratorDrawerProps> = ({
   const isEnvironmentFailure = !!executionResult && executionResult.status === 'error' && ['load_timeout', 'initialization_error', 'environment_error', 'start_error', 'unsupported'].includes(executionResult.errorCode || '');
 
   return (
-    <div className="relative">
-      <div>
-      <div className="bg-[#0F172A]/90 border border-slate-800 rounded-2xl overflow-hidden shadow-xl space-y-0">
-      {/* 1. Header Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 p-4 border-b border-slate-800 bg-[#12192B]">
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-blue-600/20 text-blue-400 border border-blue-500/30">
-            <span className="text-xs font-semibold">Py</span>
+    <section className="py-workspace" aria-labelledby="python-title">
+      <div className="py-heading py-row">
+        <h1 id="python-title">{WEB_PREVIEW ? 'AI + Python 工作台' : 'Python 代码编辑与独立运行环境'}</h1>
+        <span className="py-environment">{WEB_PREVIEW ? '浏览器运行' : '独立运行环境'}</span>
+        {!WEB_PREVIEW && (
+          <div className="py-switch" role="group" aria-label="代码示例">
+            {([['pandas_excel', 'Excel 导出示例'], ['sdk', 'QuantDash SDK'], ['requests', '原生 Requests']] as const).map(([tab, name]) => (
+              <button key={tab} type="button" aria-pressed={activeTab === tab}
+                onClick={() => { setActiveTab(tab); setIsEditing(false); }}>
+                {name}
+              </button>
+            ))}
           </div>
-          <div>
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <span>{WEB_PREVIEW ? 'AI + Python 工作台' : 'Python 代码编辑与独立运行环境'}</span>
-              <span className="text-[11px] font-normal text-emerald-400 px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-800/40">
-                {WEB_PREVIEW ? '浏览器运行' : '独立运行环境'}
-              </span>
-            </h3>
-
-          </div>
-        </div>
-
-        {/* Tab Switcher */}
-        {!WEB_PREVIEW && <div className="flex flex-wrap items-center bg-slate-900/90 p-1 rounded-xl border border-slate-800">
-
-          {WEB_PREVIEW && <button
-            onClick={() => { setActiveTab('snapshot'); setIsEditing(false); }}
-            className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${activeTab === 'snapshot' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}`}
-          >
-            图表数据练习
-          </button>}
-          <button
-            onClick={() => {
-              setActiveTab('pandas_excel');
-              setIsEditing(false);
-            }}
-            className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-              activeTab === 'pandas_excel' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            {WEB_PREVIEW ? '导出图表数据' : 'Excel 导出示例'}
-          </button>
-          <button
-            onClick={() => {
-              setActiveTab('sdk');
-              setIsEditing(false);
-            }}
-            className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-              activeTab === 'sdk' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            QuantDash SDK
-          </button>
-          <button
-            onClick={() => {
-              setActiveTab('requests');
-              setIsEditing(false);
-            }}
-            className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-              activeTab === 'requests' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            原生 Requests
-          </button>
-        </div>}
+        )}
       </div>
 
-      {WEB_PREVIEW ? <div className="p-4 border-b border-slate-800 bg-slate-900/40 space-y-3">
+      {!WEB_PREVIEW && <ExecutionAccess busy={isRunning} onSession={onSession} />}
 
-        <label className="block text-xs text-slate-400">
-          你的交易想法
-          <textarea value={strategyIdea} onChange={event => setStrategyIdea(event.target.value)} rows={2}
-            placeholder="例如：5 日均线上穿 20 日均线时买入，下穿时卖出。"
-            className="mt-1.5 w-full resize-y rounded-lg border border-slate-700 bg-[#090D16] px-3 py-2 text-sm text-slate-200 placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none" />
-        </label>
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => void handleCopyStrategyPrompt()} className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-medium text-white hover:bg-indigo-500">{strategyPromptCopyStatus}</button>
-          <a href="https://chat.deepseek.com/" target="_blank" rel="noreferrer" className="rounded-lg border border-indigo-500/50 px-3 py-2 text-xs font-medium text-indigo-200 hover:bg-indigo-900/40">打开 DeepSeek</a>
+      <div className={WEB_PREVIEW ? 'py-layout' : undefined}>
+        {WEB_PREVIEW && (
+          <section className="py-panel py-idea">
+            <label>
+              你的交易想法
+              <textarea value={strategyIdea} onChange={event => setStrategyIdea(event.target.value)} rows={3}
+                placeholder="例如：5 日均线上穿 20 日均线时买入，下穿时卖出。" />
+            </label>
+            <p>把提示词粘贴到 DeepSeek，再将生成的代码放入编辑器，核对后运行。</p>
+            <div className="py-actions">
+              <button type="button" onClick={() => void handleCopyStrategyPrompt()} aria-live="polite">
+                <Copy />{strategyPromptCopyStatus}
+              </button>
+              <a href="https://chat.deepseek.com/" target="_blank" rel="noreferrer">打开 DeepSeek <ExternalLink /></a>
+            </div>
 
-        </div>
-        <details className="text-xs text-slate-500">
-          <summary className="w-fit cursor-pointer hover:text-slate-300">运行环境与依赖</summary>
-          <div className="mt-2 space-y-2 leading-relaxed">
-            <p>首次运行才加载基础环境（文件约 23 MB）。每次运行使用独立环境，浏览器可缓存依赖。刷新页面会中断任务，代码和结果不会保存。</p>
-            <p>默认提供 pandas、NumPy、QuantDash SDK、requests、httpx 和 openpyxl。可导入已提供的库。扩展库请在运行前勾选，机器学习和统计包已含 SciPy，共用依赖只加载一次。暂不支持自行联网安装 pip 包或 TA-Lib。</p>
-            <div className="flex flex-wrap gap-x-5 gap-y-2">
+            <details className="py-deps">
+              <summary>运行环境与依赖 <ChevronDown /></summary>
+              <p>首次运行加载约 23 MB 的基础环境。每次运行相互独立，浏览器可缓存依赖。刷新页面会中断任务，代码和结果不会保存。</p>
+              <p>内置 pandas、NumPy、QuantDash SDK、requests、httpx 和 openpyxl。暂不支持自行联网安装 pip 包或 TA-Lib。</p>
+              <p>请在运行前勾选扩展库。机器学习和统计包已含 SciPy，共用依赖只加载一次。</p>
               {availableOptionalPackageGroups.map(group => (
-                <label key={group} className="flex min-h-9 items-center gap-2">
+                <label key={group} className="py-check">
                   <input type="checkbox" checked={optionalPackageGroups.includes(group)} disabled={isRunning}
                     onChange={event => setOptionalPackageGroups(groups => event.target.checked ? [...new Set([...groups, group])] : groups.filter(item => item !== group))} />
                   {({plotting:"Matplotlib 绘图 · 约 10 MB", scipy:"SciPy 科学计算 · 约 14 MB", sklearn:"scikit-learn 机器学习 · 约 19 MB", statistics:"statsmodels 统计 · 约 22 MB"} as Record<string,string>)[group]}
                 </label>
               ))}
-              {availableOptionalPackageGroups.length === 0 && <p className="basis-full text-amber-200">扩展依赖暂不可用。</p>}
+              {availableOptionalPackageGroups.length === 0 && <p>扩展依赖暂不可用。</p>}
+            </details>
+          </section>
+        )}
+
+        <section className="py-panel py-editor">
+          <div className="py-row">
+            <h2><Code2 />代码编辑器</h2>
+            <div className="py-actions">
+              {isEditing && (
+                <button type="button" onClick={handleResetCode} title="恢复为默认生成的代码">
+                  <RotateCcw />重置
+                </button>
+              )}
+              <button type="button" onClick={handleCopy} aria-live="polite">
+                {copied ? <Check /> : <Copy />}
+                <span>{copied ? '已复制全部代码！' : copyFailed ? '复制失败，请手动选择代码' : '一键复制代码'}</span>
+              </button>
+              <button type="button" className="py-primary" onClick={handleRunCode}
+                disabled={isRunning || (!WEB_PREVIEW && !session.user)}>
+                {isRunning ? <LoaderCircle className="py-spinner" /> : <Play fill="currentColor" />}
+                <span>{isRunning ? '运行中…' : WEB_PREVIEW ? '运行代码' : !session.user ? '登录后运行 Python' : '在线运行 Python 代码'}</span>
+              </button>
             </div>
           </div>
-        </details>
-      </div> : <ExecutionAccess busy={isRunning} onSession={onSession} />}
-      {(session.user || WEB_PREVIEW) && <div className="px-4 py-2 flex flex-wrap gap-3 text-xs text-slate-400">
-        {!WEB_PREVIEW && <button type="button" disabled={isRunning || !session.user} onClick={() => void recoverJob()} className="text-blue-400 disabled:opacity-50">恢复未完成任务</button>}
-        {isRunning && <button type="button" onClick={() => runController.current?.abort()} className="text-rose-400">停止运行</button>}
-        <span role="status" aria-live="polite">{runMessage}</span>
-      </div>}
 
-
-
-      {apiKey && (['sdk', 'requests'].includes(activeTab) || isEditing) && <label className="px-4 py-3 flex items-start gap-2 text-xs text-slate-300 border-b border-slate-800">
-        <input type="checkbox" checked={useRunKey} disabled={isRunning} onChange={event => setUseRunKey(event.target.checked)} />
-        <span>允许这段代码读取本页 Key<span className="block mt-1 text-slate-500">自定义代码每次更改后需重新授权。</span></span>
-      </label>}
-
-      {/* 2. Code Editor Area */}
-      <div className="relative bg-[#090D16] p-4 font-mono text-xs text-slate-200">
-        {/* Top Right Action Buttons */}
-        <div className="flex flex-wrap justify-end gap-2 mb-3">
-          {isEditing && (
-            <button
-              onClick={handleResetCode}
-              className="px-2.5 py-1.5 rounded-lg text-xs font-sans font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 flex items-center gap-1 cursor-pointer"
-              title="恢复为默认生成的代码"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>重置</span>
-            </button>
+          {apiKey && (['sdk', 'requests'].includes(activeTab) || isEditing) && (
+            <label className="py-check py-key">
+              <input type="checkbox" checked={useRunKey} disabled={isRunning} onChange={event => setUseRunKey(event.target.checked)} />
+              <span>允许这段代码读取本页 Key <small>自定义代码每次更改后需重新授权。</small></span>
+            </label>
           )}
 
-          <button
-            onClick={handleCopy}
-            className={`px-3 py-1.5 rounded-lg text-xs font-sans font-medium transition-all flex items-center gap-1.5 shadow-md cursor-pointer ${
-              copied
-                ? 'bg-emerald-600 text-white'
-                : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700'
-            }`}
-          >
-            {copied ? (
-              <>
-                <Check className="w-3.5 h-3.5" />
-                <span>已复制全部代码！</span>
-              </>
-            ) : (
-              <>
-                <Copy className="w-3.5 h-3.5" />
-                <span>{copyFailed ? '复制失败，请手动选择代码' : '一键复制代码'}</span>
-              </>
-            )}
-          </button>
-
-          {/* RUN BUTTON */}
-          <button
-            onClick={() => handleRunCode()}
-            disabled={isRunning || (!WEB_PREVIEW && !session.user)}
-            className="px-4 py-1.5 rounded-lg text-xs font-sans font-semibold transition-all flex items-center gap-1.5 shadow-lg bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white cursor-pointer disabled:opacity-50"
-          >
-            <Play className={`w-3.5 h-3.5 fill-current ${isRunning ? 'animate-spin' : ''}`} />
-          <span>{isRunning ? '运行中…' : WEB_PREVIEW ? '运行代码' : !session.user ? '登录后运行 Python' : '在线运行 Python 代码'}</span>
-          </button>
-        </div>
-
-        {/* Editable Textarea / Code Area */}
-        <div>
+          {(session.user || WEB_PREVIEW) && (
+            <div className="py-actions py-progress">
+              {!WEB_PREVIEW && <button type="button" disabled={isRunning || !session.user} onClick={() => void recoverJob()}>恢复未完成任务</button>}
+              {isRunning && <button type="button" onClick={() => runController.current?.abort()} className="py-danger">停止运行</button>}
+              <span role="status" aria-live="polite">{runMessage}</span>
+            </div>
+          )}
 
           <textarea
             value={activeCode}
@@ -381,194 +312,139 @@ export const CodeGeneratorDrawer: React.FC<CodeGeneratorDrawerProps> = ({
               setCustomCode(e.target.value);
             }}
             rows={13}
-            className="w-full bg-transparent font-mono text-base sm:text-xs text-slate-300 leading-relaxed focus:outline-none resize-y selection:bg-blue-600 selection:text-white"
             aria-label="Python 代码编辑器"
             placeholder="在此粘贴或编辑 Python 代码"
             spellCheck={false}
+            autoCapitalize="off"
+            autoCorrect="off"
           />
-        </div>
+        </section>
       </div>
 
-      {/* 3. In-Browser Interactive Execution Terminal Output */}
       {executionResult && (
-        <div className="border-t border-slate-800 bg-[#060A12] p-4 space-y-3">
+        <section className="py-panel py-output" aria-labelledby="python-output-title">
           {completedTemplate && !executionHasError && activeCode === externalCode && (
-            <div className="flex flex-wrap gap-2 items-center justify-between rounded-lg bg-sky-950/50 px-3 py-2 text-sm text-slate-300">
-              <span>模拟结果</span>
-              <button className="lab-primary" onClick={()=>onRealData?.(completedTemplate)}>换成真实行情</button>
-              {!apiKey && <a className="text-sky-300 hover:underline" href={signupUrl(completedTemplate)}
-                onClick={() => trackLab("signup", completedTemplate.replace(/^average10$/, "average"))} target="_blank" rel="noreferrer">
-                注册并获取行情 Key ↗
-              </a>}
+            <div className="py-simulation py-row">
+              <strong>模拟结果</strong>
+              <div className="py-actions">
+                <button type="button" className="py-primary" onClick={()=>onRealData?.(completedTemplate)}>换成真实行情</button>
+                {!apiKey && <a href={signupUrl(completedTemplate)}
+                  onClick={() => trackLab("signup", completedTemplate.replace(/^average10$/, "average"))} target="_blank" rel="noreferrer">
+                  注册并获取行情 Key ↗
+                </a>}
+              </div>
             </div>
           )}
-          {/* Terminal Title Bar */}
-          <div className="flex flex-wrap gap-3 items-center justify-between pb-2 border-b border-slate-800/80">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className={`w-2.5 h-2.5 rounded-full ${executionHasError ? 'bg-rose-500' : 'bg-emerald-500'}`}></span>
-              <span className="text-xs font-bold text-white font-mono">
-                {WEB_PREVIEW ? '运行结果' : '终端执行输出'}
-              </span>
-              {!WEB_PREVIEW && <span className="text-[11px] font-mono text-slate-400">
-                {executionResult.initializationTimeMs !== undefined && <>· 环境准备: {executionResult.initializationTimeMs}ms </>}
-                · 运行耗时: {executionResult.executionTimeMs}ms
-              </span>}
-            </div>
 
-            {/* View switcher between console logs and DataFrame table */}
-            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <div className="py-row">
+            <h2 id="python-output-title">{WEB_PREVIEW ? '运行结果' : '终端执行输出'}</h2>
+            {!WEB_PREVIEW && <span className="py-muted">
+              {executionResult.initializationTimeMs !== undefined && <>环境准备 {executionResult.initializationTimeMs} ms · </>}
+              运行耗时 {executionResult.executionTimeMs} ms
+            </span>}
+            <div className="py-actions">
               {terminalView === 'console' && (
-                <button
-                  type="button"
-                  onClick={handleCopyOutput}
-                  className={`px-2.5 py-1.5 text-xs rounded-lg border transition-colors cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap ${
-                    outputCopyStatus === 'copied'
-                      ? 'border-emerald-700 bg-emerald-950/50 text-emerald-300'
-                      : outputCopyStatus === 'failed'
-                        ? 'border-rose-700 bg-rose-950/50 text-rose-300'
-                        : 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white'
-                  }`}
-                  title="复制当前运行的全部控制台输出"
-                >
-                  {outputCopyStatus === 'copied' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                <button type="button" onClick={handleCopyOutput} aria-live="polite" title="复制当前运行的全部控制台输出">
+                  {outputCopyStatus === 'copied' ? <Check /> : <Copy />}
                   <span>{outputCopyStatus === 'copied' ? '已复制输出' : outputCopyStatus === 'failed' ? '复制失败' : '复制控制台输出'}</span>
                 </button>
               )}
-              <button
-                type="button"
-                onClick={() => {
-                  setExecutionResult(null);
-                  setOutputCopyStatus('idle');
-                }}
-                className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-700 bg-slate-900 text-slate-300 hover:bg-rose-950/50 hover:border-rose-800 hover:text-rose-300 transition-colors cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap"
-                title="清除本次运行输出，保留编辑器代码"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>清除输出</span>
+              <button type="button" onClick={() => { setExecutionResult(null); setOutputCopyStatus('idle'); }}
+                title="清除本次运行输出，保留编辑器代码">
+                <Trash2 />清除输出
               </button>
-              <div className="flex flex-wrap items-center gap-1 bg-slate-900 p-1 rounded-lg border border-slate-800">
-              <button
-                onClick={() => setTerminalView('console')}
-                className={`px-2.5 py-1 text-xs rounded transition-colors cursor-pointer flex items-center gap-1 whitespace-nowrap ${
-                  terminalView === 'console' ? 'bg-slate-700 text-white font-medium' : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <Terminal className="w-3 h-3" />
-                <span>{WEB_PREVIEW ? '文字结果' : '标准输出控制台'}</span>
-              </button>
-              {executionResult.dataFrame && (
-                <button
-                  onClick={() => setTerminalView('dataframe')}
-                  className={`px-2.5 py-1 text-xs rounded transition-colors cursor-pointer flex items-center gap-1 whitespace-nowrap ${
-                    terminalView === 'dataframe' ? 'bg-blue-600 text-white font-medium' : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  <Table className="w-3 h-3" />
-                  <span>{WEB_PREVIEW ? '数据表格（' + executionResult.dataFrame.totalRows + ' 行）' : 'Pandas DataFrame 表格 (' + executionResult.dataFrame.totalRows + ' 行)'}</span>
-                </button>
-              )}
-              </div>
             </div>
           </div>
 
+          <div className="py-switch" role="group" aria-label="结果显示方式">
+            <button type="button" onClick={() => setTerminalView('console')} aria-pressed={terminalView === 'console'}>
+              <Terminal /><span>{WEB_PREVIEW ? '文字结果' : '标准输出控制台'}</span>
+            </button>
+            {executionResult.dataFrame && (
+              <button type="button" onClick={() => setTerminalView('dataframe')} aria-pressed={terminalView === 'dataframe'}>
+                <Table />
+                <span>{WEB_PREVIEW ? '数据表格（' + executionResult.dataFrame.totalRows + ' 行）' : 'Pandas DataFrame 表格 (' + executionResult.dataFrame.totalRows + ' 行)'}</span>
+              </button>
+            )}
+          </div>
+
           {failureSummary && (
-            <div role="alert" className="rounded-lg border border-rose-800/60 bg-rose-950/30 p-3 text-sm text-rose-100 space-y-1.5">
-              <p className="font-semibold">运行失败</p>
-              <p className="leading-relaxed whitespace-pre-wrap break-words">{failureSummary}</p>
+            <div role="alert" className="py-message py-error">
+              <strong>运行失败</strong>
+              <p>{failureSummary}</p>
               {isEnvironmentFailure && (
-                <p className="text-xs leading-relaxed text-rose-200/90">这是浏览器 Python 环境加载问题，不是这段策略代码本身的语法报错。首次运行需要下载约 20 MB 环境文件，网络较慢时可能超时。请检查网络后再次点击「运行代码」。已编辑的代码不会被清除。</p>
+                <p>浏览器未能加载 Python 环境。首次运行需要下载约 23 MB 文件，网络较慢时可能超时。请检查网络后再次点击「运行代码」。已编辑的代码会保留。</p>
               )}
             </div>
           )}
-          {!!executionResult.warnings?.length && <div role="status" className="rounded-lg border border-amber-800/40 bg-amber-950/20 p-3 text-xs text-amber-200 space-y-1">
+          {!!executionResult.warnings?.length && <div role="status" className="py-message py-warning">
             {executionResult.warnings.map((warning, index) => <p key={index}>{warning}</p>)}
           </div>}
-          {offerAiHelp && <section className="rounded-xl border border-indigo-700/50 bg-indigo-950/25 p-4 space-y-2">
-            <h4 className="text-sm font-semibold text-indigo-200">这次看起来是 Python 代码报错</h4>
-
-            <div className="flex flex-wrap gap-2 pt-1">
-              <button type="button" onClick={() => void handleCopyAiPrompt()} className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-medium text-white hover:bg-indigo-500">{aiPromptCopyStatus}</button>
-              <a href="https://chat.deepseek.com/" target="_blank" rel="noreferrer" className="rounded-lg border border-indigo-500/50 px-3 py-2 text-xs font-medium text-indigo-200 hover:bg-indigo-900/40">打开 DeepSeek 对话</a>
+          {offerAiHelp && <div className="py-row py-message">
+            <strong>这次看起来是 Python 代码报错</strong>
+            <div className="py-actions">
+              <button type="button" onClick={() => void handleCopyAiPrompt()} aria-live="polite"><Copy />{aiPromptCopyStatus}</button>
+              <a href="https://chat.deepseek.com/" target="_blank" rel="noreferrer">打开 DeepSeek 对话 <ExternalLink /></a>
             </div>
-          </section>}
-          {downloads.length > 0 && <div className="flex flex-wrap gap-3 text-xs">
-            {downloads.map(file => <a key={file.name} href={file.url} download={file.name} className="text-blue-400 underline">下载 {file.name}</a>)}
+          </div>}
+          {downloads.length > 0 && <div className="py-actions">
+            {downloads.map(file => <a key={file.name} href={file.url} download={file.name}>下载 {file.name}</a>)}
           </div>}
 
-          {/* Terminal Console View */}
           {terminalView === 'console' && (
-            <div className="p-3 bg-black/60 rounded-xl border border-slate-800 font-mono text-xs text-slate-300 space-y-1 overflow-x-auto max-h-60 leading-relaxed">
+            <div className="py-console" role="region" aria-label="控制台输出" tabIndex={0}>
               {executionResult.stdout.map((line, idx) => {
-                let color = 'text-slate-300';
-                if (line.includes('[INFO]')) color = 'text-cyan-400';
-                if (line.includes('[AUTH]')) color = 'text-amber-400';
-                if (line.includes('[API]')) color = 'text-blue-400';
-                if (line.includes('[OK]')) color = 'text-emerald-400 font-semibold';
-                if (line.includes('===') || line.includes('---')) color = 'text-slate-500 font-bold';
-                if (line.includes('收益率') || line.includes('RSI') || line.includes('胜率') || line.includes('阿尔法')) color = 'text-amber-400 font-semibold';
-                if (line.includes('金叉') || line.includes('买入') || line.includes('▲')) color = 'text-red-400 font-semibold';
-                if (line.includes('死叉') || line.includes('平仓') || line.includes('▼')) color = 'text-emerald-400 font-semibold';
-                return (
-                  <div key={idx} className={`${color} whitespace-pre-wrap break-words`}>
-                    {line}
-                  </div>
-                );
+                let color = '';
+                if (line.includes('[INFO]') || line.includes('[API]')) color = 'py-info';
+                if (line.includes('[AUTH]')) color = 'py-auth';
+                if (line.includes('[OK]')) color = 'py-positive';
+                if (line.includes('===') || line.includes('---')) color = 'py-muted';
+                if (line.includes('收益率') || line.includes('RSI') || line.includes('胜率') || line.includes('阿尔法')) color = 'py-highlight';
+                if (line.includes('金叉') || line.includes('买入') || line.includes('▲')) color = 'py-rise';
+                if (line.includes('死叉') || line.includes('平仓') || line.includes('▼')) color = 'py-positive';
+                return <div key={idx} className={color}>{line}</div>;
               })}
             </div>
           )}
 
-          {/* Pandas DataFrame Table View */}
           {terminalView === 'dataframe' && executionResult.dataFrame && (
-            <div className="space-y-2">
+            <>
               {executionResult.dataFrame.totalRows > executionResult.dataFrame.rows.length && (
-                <p className="text-[11px] text-amber-300">
-                  表格展示前 {executionResult.dataFrame.rows.length} 行，共 {executionResult.dataFrame.totalRows} 行；完整查询结果仍由 Python 代码处理。
+                <p className="py-message py-warning">
+                  表格展示前 {executionResult.dataFrame.rows.length} 行，共 {executionResult.dataFrame.totalRows} 行。完整查询结果仍由 Python 代码处理。
                 </p>
               )}
-              <div className="flex items-center gap-3 text-xs text-slate-400">
-                <button type="button" disabled={framePage === 0} onClick={() => setFramePage((p) => p-1)} className="text-blue-400 disabled:opacity-40">上一页</button>
-                <span>第 {framePage+1} / {Math.max(1, Math.ceil(executionResult.dataFrame.rows.length/100))} 页，每页 100 行</span>
-                <button type="button" disabled={(framePage+1)*100 >= executionResult.dataFrame.rows.length} onClick={() => setFramePage((p) => p+1)} className="text-blue-400 disabled:opacity-40">下一页</button>
-              </div>
-              <div className="overflow-x-auto rounded-xl border border-slate-800 max-h-60">
-              <table className="w-full text-left font-mono text-xs">
-                <thead className="bg-[#121B2F] text-slate-400 text-[11px] uppercase tracking-wider sticky top-0">
-                  <tr>
-                    {executionResult.dataFrame.columns.map((col, idx) => (
-                      <th key={idx} className="p-2 border-b border-slate-800 font-semibold">
-                        {col}
-                      </th>
+              <div className="py-table" role="region" aria-label="Python 数据表格" tabIndex={0}>
+                <table>
+                  <thead>
+                    <tr>{executionResult.dataFrame.columns.map((col, idx) => <th key={idx} scope="col">{col}</th>)}</tr>
+                  </thead>
+                  <tbody>
+                    {executionResult.dataFrame.rows.slice(framePage * 100, (framePage + 1) * 100).map((row, rIdx) => (
+                      <tr key={rIdx}>
+                        {row.map((val, cIdx) => <td key={cIdx}>{val == null ? '' : String(val)}</td>)}
+                      </tr>
                     ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/60 bg-black/40">
-                  {executionResult.dataFrame.rows.slice(framePage * 100, (framePage + 1) * 100).map((row, rIdx) => (
-                    <tr key={rIdx} className="hover:bg-slate-800/30 transition-colors">
-                      {row.map((val, cIdx) => (
-                        <td key={cIdx} className="p-2 text-slate-300">
-                          {val == null ? '' : String(val)}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </tbody>
+                </table>
               </div>
-            </div>
+              <div className="py-row py-pages">
+                <button type="button" disabled={framePage === 0} onClick={() => setFramePage((p) => p-1)}>上一页</button>
+                <span aria-live="polite">第 {framePage+1} / {Math.max(1, Math.ceil(executionResult.dataFrame.rows.length/100))} 页，每页 100 行</span>
+                <button type="button" disabled={(framePage+1)*100 >= executionResult.dataFrame.rows.length} onClick={() => setFramePage((p) => p+1)}>下一页</button>
+              </div>
+            </>
           )}
 
-          {/* Success Banner */}
-          <div className="flex items-center justify-between text-xs text-slate-400 pt-1">
-            <div className={`flex items-center gap-1.5 ${executionHasError ? 'text-rose-400' : 'text-emerald-400'}`}>
-              {executionHasError ? <AlertCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
+          <div className="py-row py-muted">
+            <div role="status" className={executionHasError ? 'py-failed' : 'py-positive'}>
+              {executionHasError ? <AlertCircle /> : <CheckCircle2 />}
               <span>{executionResult.status === 'error' ? (failureSummary ? `运行失败：${failureSummary}` : '运行失败') : outputHasTraceback ? '运行结果包含异常，请查看报错信息' : '运行完成'}</span>
             </div>
-            <span className="text-slate-500">{WEB_PREVIEW ? '页面刷新后清除结果' : '输出来自 Python 运行环境'}</span>
+            <span>{WEB_PREVIEW ? '页面刷新后清除结果' : '输出来自 Python 运行环境'}</span>
           </div>
-        </div>
+        </section>
       )}
-      </div>
-      </div>
-    </div>
+    </section>
   );
 };

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./workspace.css";
 
 @layer utilities {
   .no-scrollbar::-webkit-scrollbar {
@@ -8,22 +9,6 @@
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
-}
-
-/* Custom sleek dark scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: #0b0f19;
-}
-::-webkit-scrollbar-thumb {
-  background: #1e293b;
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #334155;
 }
 
 /* Arrow navigation and touch scrolling without a bottom scrollbar. */
@@ -43,39 +28,25 @@
 @media (min-width: 640px) {
   .strategy-carousel > * { flex-basis: calc((100% - 1rem) / 2); }
 }
-@media (min-width: 1280px) {
+@media (min-width: 1120px) {
   .strategy-carousel > * { flex-basis: calc((100% - 3rem) / 4); }
 }
 
-.lab-hero {
-  background: radial-gradient(ellipse at 75% 30%,#193a62,transparent 60%),linear-gradient(125deg,#101f38,#0b1425);
-}
-.lab-primary,.lab-secondary {
-  display:inline-flex; align-items:center; justify-content:center; gap:.4rem;
-  padding:.7rem 1rem; border-radius:.65rem; font-size:.875rem; font-weight:600;
-  min-height:44px; transition:background .15s; cursor:pointer;
-}
-.lab-primary { background:#245de5;color:white }
-.lab-primary:hover { background:#3074f5 }
-.lab-secondary { color:#d9e6ff; background:#1d2c44 }
-.lab-secondary:hover { background:#2b405f }
-.lab-primary:disabled { opacity:.55;cursor:default }
 .lab-studio {
   width:min(980px,96vw);
   height:min(820px,90dvh);
   max-height:90dvh;
-  box-shadow:0 24px 80px #0008;
+  box-shadow:0 18px 65px #112c2526;
 }
 .lab-top { height:68px }
 .lab-scroll { scrollbar-gutter:stable }
 .lab-top button:focus:not(:focus-visible),.lab-studio:focus {outline:none}
-.lab-top button:focus-visible,.lab-top select:focus-visible {outline:2px solid #60a5fa;outline-offset:1px}
+.lab-top button:focus-visible,.lab-top select:focus-visible {outline:2px solid #087d6b;outline-offset:1px}
 .lab-actions { padding-bottom:max(1rem,env(safe-area-inset-bottom)) }
 body:has(dialog[open]) { overflow:hidden }
 button:not(:disabled) { cursor:pointer }
 @media(max-width:640px){
   .lab-primary,.lab-secondary { padding:.6rem .75rem;font-size:.8125rem }
-  .lab-hero button { min-height:40px }
   .lab-studio select,.lab-studio input { font-size:16px; min-height:44px }
   .lab-scroll { scrollbar-gutter:auto }
   .lab-top { height:58px }
@@ -88,16 +59,16 @@ button:not(:disabled) { cursor:pointer }
  .lab-studio footer .lab-primary,.lab-studio footer .lab-secondary {padding:10px 7px}
 }
 .research { overflow-wrap:anywhere; line-height:1.6; padding-bottom:env(safe-area-inset-bottom) }
-.research label { min-width:0; color:#a8b8d0; font-size:12px }
+.research label { min-width:0; color:#586a65; font-size:12px }
 .research input,.research select,.research textarea {
   display:block; width:100%; margin-top:.3rem; padding:.6rem;
-  background:#080f20; color:#f1f5f9; border:1px solid #273754;
+  background:#f6f8f7; color:#172521; border:1px solid #d6dfdb;
   border-radius:.55rem; font-size:14px;
 }
-.research a { color:#7dd3fc; font-size:13px }
+.research a { color:#087060; font-size:13px }
 .research a:hover { text-decoration:underline }
-.research pre { background:#080f20; padding:.85rem; border-radius:.65rem; white-space:pre-wrap; color:#bae6fd; font-size:12px; line-height:1.65; margin-top:.6rem }
-.research details { border:1px solid #293852; border-radius:.75rem; padding:.8rem }
+.research pre { background:#f6f8f7; padding:.85rem; border-radius:.65rem; white-space:pre-wrap; color:#1e4139; font-size:12px; line-height:1.65; margin-top:.6rem }
+.research details { border:1px solid #dfe6e3; border-radius:.75rem; padding:.8rem }
 .research summary { cursor:pointer; font-weight:600 }
 .research button { cursor:pointer }
 @media(max-width:640px){.research textarea {font-size:16px}}

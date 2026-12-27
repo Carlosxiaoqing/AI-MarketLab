@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, KeyRound, ExternalLink, ShieldCheck, Check, Eye, EyeOff } from 'lucide-react';
+import { ExternalLink, ShieldCheck, Check, Eye, EyeOff } from 'lucide-react';
+import { ModalFrame } from './ModalFrame';
 import { validateMarketApiKey } from '../services/authenticatedMarketService';
 
 interface TokenConfigModalProps {
@@ -9,8 +10,10 @@ interface TokenConfigModalProps {
   onSaveKey: (key: string) => void;
 }
 
-export const TokenConfigModal: React.FC<TokenConfigModalProps> = ({
-  isOpen,
+export const TokenConfigModal: React.FC<TokenConfigModalProps> = ({ isOpen, ...props }) =>
+  isOpen ? <TokenConfigContent {...props} /> : null;
+
+const TokenConfigContent: React.FC<Omit<TokenConfigModalProps, 'isOpen'>> = ({
   onClose,
   apiKey,
   onSaveKey,
@@ -20,26 +23,27 @@ export const TokenConfigModal: React.FC<TokenConfigModalProps> = ({
   const [isValidating, setIsValidating] = useState(false);
   const [validationError, setValidationError] = useState('');
   const [isKeyVisible, setIsKeyVisible] = useState(false);
+  const keyInput = useRef<HTMLInputElement>(null);
+  const closeTimer = useRef<number | undefined>(undefined);
   const validationController = useRef<AbortController | null>(null);
 
   useEffect(() => {
     setInputValue(apiKey);
     setValidationError('');
     setIsKeyVisible(false);
-  }, [apiKey, isOpen]);
+  }, [apiKey]);
 
-  useEffect(() => () => validationController.current?.abort(), []);
+  useEffect(() => {
+    if (validationError && !isValidating) keyInput.current?.focus();
+  }, [validationError, isValidating]);
 
-  if (!isOpen) return null;
-
-  const handleClose = () => {
+  useEffect(() => () => {
     validationController.current?.abort();
-    validationController.current = null;
-    setIsValidating(false);
-    onClose();
-  };
+    window.clearTimeout(closeTimer.current);
+  }, []);
 
   const handleSave = async () => {
+    if (isValidating || savedSuccess) return;
     const key = inputValue.trim();
     if (!key) {
       setValidationError('请先粘贴 API Key。');
@@ -55,10 +59,7 @@ export const TokenConfigModal: React.FC<TokenConfigModalProps> = ({
       if (controller.signal.aborted) return;
       onSaveKey(key);
       setSavedSuccess(true);
-      setTimeout(() => {
-        setSavedSuccess(false);
-        onClose();
-      }, 700);
+      closeTimer.current = window.setTimeout(onClose, 700);
     } catch (error) {
       if (controller.signal.aborted) return;
       setValidationError(error instanceof Error ? error.message : 'Key 验证失败，请检查后重试。');
@@ -71,130 +72,119 @@ export const TokenConfigModal: React.FC<TokenConfigModalProps> = ({
   };
 
   const handleClear = () => {
-    validationController.current?.abort();
-    validationController.current = null;
-    setIsValidating(false);
+    window.clearTimeout(closeTimer.current);
     setValidationError('');
     setSavedSuccess(false);
     setInputValue('');
     onSaveKey('');
+    keyInput.current?.focus();
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-[#121929] border border-slate-700/80 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20">
-              <KeyRound className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-white">设置 QuantDash 行情 API Key</h3>
-              <p className="text-xs text-slate-400">设置后，Python 代码会自动使用这个 Key</p>
-            </div>
+    <ModalFrame
+      titleId="key-config-title"
+      title="设置行情 Key"
+      closeLabel="关闭 API Key 设置"
+      onClose={onClose}
+    >
+      <div className="space-y-4 px-5 py-5 sm:px-6">
+        <div>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <label htmlFor="quantdash-api-key" className="text-sm font-medium">API Key</label>
+            <span className={apiKey ? 'text-xs text-[#087d6b]' : 'text-xs text-[#66756f]'}>
+              {apiKey ? 'Key 已设置' : '当前未设置 Key'}
+            </span>
           </div>
-          <button
-            onClick={handleClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Content */}
-        <div className="p-6 space-y-4">
-          <div className="bg-slate-900/80 rounded-xl p-3.5 border border-slate-800 text-xs text-slate-300 space-y-2">
-            <div className="flex items-start gap-2 text-slate-200 font-medium">
-              <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-              <span>{apiKey ? 'Key 已设置' : '当前未设置 Key'}</span>
-            </div>
-            <p className="text-slate-400 text-[11px] leading-relaxed">Key 只保存在当前页面，刷新后需要重新输入。</p>
-            <div className="border-t border-slate-800 pt-2 text-[11px] leading-relaxed text-slate-400">
-              <p>免费 A 股：日 K 每分钟 10 次，每次 1 只，历史范围最多近一年，具体以账户权限为准。</p>
-              <p>实时快照：每分钟 10 次，每次最多 5 只。</p>
-            </div>
+          <div className="relative">
+            <input
+              ref={keyInput}
+              id="quantdash-api-key"
+              data-initial-focus
+              type={isKeyVisible ? 'text' : 'password'}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              maxLength={8192}
+              value={inputValue}
+              disabled={isValidating}
+              aria-invalid={Boolean(validationError)}
+              aria-describedby={validationError ? 'key-config-error key-config-note' : 'key-config-note'}
+              onChange={event => {
+                window.clearTimeout(closeTimer.current);
+                setInputValue(event.target.value);
+                setValidationError('');
+                setSavedSuccess(false);
+              }}
+              onKeyDown={event => {
+                if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  void handleSave();
+                }
+              }}
+              placeholder="粘贴 API Key"
+              className="min-h-11 w-full rounded-xl border border-[#c8d5d0] bg-white py-2.5 pr-12 pl-3 font-mono text-base placeholder:font-sans placeholder:text-[#66756f] focus:border-[#087d6b] focus:ring-3 focus:ring-[#087d6b]/10 focus:outline-none disabled:bg-[#f6f8f8] aria-invalid:border-rose-600 sm:text-sm"
+            />
+            <button
+              type="button"
+              onClick={() => setIsKeyVisible(visible => !visible)}
+              disabled={isValidating}
+              aria-label={isKeyVisible ? '隐藏 API Key' : '显示 API Key'}
+              aria-pressed={isKeyVisible}
+              className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-[#66756f] hover:text-[#087d6b] disabled:opacity-50"
+            >
+              {isKeyVisible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+            </button>
           </div>
-
-          <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1.5">
-              API Key
-            </label>
-            <div className="relative">
-              <input
-                id="quantdash-api-key"
-                type={isKeyVisible ? 'text' : 'password'} autoComplete="off" maxLength={8192}
-                value={inputValue}
-                disabled={isValidating}
-                onChange={(e) => { setInputValue(e.target.value); setValidationError(''); setSavedSuccess(false); }}
-                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void handleSave(); } }}
-                placeholder="粘贴 API Key"
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 py-2.5 pl-3.5 pr-12 font-mono text-base text-white placeholder-slate-500 transition-colors focus:border-blue-500 focus:outline-none disabled:opacity-60 sm:text-xs"
-              />
-              <button
-                type="button"
-                onClick={() => setIsKeyVisible(visible => !visible)}
-                disabled={isValidating}
-                aria-label={isKeyVisible ? '隐藏 API Key' : '显示 API Key'}
-                aria-pressed={isKeyVisible}
-                className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-slate-400 hover:text-white disabled:opacity-50"
-              >
-                {isKeyVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
-            {validationError && <p role="alert" aria-live="polite" className="mt-2 rounded-lg border border-rose-500/30 bg-rose-950/30 px-3 py-2 text-xs leading-relaxed text-rose-200">{validationError}{apiKey && ' 当前已保存的 Key 未更改。'}</p>}
-          </div>
-
-          <div className="flex items-center justify-between text-xs pt-1">
+          {validationError && (
+            <p id="key-config-error" role="alert" className="mt-2 text-sm leading-relaxed wrap-anywhere text-rose-700">
+              {validationError}{apiKey && ' 当前已保存的 Key 未更改。'}
+            </p>
+          )}
+          <p id="key-config-note" className="mt-3 flex items-start gap-1.5 text-[13px] leading-relaxed text-[#586963]">
+            <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-[#087d6b]" />
+            Key 仅在当前页面有效，刷新后需重新输入。运行自定义 Python 代码前，需单独授权读取 Key。
+          </p>
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 text-[13px]">
             <a
               href="https://quantdash.net/"
               target="_blank"
               rel="noreferrer"
-              className="text-blue-400 hover:text-blue-300 flex items-center gap-1 transition-colors"
+              className="inline-flex min-h-11 items-center gap-1 font-medium text-[#087d6b] hover:underline"
             >
-              <span>注册并获取免费 Key</span>
-              <ExternalLink className="w-3.5 h-3.5" />
+              注册并获取免费 Key <ExternalLink className="size-3.5" aria-hidden="true" />
             </a>
-
             {apiKey && (
-              <button
-                type="button"
-                onClick={handleClear}
-                disabled={isValidating}
-                className="text-slate-400 hover:text-rose-400 transition-colors"
-              >
+              <button type="button" onClick={handleClear} disabled={isValidating}
+                className="min-h-11 text-[#586963] hover:text-rose-700 disabled:opacity-50">
                 清除当前 Key
               </button>
             )}
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="flex items-center justify-end gap-3 px-6 py-4 bg-slate-900/60 border-t border-slate-800">
-          <button
-            type="button"
-            onClick={handleClose}
-            className="px-4 py-2 text-xs font-medium text-slate-300 hover:text-white transition-colors"
-          >
-            取消
-          </button>
-          <button
-            type="button"
-            onClick={() => void handleSave()}
-            disabled={savedSuccess || isValidating}
-            className="px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-500 active:bg-blue-700 rounded-lg transition-colors shadow-md shadow-blue-500/20 flex items-center gap-1.5"
-          >
-            {savedSuccess ? (
-              <>
-                <Check className="w-3.5 h-3.5 text-white" />
-                <span>验证通过，已保存</span>
-              </>
-            ) : (
-              <span>{isValidating ? '正在验证…' : '验证并保存'}</span>
-            )}
-          </button>
+        <div className="space-y-1 rounded-xl bg-[#f6f8f8] px-4 py-3 text-[13px] leading-relaxed text-[#586963]">
+          <p className="font-medium text-[#172521]">免费 A 股额度 <span className="font-normal text-[#66756f]">· 以账户权限为准</span></p>
+          <p>日 K 每分钟 10 次，每次 1 只，最多查询近一年。</p>
+          <p>实时快照每分钟 10 次，每次最多 5 只。</p>
         </div>
       </div>
-    </div>
+
+      <div className="flex items-center justify-end gap-3 border-t border-[#dfe6e3] px-5 py-4 sm:px-6">
+        <button type="button" onClick={onClose}
+          className="min-h-11 rounded-xl px-4 text-sm text-[#586963] hover:bg-[#f6f8f8]">
+          取消
+        </button>
+        <button
+          type="button"
+          onClick={() => void handleSave()}
+          disabled={savedSuccess || isValidating}
+          aria-live="polite"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#087d6b] px-5 text-sm font-medium text-white transition-colors enabled:hover:bg-[#066553] disabled:cursor-default"
+        >
+          {savedSuccess && <Check className="size-4" aria-hidden="true" />}
+          {savedSuccess ? '验证通过，已保存' : isValidating ? '正在验证…' : '验证并保存'}
+        </button>
+      </div>
+    </ModalFrame>
   );
 };

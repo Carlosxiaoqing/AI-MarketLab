@@ -1,0 +1,142 @@
+.py-workspace {
+  --py-ink:#172521;
+  --py-sub:#5a6c65;
+  --py-line:#dfe6e3;
+  --py-teal:#087d6b;
+  --py-soft:#ebf6f2;
+  --py-wash:#f6f8f8;
+  --py-mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+  container:python / inline-size;
+  min-width:0;
+  font-size:14px;
+  line-height:1.65;
+  overflow-wrap:anywhere;
+  color:var(--py-ink);
+  color-scheme:light;
+  font-variant-numeric:tabular-nums;
+}
+.py-workspace :is(h1,h2,p) { margin:0 }
+.py-workspace h1 { font-size:26px;font-weight:680;line-height:1.4;letter-spacing:-.035em }
+.py-workspace h2,.py-idea>label { font-size:16px;font-weight:620 }
+.py-workspace svg { flex:none;width:16px;height:16px }
+.py-row,.py-actions,.py-switch,.py-check,.py-environment,.py-workspace h2,.py-output .py-muted>div {
+  display:flex;align-items:center;gap:8px;
+}
+.py-row,.py-actions,.py-switch { flex-wrap:wrap }
+.py-row { justify-content:space-between;gap:12px }
+.py-row>*,.py-actions>*,.py-switch>*,.py-layout>* { min-width:0 }
+.py-heading { margin:2px 0 20px;justify-content:start }
+.py-heading .py-switch { margin-left:auto }
+.py-environment,.py-muted,.py-idea p,.py-check,.py-pages,.py-progress,.py-access p {
+  font-size:13px;color:var(--py-sub);
+}
+.py-environment { gap:6px }
+.py-environment::before { content:"";width:7px;height:7px;background:var(--py-teal);border-radius:50% }
+.py-layout { display:grid;grid-template-columns:minmax(300px,29%) minmax(0,1fr);gap:16px;align-items:start }
+.py-panel { min-width:0;background:white;border:1px solid var(--py-line);border-radius:16px;padding:22px }
+.py-panel>*+* { margin-top:14px }
+.py-output { margin-top:16px }
+.py-output>*+* { margin-top:16px }
+.py-workspace :is(button,a,summary) { touch-action:manipulation;cursor:pointer }
+.py-workspace :is(button,a) {
+  display:inline-flex;justify-content:center;align-items:center;gap:6px;
+  max-width:100%;min-height:40px;padding:7px 12px;
+  font-size:13px;line-height:1.45;font-weight:560;
+}
+.py-workspace button { color:var(--py-ink);border:1px solid var(--py-line);background:white;border-radius:10px }
+.py-workspace button:hover:not(:disabled) { background:var(--py-wash);border-color:#bccfc8 }
+.py-workspace button:disabled { opacity:.55;cursor:default }
+.py-workspace button.py-primary { color:white;background:var(--py-teal);border-color:var(--py-teal);padding-inline:17px }
+.py-workspace button.py-primary:hover:not(:disabled) { background:#066958;border-color:#066958 }
+.py-workspace a { padding-inline:4px;color:#086e60;text-underline-offset:3px }
+.py-workspace a:hover { text-decoration:underline }
+.py-workspace a svg { width:14px;height:14px }
+.py-workspace :is(button,a,textarea,input,summary,[tabindex]):focus-visible { outline:2px solid var(--py-teal);outline-offset:2px }
+.py-workspace textarea,.py-access input {
+  display:block;border:1px solid #cedad5;background:white;border-radius:10px;
+  font-weight:400;color:var(--py-ink);font-size:14px;min-width:0;width:100%;padding:10px 12px;
+}
+.py-workspace textarea { resize:vertical }
+.py-workspace :is(input,textarea)::placeholder { color:#75857e }
+.py-workspace textarea::selection { background:#cdece3;color:var(--py-ink) }
+.py-workspace :is(textarea,.py-table,.py-console) { scrollbar-color:#bfcfc9 transparent;scrollbar-width:thin }
+.py-idea>label { display:block }
+.py-idea textarea { margin-top:12px;min-height:74px }
+@container python (min-width:841px) {
+  .py-idea>label { line-height:40px }
+  .py-idea textarea { margin-top:14px;line-height:1.65 }
+}
+.py-idea p { margin-top:10px }
+.py-idea .py-actions { gap:6px 12px }
+.py-idea .py-actions button { color:#086e60;background:var(--py-soft);border-color:transparent }
+.py-deps { padding-top:10px;border-top:1px solid var(--py-line);margin-top:18px }
+.py-deps summary { display:flex;align-items:center;justify-content:space-between;min-height:40px;list-style:none;font-weight:570 }
+.py-deps summary::-webkit-details-marker { display:none }
+.py-deps[open] summary svg { transform:rotate(180deg) }
+.py-check { cursor:pointer;min-height:38px;color:var(--py-ink) }
+.py-check input { flex:none;width:17px;height:17px;accent-color:var(--py-teal);cursor:pointer }
+.py-check small { display:inline-block;font-size:13px;color:var(--py-sub) }
+.py-editor h2 svg { color:var(--py-teal);width:20px;height:20px }
+.py-editor textarea { min-height:200px;padding:16px 18px;border-color:var(--py-line);background:var(--py-wash);font:14px/1.75 var(--py-mono);tab-size:4 }
+.py-progress:not(:has(button)):has([role=status]:empty) { display:none }
+.py-progress [role=status] { color:var(--py-ink) }
+.py-switch { width:fit-content;max-width:100%;padding:4px;gap:4px;background:var(--py-wash);border-radius:12px }
+.py-switch button { color:var(--py-sub);background:none;border-color:transparent;min-height:34px;padding:6px 10px;border-radius:8px }
+.py-switch button[aria-pressed=true] { color:#076d5f;background:white;border-color:var(--py-line) }
+.py-message,.py-simulation { padding:12px 16px;border-radius:12px;background:var(--py-soft);color:#175749 }
+.py-message p { white-space:pre-wrap }
+.py-message>*+p { margin-top:5px }
+.py-workspace .py-error { background:#fff3f1;color:#9a362d }
+.py-workspace .py-warning { background:#fff8e9;color:#85571a }
+.py-workspace .py-failed,.py-workspace button.py-danger,.py-rise { color:#b93c3c }
+.py-table,.py-console { overflow:auto;max-height:360px;border:1px solid var(--py-line);border-radius:12px;font:13px/1.75 var(--py-mono) }
+.py-table table { width:100%;white-space:nowrap;text-align:left;border-collapse:separate;border-spacing:0 }
+.py-table :is(th,td) { padding:9px 14px }
+.py-table th { position:sticky;top:0;background:var(--py-wash);color:var(--py-sub);font-weight:560 }
+.py-table td { border-top:1px solid #e9efec }
+.py-table tr:hover { background:var(--py-soft) }
+.py-console { padding:16px 18px;white-space:pre-wrap;background:var(--py-wash) }
+.py-info,.py-positive { color:#076f60 }
+.py-auth { color:#905c14 }
+.py-positive,.py-rise,.py-highlight { font-weight:600 }
+.py-access { margin-bottom:16px }
+.py-access form { display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end }
+.py-access label { display:block;font-size:13px;min-width:0 }
+.py-access input { margin-top:4px;height:42px }
+.py-access :is(h2,p) { grid-column:1/-1 }
+.py-access>[role=alert] { margin-top:10px;color:#a13c30 }
+@media(prefers-reduced-motion:no-preference) {
+  .py-spinner { animation:py-turn 1s linear infinite }
+  @keyframes py-turn { to { transform:rotate(360deg) } }
+}
+@container python (max-width:840px) {
+  .py-layout { grid-template-columns:minmax(0,1fr) }
+  .py-idea textarea { height:76px }
+  .py-panel { padding:18px }
+}
+@container python (max-width:540px) {
+  .py-workspace h1 { font-size:21px }
+  .py-heading { gap:6px 12px;margin-bottom:14px }
+  .py-panel { padding:14px;border-radius:14px }
+  .py-panel>*+* { margin-top:12px }
+  .py-workspace :is(textarea,.py-access input) { font-size:16px;min-height:44px }
+  .py-idea textarea { min-height:76px }
+  .py-editor textarea { min-height:200px;height:310px;line-height:1.6;padding:12px }
+  .py-workspace :is(button,a) { min-height:42px }
+  .py-idea .py-actions { gap:4px 10px }
+  .py-actions { gap:6px }
+  .py-workspace button,.py-workspace button.py-primary { padding-inline:9px }
+  .py-row { gap:10px }
+  .py-console { padding:12px }
+  .py-access form { grid-template-columns:minmax(0,1fr) }
+  .py-pages { font-size:12px;gap:6px }
+  .py-check { min-height:42px }
+}
+@container python (max-width:358px) {
+  .py-environment { font-size:12px }
+  .py-workspace button,.py-workspace button.py-primary { padding-inline:7px;gap:4px }
+  .py-editor .py-actions button:not(.py-primary) svg,.py-idea .py-actions svg,.py-output .py-actions svg { display:none }
+  .py-switch button { padding-inline:5px }
+  .py-switch button svg { display:none }
+  .py-pages span { width:100%;order:-1;text-align:center }
+}

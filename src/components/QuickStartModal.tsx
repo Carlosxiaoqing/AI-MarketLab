@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { X, BookOpen, ArrowRight, ShieldCheck, KeyRound, ExternalLink, Sparkles } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowRight, ExternalLink, KeyRound } from 'lucide-react';
+import { ModalFrame } from './ModalFrame';
 
 interface QuickStartModalProps {
   isOpen: boolean;
@@ -10,10 +11,10 @@ interface QuickStartModalProps {
   onDontRemindChange: (checked: boolean) => void;
 }
 
-const totalSteps = 3;
+export const QuickStartModal: React.FC<QuickStartModalProps> = ({ isOpen, ...props }) =>
+  isOpen ? <QuickStartContent {...props} /> : null;
 
-export const QuickStartModal: React.FC<QuickStartModalProps> = ({
-  isOpen,
+const QuickStartContent: React.FC<Omit<QuickStartModalProps, 'isOpen'>> = ({
   onClose,
   hasApiKey,
   onOpenKeyModal,
@@ -21,100 +22,99 @@ export const QuickStartModal: React.FC<QuickStartModalProps> = ({
   onDontRemindChange,
 }) => {
   const [step, setStep] = useState(1);
-  const [dontRemind, setDontRemind] = useState(false);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    setStep(1);
-    try { setDontRemind(localStorage.getItem('marketlab_quickstart_dismissed') === 'true'); }
-    catch { setDontRemind(false); }
-  }, [isOpen]);
-
-  if (!isOpen) return null;
-
-  const setReminderChoice = (checked: boolean) => {
-    setDontRemind(checked);
-    onDontRemindChange(checked);
-  };
-
-  const stepContent = [
+  const [dontRemind, setDontRemind] = useState(() => {
+    try { return localStorage.getItem('marketlab_quickstart_dismissed') === 'true'; }
+    catch { return false; }
+  });
+  const steps = [
     {
-      icon: <ShieldCheck className="w-5 h-5 text-blue-400" />,
-      title: '这里用来练策略，不会自动交易',
-      body: '可以体验策略示例，也可以运行自己的 Python 代码。',
+      title: '先用示例练习策略',
+      body: '在模板中心选择策略，用合成行情查看回测结果。也可以运行自己的 Python 代码。量研台不会自动交易。',
     },
     {
-      icon: <KeyRound className="w-5 h-5 text-indigo-400" />,
-      title: '注册并设置行情 Key',
-      body: '模板中心可免费练习。查询真实行情时请设置自己的 Key。',
+      title: hasApiKey ? '行情 Key 已设置' : '注册并设置行情 Key',
+      body: hasApiKey
+        ? '查询真实行情时会使用你的个人额度。刷新页面后，需要重新设置 Key。'
+        : '查询真实行情需要个人 Key。只想体验示例策略，可以直接进入下一步。',
     },
     {
-      icon: <Sparkles className="w-5 h-5 text-emerald-400" />,
       title: '选择一种方式开始',
-      body: hasApiKey ? '先试示例策略；有自己的想法时，可让 AI 帮你生成 Python 代码。' : '先试模板中心的合成行情，或打开 Python 运行本地计算。',
+      body: hasApiKey
+        ? '试试示例策略，或打开 AI + Python，把自己的思路写成代码。'
+        : '在模板中心用合成行情练习，或打开 AI + Python 运行本地计算。',
     },
-  ][step - 1];
+  ];
+  const current = steps[step - 1];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200" role="dialog" aria-modal="true" aria-labelledby="quick-start-title">
-      <div className="bg-[#121929] border border-slate-700/80 rounded-2xl w-full max-w-2xl h-[min(608px,calc(100dvh-32px))] overflow-hidden shadow-2xl flex flex-col">
-        <div className="flex items-center justify-between px-5 sm:px-7 py-4 border-b border-slate-800 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-indigo-500/10 border border-indigo-500/20"><BookOpen className="w-5 h-5 text-indigo-400" /></div>
-            <div>
-              <h3 id="quick-start-title" className="text-base font-bold text-white">新手指引</h3>
-              <p className="text-xs text-slate-400">第 {step} / {totalSteps} 步 · 可随时跳过</p>
-            </div>
-          </div>
-          <button type="button" aria-label="关闭新手指引" onClick={onClose} className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"><X className="w-5 h-5" /></button>
+    <ModalFrame titleId="quick-start-title" title="新手指引" closeLabel="关闭新手指引" onClose={onClose}>
+      <div className="px-5 pt-5 pb-2 sm:px-6">
+        <div className="mb-2 flex justify-between text-xs text-[#66756f]">
+          <span className="font-medium text-[#087d6b]">第 {step} / {steps.length} 步</span>
+          <span>可随时跳过</span>
+        </div>
+        <div aria-hidden="true" className="flex gap-1.5">
+          {steps.map((_, index) => (
+            <span key={index} className={index < step ? 'h-1 flex-1 rounded-full bg-[#087d6b]' : 'h-1 flex-1 rounded-full bg-[#dfe6e3]'} />
+          ))}
         </div>
 
-        <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-7 py-6 sm:py-8">
-          <div className="flex gap-1.5 mb-6" aria-label={`第 ${step} 步，共 ${totalSteps} 步`}>
-            {Array.from({ length: totalSteps }, (_, index) => <span key={index} className={`h-1.5 flex-1 rounded-full ${index < step ? 'bg-blue-500' : 'bg-slate-700'}`} />)}
+        <div className="pt-6 pb-3 sm:min-h-48">
+          <div aria-live="polite" aria-atomic="true">
+            <h3 className="text-xl leading-snug font-semibold">{current.title}</h3>
+            <p className="mt-2 text-sm leading-6 text-[#586963]">{current.body}</p>
           </div>
-          <div className="min-h-[240px] flex items-start gap-4 rounded-xl border border-slate-800 bg-slate-900/70 p-5 sm:p-6">
-            <div className="w-10 h-10 shrink-0 rounded-xl bg-slate-800 flex items-center justify-center">{stepContent.icon}</div>
-            <div className="min-w-0 flex-1">
-              <h4 className="text-base font-semibold text-white">{stepContent.title}</h4>
-              {step === 2 ? (
-                <div className="mt-3">
-                  <p className="text-sm leading-relaxed text-slate-300">{stepContent.body}</p>
-                  <div className="mt-4 grid grid-cols-2 gap-2">
-                    <a href="https://quantdash.net/" target="_blank" rel="noreferrer" className="flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-2 py-2 text-center text-[11px] font-medium leading-tight text-white hover:bg-blue-500 sm:px-3 sm:text-xs">注册并获取免费 Key <ExternalLink className="h-3.5 w-3.5 shrink-0" /></a>
-                    <button type="button" onClick={onOpenKeyModal} className="flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-blue-500/50 px-2 py-2 text-center text-[11px] font-medium leading-tight text-blue-200 hover:bg-blue-900/40 sm:px-3 sm:text-xs"><KeyRound className="h-3.5 w-3.5 shrink-0" />设置已获取的key</button>
-                  </div>
-                </div>
-              ) : (
-                <>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-300">{stepContent.body}</p>
-                  {step === 3 && <button type="button" onClick={onGoToPython} className="inline-flex mt-5 items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-medium text-white hover:bg-emerald-600">打开 AI + Python <ArrowRight className="w-3.5 h-3.5" /></button>}
-                </>
-              )}
+          {step === 2 && (
+            <div className="mt-4 grid gap-2 text-sm font-medium text-[#087d6b] sm:grid-cols-2">
+              <a href="https://quantdash.net/" target="_blank" rel="noreferrer"
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#edf7f4] px-2 py-2 hover:bg-[#e0f1eb]">
+                注册并获取免费 Key <ExternalLink className="size-3.5" aria-hidden="true" />
+              </a>
+              <button type="button" onClick={onOpenKeyModal}
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[#dfe6e3] px-2 py-2 hover:bg-[#f6f8f8]">
+                <KeyRound className="size-4" aria-hidden="true" />设置已获取的 Key
+              </button>
             </div>
-          </div>
+          )}
+          {step === 3 && (
+            <button type="button" onClick={onGoToPython}
+              className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#edf7f4] px-4 text-sm font-medium text-[#087d6b] hover:bg-[#e0f1eb]">
+              打开 AI + Python <ArrowRight className="size-4" aria-hidden="true" />
+            </button>
+          )}
         </div>
 
-        <div className="shrink-0 px-5 sm:px-7 py-4 bg-slate-900/60 border-t border-slate-800">
-          <label className="flex items-center gap-2 text-xs text-slate-400 cursor-pointer">
-            <input type="checkbox" checked={dontRemind} onChange={event => setReminderChoice(event.target.checked)} />
-            下次不再自动打开
-          </label>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-3 items-center">
-              <button type="button" onClick={onClose} className="px-1 py-2 text-sm text-slate-300 hover:text-white">跳过</button>
-            </div>
-            <div className="flex gap-2 ml-auto">
-              {step > 1
-                ? <button type="button" onClick={() => setStep(current => current - 1)} className="w-[60px] px-2 py-2 text-xs text-slate-300 hover:text-white">上一步</button>
-                : <span aria-hidden="true" className="w-[60px]" />}
-              {step < totalSteps
-                ? <button type="button" onClick={() => setStep(current => current + 1)} className="w-[108px] px-2 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-500 rounded-lg flex items-center justify-center gap-1.5">下一步 <ArrowRight className="w-3.5 h-3.5" /></button>
-                : <button type="button" onClick={onClose} className="w-[108px] px-2 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-500 rounded-lg">开始体验</button>}
-            </div>
-          </div>
-        </div>
+        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-[13px] text-[#586963]">
+          <input type="checkbox" checked={dontRemind} className="size-4 accent-[#087d6b]"
+            onChange={event => {
+              setDontRemind(event.target.checked);
+              onDontRemindChange(event.target.checked);
+            }}
+          />
+          下次不再自动打开
+        </label>
       </div>
-    </div>
+
+      <div className="flex flex-wrap items-center gap-2 border-t border-[#dfe6e3] px-5 py-4 text-sm sm:px-6">
+        <button type="button" onClick={onClose} className="mr-auto min-h-11 min-w-11 text-left text-[#586963] hover:text-[#087d6b]">
+          跳过
+        </button>
+        {step > 1 && (
+          <button type="button" onClick={() => setStep(step - 1)} className="min-h-11 rounded-xl px-2 text-[#586963] hover:bg-[#f6f8f8] sm:px-4">
+            上一步
+          </button>
+        )}
+        <button
+          data-initial-focus
+          type="button"
+          onClick={step < steps.length ? () => setStep(step + 1) : onClose}
+          className="inline-flex min-h-11 w-24 items-center justify-center gap-1.5 rounded-xl bg-[#087d6b] font-medium text-white transition-colors hover:bg-[#066553] sm:w-28"
+        >
+          {step < steps.length
+            ? <>下一步 <ArrowRight className="size-4" aria-hidden="true" /></>
+            : '开始体验'}
+        </button>
+      </div>
+    </ModalFrame>
   );
 };

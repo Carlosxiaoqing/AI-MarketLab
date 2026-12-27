@@ -2,6 +2,7 @@ import { applyQuoteSnapshot, markQuoteFailure, hasConfirmedQuote } from './utils
 import { metricsOff } from "./services/labEvents";
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Research, toolFromURL } from "./components/Research";
+import { ToolFinder, sdkUrl } from './components/ToolFinder';
 import { Launchpad } from './components/Launchpad';
 import { Studio } from './components/Studio';
 import { Header } from './components/Header';
@@ -291,9 +292,38 @@ export default function App() {
   const handleRefreshNow = () => { if (!apiKey) setIsKeyModalOpen(true); else setRefreshNonce(n => n + 1); };
 
 
+  const [finding, setFinding] = useState(false);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [activeWorkspace, route.toolsView]);
+
+  useEffect(() => {
+    const search = (event: KeyboardEvent) => {
+      if (event.isComposing || !(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k') return;
+      if (document.querySelector('dialog[open], [role="dialog"]') ||
+          (event.target instanceof Element && event.target.closest('textarea,input,select,[contenteditable]'))) return;
+      event.preventDefault();
+      setFinding(true);
+    };
+    window.addEventListener('keydown', search);
+    return () => window.removeEventListener('keydown', search);
+  }, []);
+
+  const openTool = (target: string) => {
+    if (target === 'key') setIsKeyModalOpen(true);
+    else if (target === 'guide') setIsQuickStartOpen(true);
+    else if (target === 'route:python') handleSelectWorkspace('python');
+    else if (target === 'route:market') handleSelectWorkspace('market');
+    else if (target === 'unusual') navigate({ workspace: 'tools', toolsView: 'unusual' });
+    else if (target.startsWith('strategy:')) handleOpenStrategyModal(target.slice(9));
+    else if (target.startsWith('research:')) setResearch(target.slice(9));
+    else if (target === 'research') setResearch('all');
+    else setStudio(target === 'api' ? 'real:average' : target);
+  };
+
   return (
-    <div data-release={import.meta.env.VITE_RELEASE_ID} className="min-h-screen bg-[#0B0F19] text-slate-100 flex flex-col font-sans selection:bg-blue-600 selection:text-white">
-      {/* 1. Top Navigation Bar */}
+    <div data-release={import.meta.env.VITE_RELEASE_ID} className="min-h-screen flex flex-col">
+      {finding && <ToolFinder close={() => setFinding(false)} onOpen={openTool} />}
       {research && <Research initial={research} suspended={isKeyModalOpen} apiKey={apiKey}
         close={()=>setResearch("")} openKey={()=>setIsKeyModalOpen(true)}
         load={(code,id,choice,live)=>{
@@ -315,7 +345,7 @@ export default function App() {
           navigate({workspace:'python',toolsView:'list'});
           window.scrollTo(0,0);
         }}/>}
-      <Header onStudio={()=>setStudio('average')}
+      <Header onFind={() => setFinding(true)} onStudio={()=>setStudio('average')}
         hasCustomKey={apiKey.trim().length > 0}
         activeWorkspace={activeWorkspace}
         onSelectWorkspace={handleSelectWorkspace}
@@ -323,9 +353,9 @@ export default function App() {
         onOpenQuickStart={() => setIsQuickStartOpen(true)}
       />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-5">
+      <main className="shell app-main flex-1">
         {activeWorkspace === 'strategy' && <>
-          <Launchpad open={id=>id==="research"?setResearch("all"):setStudio(id==="api"?"real:average":id)}/>
+          <Launchpad open={openTool} onFind={() => setFinding(true)} />
           <StrategyShowcase
             stock={STRATEGY_DEMO_STOCK}
             bars={strategyBars}
@@ -356,34 +386,34 @@ export default function App() {
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-5 lg:items-start space-y-5 lg:space-y-0">
         <div className="space-y-5 min-w-0">
         {activeWorkspace === 'market' && <>
-          <section className="rounded-2xl border border-slate-800 bg-[#0F172A]/80 p-5 sm:p-6">
-            <h1 className="text-xl font-bold text-white">行情数据</h1>
-            {!apiKey && <button type="button" onClick={() => setIsKeyModalOpen(true)} className="mt-3 rounded-lg bg-blue-600 px-3 py-2 text-xs font-medium text-white hover:bg-blue-500">设置行情 Key</button>}
-            {apiKey && <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
-              <span className="text-slate-400">{apiSource}</span>
-              <button type="button" aria-pressed={isAutoPolling} onClick={() => setIsAutoPolling(value => !value)} className="text-blue-300 underline underline-offset-2">{isAutoPolling ? '暂停自动刷新' : '开启每分钟自动刷新'}</button>
-              {quoteError && <span role="status" className="text-amber-300">{quoteError}</span>}
+          <section className="flex flex-wrap items-center gap-4 justify-between">
+            <h1 className="text-2xl font-semibold">行情数据</h1>
+            {!apiKey && <button type="button" onClick={() => setIsKeyModalOpen(true)} className="lab-secondary">连接真实行情</button>}
+            {apiKey && <div className="flex flex-wrap items-center gap-3 text-sm">
+              <span className="text-[#586963]">{apiSource}</span>
+              <button type="button" aria-pressed={isAutoPolling} onClick={() => setIsAutoPolling(value => !value)} className="text-teal-700 underline underline-offset-2">{isAutoPolling ? '暂停自动刷新' : '开启每分钟自动刷新'}</button>
+              {quoteError && <span role="status" className="text-amber-800">{quoteError}</span>}
             </div>}
           </section>
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-[#0F172A]/80 border border-slate-800 p-4 rounded-2xl">
-            <StockSearchSelector currentStock={currentStock} onSelectStock={handleSelectStock} isLoading={isLoading} />
+          <div className="flex flex-wrap items-center justify-between gap-4 surface p-4">
+            <StockSearchSelector hasApiKey={Boolean(apiKey)} currentStock={currentStock} onSelectStock={handleSelectStock} isLoading={isLoading} />
             <div className="flex flex-wrap items-center gap-2">
               {isInReviewBasket(basket, currentStock.symbol) ? (
-                <button type="button" onClick={() => removeBasket(currentStock.symbol)} className="rounded-lg border border-emerald-500/40 bg-emerald-950/30 px-3 py-1.5 text-xs text-emerald-300 hover:bg-emerald-900/30">
+                <button type="button" onClick={() => removeBasket(currentStock.symbol)} className="rounded-lg border border-emerald-500/40 bg-teal-50 px-3 py-1.5 text-xs text-teal-700 hover:bg-teal-100">
                   已在本次复盘
                 </button>
               ) : (
-                <button type="button" onClick={() => addBasket(currentStock)} className="rounded-lg border border-slate-700/80 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800">
+                <button type="button" onClick={() => addBasket(currentStock)} className="rounded-lg border border-[#d9e2df] px-3 py-1.5 text-xs text-[#25342f] hover:bg-[#e7f5f1]">
                   加入本次复盘
                 </button>
               )}
               {asAShare(currentStock) && (
-                <button type="button" onClick={() => openUnusualForItem(currentStock)} className="rounded-lg border border-slate-700/80 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800">
+                <button type="button" onClick={() => openUnusualForItem(currentStock)} className="rounded-lg border border-[#d9e2df] px-3 py-1.5 text-xs text-[#25342f] hover:bg-[#e7f5f1]">
                   查看异动空间
                 </button>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-xs tabular-nums text-slate-400">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-xs tabular-nums text-[#586963]">
               <span>开盘 {hasConfirmedQuote(currentStock) && currentStock.open > 0 ? currentStock.open.toFixed(2) : '--'}</span>
               <span>最高 {hasConfirmedQuote(currentStock) && currentStock.high > 0 ? currentStock.high.toFixed(2) : '--'}</span>
               <span>最低 {hasConfirmedQuote(currentStock) && currentStock.low > 0 ? currentStock.low.toFixed(2) : '--'}</span>
@@ -430,24 +460,24 @@ export default function App() {
         )}
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-slate-800/80 bg-[#0E131F] py-6 px-4 sm:px-8 mt-12 text-xs text-slate-500">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <span className="font-semibold text-slate-300">量研台 · MarketLab</span>
-
-            {icpRecord && <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer" className="text-slate-400 hover:text-white">{icpRecord}</a>}
+      <footer className="site-footer">
+        <div className="shell">
+          <div className="footer-links">
+            <strong>量研台 · MarketLab</strong>
+            {icpRecord && <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer">{icpRecord}</a>}
+            <a href={sdkUrl} target="_blank" rel="noreferrer">Python SDK 快速入门 ↗</a>
+            <button onClick={() => setIsQuickStartOpen(true)}>新手指南</button>
           </div>
-        </div>
-        <details className="mx-auto mt-3 max-w-7xl text-slate-400">
-          <summary className="cursor-pointer py-2">预览版统计与隐私</summary>
+          <details>
+            <summary>统计与隐私</summary>
           <p>仅上报预设的功能、操作和来源标签。不记录 Key、持仓、搜索词或代码。支持 DNT 和 GPC。</p>
           {metricsOff() ? <p>当前浏览器已停用操作统计。</p> :
-            <button className="py-3 text-sky-300" onClick={e=>{
+            <button className="py-3 text-teal-700" onClick={e=>{
               try { localStorage.setItem("qd_no_metrics","1"); e.currentTarget.textContent="已关闭操作统计"; }
               catch { e.currentTarget.textContent="无法保存，请开启浏览器 DNT 或 GPC"; }
-            }}>关闭当前浏览器的预览版操作统计</button>}
-        </details>
+            }}>关闭当前浏览器的操作统计</button>}
+          </details>
+        </div>
       </footer>
 
       {/* 7. Modals */}
@@ -487,7 +517,7 @@ export default function App() {
           }
           setIsStrategyModalOpen(false);
           navigate({ workspace: 'python', toolsView: 'list' });
-          window.requestAnimationFrame(() => document.getElementById('code-drawer')?.scrollIntoView({ behavior: 'smooth' }));
+          window.scrollTo(0, 0);
         }}
       />
     </div>

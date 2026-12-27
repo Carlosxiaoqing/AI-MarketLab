@@ -37,24 +37,26 @@ export function AssistantHub({copy}:{copy:(text:string)=>void}) {
     return () => controller.abort();
   }, []);
   const [slug,title,task] = skills[selected];
-  const link = "inline-flex items-center gap-1 text-sm text-sky-300 hover:underline py-2";
-  return <section className="space-y-5">
-    <div><h2 className="text-xl font-semibold">AI 量化工具</h2>
-</div>
+  const link = "studio-text";
+  return <section className="studio-hub">
+    <div className="studio-row">
+      <h2>AI 量化工具</h2>
+      <span className="studio-muted text-sm">{skills.length} 个研究任务</span>
+    </div>
     <DailyReviewLink/>
     <div className="grid gap-4 md:grid-cols-2">
-      <div className="min-w-0 rounded-xl border border-slate-700/70 bg-slate-900 p-4">
-        <h3 className="font-semibold">选择安装环境</h3>
-        {tool==="Codex" && <p className="mt-2 text-sm text-teal-300">推荐通过 GitHub 插件市场安装</p>}
-        <div className="my-3 flex flex-wrap gap-1">
-          {(Object.keys(install) as (keyof typeof install)[]).map(k=><button key={k} aria-pressed={tool===k} className="rounded-lg px-2.5 py-2.5 text-sm text-slate-300 aria-pressed:bg-blue-500/20 aria-pressed:text-blue-200" onClick={()=>select(k)}>{k}</button>)}
+      <div className="studio-card">
+        <h3>选择安装环境</h3>
+        <div className="studio-switch my-3" role="group" aria-label="选择安装环境">
+          {(Object.keys(install) as (keyof typeof install)[]).map(k=><button key={k} aria-pressed={tool===k} onClick={()=>select(k)}>{k}</button>)}
         </div>
-        {tool==="VS Code"? <><p className="mb-3 text-sm leading-6 text-slate-300">{install[tool]}</p>
+        {tool==="Codex" && <p className="mb-2 text-sm studio-muted">推荐通过 GitHub 插件市场安装</p>}
+        {tool==="VS Code"? <><p className="mb-3 text-sm studio-muted">{install[tool]}</p>
           <a className="lab-primary" target="_blank" rel="noreferrer" href={root+"quantdash-mcp#在-vs-code-中安装"}>打开 MCP 安装页 <ArrowUpRight size={16}/></a></> :
-          <><pre className="mb-3 whitespace-pre-wrap break-all rounded-xl bg-slate-950 p-3 text-xs leading-6 text-blue-200">{install[tool]}</pre>
+          <><pre className="studio-code mb-3">{install[tool]}</pre>
           <button className="lab-secondary" onClick={()=>{ copy(install[tool]); trackLab("install","ai"); }}><Copy size={15}/>复制安装命令</button></>}
-        {tool==="Codex" && <details className="mt-4 border-t border-slate-700 pt-3 text-sm leading-6 text-slate-300">
-          <summary className="cursor-pointer text-sky-300">自动更新与版本检查</summary>
+        {tool==="Codex" && <details className="mt-4 border-t border-[#dfe6e3] pt-3 text-sm leading-6 studio-muted">
+          <summary>自动更新与版本检查</summary>
           <p className="mt-2">支持后台刷新的 Codex 会在启动后检查 GitHub 更新。新开会话使用新版。手动下载的 ZIP 需单独更新。</p>
           <p className="my-2">把检查提示词粘贴到本机 Codex。若仍是旧版，按提示刷新市场。</p>
           <button className="lab-secondary" onClick={()=>copy("仅检查 quantdash-skills@quantdash 版本。用 codex plugin list -m quantdash --json 读取 installed 内该插件的 version，和 https://api.github.com/repos/quantdash-net/quantdash-skills/releases/latest 的 tag_name 做语义版本比较。若本地落后，先重开 Codex 等待后台刷新，再核对。仍落后时提示依次执行 codex plugin marketplace upgrade quantdash 和 codex plugin add quantdash-skills@quantdash。网络不通或未安装时分别说明，不自动修改配置或安装，不输出私人路径。")}><Copy size={15}/>复制版本检查提示词</button>
@@ -62,15 +64,14 @@ export function AssistantHub({copy}:{copy:(text:string)=>void}) {
         </details>}
 
       </div>
-      <div className="min-w-0 rounded-xl border border-slate-700/70 bg-slate-900 p-4">
-        <label className="font-semibold">选择研究任务
-          <select className="mt-3 block w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-sm" value={selected} onChange={e=>set(Number(e.target.value))}>
+      <div className="studio-card">
+        <h3><label htmlFor="studio-skill">选择研究任务</label></h3>
+          <select id="studio-skill" className="studio-field mt-3 block w-full" value={selected} onChange={e=>set(Number(e.target.value))}>
             {skills.map(([key,label],i)=><option key={key} value={i}>{label}</option>)}
           </select>
-        </label>
-        <p className="my-4 text-sm leading-6 text-slate-200">{task}</p>
+        <p className="studio-prompt" aria-live="polite">{task}</p>
         <button className="lab-primary" onClick={()=>copy(task)}><Copy size={15}/>复制提示词</button>
-        <div className="mt-3 flex flex-wrap gap-x-4">
+        <div className="mt-4 flex flex-wrap gap-x-4 border-t border-[#dfe6e3] pt-2">
           <a className={link} href={root+"quantdash-skills/tree/main/skills/"+slug} target="_blank" rel="noreferrer">{title}说明</a>
           {channels.tencent[slug] && <a className={link} href={"https://skillhub.cn/skills/user_4b50b63b/quantdash-"+slug} target="_blank" rel="noreferrer">腾讯 SkillHub ↗</a>}
           {channels.clawhub[slug] && <a className={link} href={"https://clawhub.ai/quantdash-net/quantdash-"+slug} target="_blank" rel="noreferrer">ClawHub ↗</a>}

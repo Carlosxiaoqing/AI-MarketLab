@@ -18,10 +18,10 @@ export const AShareBoardBadge: React.FC<{
   return (
     <span
       title={meta.description}
-      className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] leading-none whitespace-nowrap ${
+      className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] leading-none whitespace-nowrap ${
         official
-          ? 'border-blue-500/30 bg-blue-950/40 text-blue-200'
-          : 'border-slate-700/80 bg-slate-800/70 text-slate-400'
+          ? 'border-[#c8e8de] bg-[#eaf7f3] text-[#087d6b]'
+          : 'border-[#dfe6e3] bg-[#eef3f1] text-[#586b64]'
       } ${className}`}
     >
       {meta.shortLabel}
@@ -48,12 +48,12 @@ export const AShareBoardFilterBar: React.FC<{
               title={title}
               aria-pressed={selected}
               onClick={() => onChange(filter)}
-              className={`px-2.5 py-1 rounded-md text-[11px] transition-colors cursor-pointer ${
+              className={`px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
                 selected
-                  ? 'bg-blue-600 text-white font-medium'
+                  ? 'bg-[#e2f4ed] text-[#086353] font-semibold'
                   : official
-                    ? 'text-slate-400 hover:text-white hover:bg-slate-800'
-                    : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/70'
+                    ? 'text-[#586b64] hover:text-[#086353] hover:bg-[#eaf3f0]'
+                    : 'text-[#66756f] hover:text-[#3f554d] hover:bg-[#eaf3f0]'
               }`}
             >
               {filterLabel(filter)}
@@ -61,8 +61,8 @@ export const AShareBoardFilterBar: React.FC<{
           );
         })}
       </div>
-      <p className="text-[11px] leading-relaxed text-slate-400">
-        {ASHARE_BOARD_RULE_NOTE}现在可以按上证、科创板、深主板或创业板缩小范围，行业和题材这次还没有。
+      <p className="text-[11px] leading-relaxed text-[#586b64]">
+        {ASHARE_BOARD_RULE_NOTE}暂不支持行业和题材筛选。
       </p>
     </div>
   );
