@@ -164,6 +164,17 @@ dialog::backdrop{background:#19233366}
 #code::placeholder{letter-spacing:0}
 #latest{margin:5px 0 0;color:var(--sub);font-size:13px}
 #manage .actions{gap:10px}
+#trial{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+#trial-title{margin:0;font-size:15px}
+#trial-note,#trial-detail{font-size:13px;color:#586475}
+#trial-note{margin:4px 0 10px}
+.trial-actions{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:8px}
+.trial-actions button{padding-inline:4px;min-height:42px}
+#trial-start{color:var(--accent-hover);background:var(--wash);border-color:#d3e0fc}
+#trial-start:enabled:hover{background:#dce9ff}
+#trial-status{overflow-wrap:anywhere;font-size:13px;line-height:1.6}
+#trial-state,#trial-detail{display:block}
+#trial-state.error{color:#af2737}
 #remove{color:#ac313d}
 #replace-note{padding:8px 12px;font-size:13px;margin:8px 0 0}
 #delete-note{margin:0}
@@ -184,6 +195,8 @@ dialog::backdrop{background:#19233366}
   #schedule .review-heading{padding-block:9px}
   .schedule-body{padding-block:13px}
   #manage .actions button{flex:1 1 auto;padding-inline:9px}
+  .trial-actions{gap:5px}
+  .trial-actions button{font-size:13px;padding-inline:2px}
 }
 @media(max-height:510px){
   #schedule .review-heading{padding-block:4px}

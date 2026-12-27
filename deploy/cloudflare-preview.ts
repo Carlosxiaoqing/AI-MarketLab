@@ -11,7 +11,7 @@ import { createOperationalMetrics, parsePythonDiagnostic, type SafeLog, type Met
 
 type BoundWorker = { fetch(request: Request): Promise<Response> };
 interface PreviewEnv { ASSETS: BoundWorker; RECAP?: BoundWorker }
-const servicePaths = /^\/api\/(subscriptions\/(list|verify|confirm|update|delete)|admin\/(login|dashboard|logout|publish))$/;
+const servicePaths = /^\/api\/(subscriptions\/(list|verify|confirm|update|delete|trial|cancel-trial)|admin\/(login|dashboard|logout|publish))$/;
 const approvedHost = (url: URL) => url.origin === 'https://quantdash-marketlab.pages.dev'
   || ['127.0.0.1','localhost'].includes(url.hostname);
 

@@ -10,6 +10,14 @@ const assets = new Map([
   ["/admin/admin.css", "admin/admin.css"], ["/admin/admin.js", "admin/admin.js"],
 ]);
 const today = "2026-12-23";
+const trialStates = ["queued","sent","unknown","rejected","cancelled","expired"];
+const trials = Array.from({length:30}, (_, i) => {
+  const due = Date.parse("2026-12-23T16:01:03Z") - i*120000;
+  return {
+    id:(0x1A2B3C40+i).toString(16).toUpperCase(), channel:["weixin","feishu","wecom"][i%3],
+    due, updated: i ? due+4000 : due-120000, state:trialStates[i%6],
+  };
+});
 const metrics = [
   ["open","home","github",22], ["open","home","direct",8],
   ["open","review","github",11], ["read","review","github",8],
@@ -22,7 +30,7 @@ const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH
 if (process.env.SHOTS) await mkdir(process.env.SHOTS,{recursive:true});
 try {
   for (const width of [1280,390,320]) {
-    const page = await browser.newPage({viewport:{width,height:840},serviceWorkers:"block"});
+    const page = await browser.newPage({viewport:{width,height:840},serviceWorkers:"block",timezoneId:"UTC"});
     page.setDefaultTimeout(5000);
     let logged = false, failed = false, published = 0;
     const errors = [], calls = [];
@@ -62,6 +70,7 @@ try {
         metrics:empty ? [] : metrics,
         queues:[{channel:"feishu",active:1,n:5,due:1798011000000},{channel:"weixin",active:0,n:2,due:0}],
         deliveries:empty ? [] : ["sent","unknown","rejected","no_data"].map((state,i) => ({d:today,channel:"wecom",state,n:i+1})),
+        ...(body.days === 30 ? {} : {trials:empty ? [] : trials}),
         report:{d:today,mode:"index",content:"上证指数 · 收盘"},automatic:true,nextAlarm:1798011000000,
       });
     });
@@ -90,13 +99,30 @@ try {
     assert.equal(await page.evaluate(()=>localStorage.length + sessionStorage.length),0);
     assert.deepEqual(await el("stats").locator("dd").allTextContents(), ["30","11","8","4","5","3"]);
     assert.deepEqual(await el("deliveries").locator("td").allTextContents(),["企业微信","1","2","3","4"]);
+    const trialsSection = page.getByRole("region",{name:"定时试推记录",exact:true});
+    assert.equal(await trialsSection.getByRole("button").count(),0);
+    const rows = el("trials").locator("tbody tr");
+    assert.equal(await rows.count(),30);
+    assert.deepEqual(await rows.first().locator("td").allTextContents(),
+      ["1A2B3C40","个人微信","待发送","2026/12/24 00:01:03","—"]);
+    assert.deepEqual(await rows.nth(1).locator("td").allTextContents(),
+      ["1A2B3C41","飞书","已受理","2026/12/23 23:59:03","2026/12/23 23:59:07"]);
+    assert.deepEqual((await rows.locator("td:nth-child(3)").allTextContents()).slice(0,6),
+      ["待发送","已受理","结果未知","已拒绝","已取消","已过期"]);
+    assert(await el("trials").locator(".scroll").evaluate(node=>node.scrollWidth<=node.clientWidth+1));
     if (width >= 1280) assert(await page.locator(".panels .scroll").evaluateAll(items =>
       items.length === 2 && items.every(item => item.scrollWidth <= item.clientWidth + 1)));
     await snap("admin-dashboard");
     await el("days").selectOption("1");
     await page.getByText("暂无访问来源记录").waitFor();
+    await page.getByText("暂无定时试推记录").waitFor();
+    await el("days").selectOption("30");
+    await el("daily").locator("tbody tr").nth(29).waitFor({state:"attached"});
+    assert.equal(await rows.count(),0);
+    assert.deepEqual(await el("deliveries").locator("td").allTextContents(),["企业微信","1","2","3","4"]);
     await el("days").selectOption("90");
     await el("daily").locator("tbody tr").nth(89).waitFor({state:"attached"});
+    assert.equal(await rows.count(),30);
     await snap("admin-quarter");
     failed = true;
     await el("refresh").click();
@@ -127,6 +153,7 @@ try {
     await el("logout").click();
     await el("login").waitFor();
     assert.equal(await el("summary").innerText(),"");
+    assert.equal(await el("trials").innerText(),"");
     assert(calls.includes("logout"));
     await login("offline-only");
     await el("dashboard").waitFor();
@@ -134,8 +161,9 @@ try {
     await el("refresh").click();
     await el("login").waitFor();
     assert.equal(await el("stats").innerText(),"");
+    assert.equal(await el("trials").innerText(),"");
     assert.deepEqual(errors,[]);
-    console.log(width,"px / mocked admin login, counts, period, publication, logout and expiry passed");
+    console.log(width,"px / mocked admin login, counts, period, scheduled trials, publication, logout and expiry passed");
     await page.close();
   }
 } finally {

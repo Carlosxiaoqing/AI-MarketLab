@@ -27,6 +27,19 @@
             <button type="button" id="replace">更换接收方</button>
             <button type="button" id="remove">取消订阅</button>
           </div>
+          <div id="trial" role="group" hidden aria-labelledby="trial-title">
+            <h3 id="trial-title">测试推送</h3>
+            <p id="trial-note">仅发一条测试消息，可关闭页面，不影响每日推送。每个渠道每 15 分钟限一次，撤销后可重新排队。</p>
+            <div class="trial-actions">
+              <button type="button" id="trial-start" aria-describedby="trial-note">2 分钟后试推</button>
+              <button type="button" id="trial-refresh">刷新状态</button>
+              <button type="button" id="trial-cancel" disabled>撤销排队</button>
+            </div>
+            <div id="trial-status" role="status" aria-atomic="true">
+              <strong id="trial-state"></strong>
+              <span id="trial-detail"></span>
+            </div>
+          </div>
         </div>
         <div id="delete-note" class="hint" hidden>取消后将删除这条订阅及其推送凭据，重新订阅需要再次验证。确认取消吗？</div>
         <div id="connect" hidden>

@@ -46,6 +46,14 @@ try {
   const d=(await call('admin/dashboard',{},admin)).data;
   assert.equal(d.metrics[0].page,'review');assert.equal(d.queues[0].n,1);
   assert(d.nextAlarm);assert(!JSON.stringify(d).includes('fake-only-mock'));
+  const trial=(await call('subscriptions/trial',{channel:'feishu'},cookie)).data.items[0].trial;
+  assert.equal(trial.state,'queued');
+  const queued=(await call('admin/dashboard',{},admin)).data;
+  assert.equal(queued.nextAlarm,trial.due);
+  assert.deepEqual(queued.trials,[trial]);
+  const cancelled=(await call('subscriptions/cancel-trial',{channel:'feishu',id:trial.id},cookie)).data.items[0].trial;
+  assert.equal(cancelled.state,'cancelled');
+  assert.equal(sent,1);
   await call('admin/publish',{report:'test fixture'},admin,400);
   await call('subscriptions/update',{...profile,active:false},cookie);
   await call('subscriptions/delete',profile,cookie);

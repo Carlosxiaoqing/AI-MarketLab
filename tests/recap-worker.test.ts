@@ -31,7 +31,8 @@ function harness(t:any, failData=false) {
     calls.push(url.hostname);
     if(url.hostname==='api.quantdash.net'){
       assert.equal(new Headers(init?.headers).get('X-API-Key'),'fixture');
-      const bar={timestamp:[time('00:00')-86400000,time('00:00')],amount:[1e9,2e9],close:[900,1000]};
+      const today=Math.floor((Date.now()+8*3600000)/86400000)*86400000-8*3600000;
+      const bar={timestamp:[time('00:00')-86400000,today],amount:[1e9,2e9],close:[900,1000]};
       return Response.json(failData?{}:{data:{'000001.SH':bar,'399001.SZ':bar,'399006.SZ':bar}});
     }
     assert(['qyapi.weixin.qq.com','sctapi.ftqq.com','open.feishu.cn'].includes(url.hostname));
@@ -132,4 +133,81 @@ test('admin login, allowlisted daily events, privacy, report validation, logout 
   const again=await request('admin/login',{user:'admin',password});
   await run(time('23:01'));
   assert.equal((await request('admin/dashboard',{},again.cookie)).status,401);
+});
+
+test('Sunday trials use real alarm scheduling, leave daily summaries alone, and show anonymised matching IDs in admin',async t=>{
+  const {request,subscribe,run,next,messages,calls}=harness(t);
+  const now=time('19:00')+2*86400000;
+  await run(now);
+  const owner=await subscribe();
+  await subscribe({channel:'weixin',target:'SCT123456abcdef',at:'18:30'},owner);
+  await subscribe({channel:'feishu',target:'https://open.feishu.cn/open-apis/bot/v2/hook/mock-private-key',at:'18:30'},owner);
+  let admin=(await request('admin/login',{user:'admin',password})).cookie;
+  const dashboard=async()=>(await request('admin/dashboard',{days:7},admin)).body;
+  const ids=new Set<string>();
+  for(const channel of ['wecom','weixin','feishu']){
+    assert.equal((await request('subscriptions/trial',{channel})).status,401);
+    const trial=async()=>{
+      const x=await request('subscriptions/trial',{channel},owner);
+      assert.equal(x.status,200);
+      return x.body.items.find((item:any)=>item.channel===channel).trial;
+    };
+    const row=await trial();
+    assert.match(row.id,/^[A-F0-9]{8}$/);
+    assert.equal(row.state,'queued');
+    assert.equal(row.due,now+120000);
+    assert.deepEqual(await trial(),row);
+    ids.add(row.id);
+  }
+  assert.equal(ids.size,3);
+  assert.equal(next(),now+120000);
+  assert.equal((await dashboard()).trials.length,3);
+  await run(now+119999);
+  assert.equal(messages.length,3);
+  await run(now+120000);
+  await run(now+120100);
+  assert.equal(messages.length,6);
+  assert.equal(calls.includes('api.quantdash.net'),false);
+  const d=await dashboard();
+  assert.deepEqual(d.deliveries,[]);
+  assert.equal(d.trials.length,3);
+  for(const row of d.trials){
+    assert.deepEqual(Object.keys(row).sort(),['channel','due','id','state','updated']);
+    assert(ids.delete(row.id));assert.equal(row.state,'sent');
+    assert.equal(messages.filter(text=>text.includes('试推 '+row.id)&&text.includes('19:02:00')).length,1);
+  }
+  assert.equal((await request('subscriptions/trial',{channel:'weixin'},owner)).status,429);
+  assert.equal((await request('subscriptions/cancel-trial',{channel:'weixin',id:d.trials.find((s:any)=>s.channel==='weixin').id},owner)).status,409);
+  assert.equal((await request('subscriptions/list',{},owner)).body.items.every((i:any)=>i.state==='ready' && i.trial.state==='sent'),true);
+  await run(time('18:30')+3*86400000);
+  assert.equal(calls.filter(name=>name==='api.quantdash.net').length,1);
+  admin=(await request('admin/login',{user:'admin',password})).cookie;
+  const results=(await dashboard()).deliveries;
+  assert.equal(results.length,3);
+  assert(results.every((r:any)=>r.state==='sent'&&r.n===1));
+  assert.equal((await dashboard()).trials.length,3);
+});
+
+test('trials require a verified owner, can be cancelled, and stop after pause, removal or expiry',async t=>{
+  const {request,subscribe,run,messages,db}=harness(t);
+  const owner=await subscribe(), other=await subscribe({...target,target:target.target+'2'});
+  const trial={channel:'wecom'};
+  const schedule=async()=> (await request('subscriptions/trial',trial,owner)).body.items[0].trial;
+  const row=await schedule();
+  const cancel={...trial,id:row.id};
+  assert.equal((await request('subscriptions/cancel-trial',cancel,other)).status,409);
+  assert.equal((await request('subscriptions/cancel-trial',cancel,owner)).body.items[0].trial.state,'cancelled');
+  await schedule();
+  const change=async(active:boolean)=>(await request('subscriptions/update',{...trial,at:'18:30',active},owner)).body.items[0];
+  assert.equal((await change(false)).trial.state,'cancelled');
+  assert.equal((await request('subscriptions/trial',trial,owner)).status,400);
+  await change(true);
+  await schedule();
+  await run(time('15:08'));
+  assert.equal((await request('subscriptions/list',{},owner)).body.items[0].trial.state,'expired');
+  await run(time('15:17'));await schedule();
+  await request('subscriptions/delete',trial,owner);
+  await run(time('15:19'));
+  assert.equal(db.prepare("SELECT * FROM trials WHERE state='cancelled'").all().length,3);
+  assert.equal(messages.length,2);
 });

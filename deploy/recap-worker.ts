@@ -75,6 +75,9 @@ export class LabState {
       CREATE TABLE IF NOT EXISTS subscriptions(addr TEXT PRIMARY KEY, owner TEXT, channel TEXT, data TEXT, at TEXT, active INTEGER, due INTEGER, state TEXT, changed INTEGER, UNIQUE(owner,channel));
       CREATE INDEX IF NOT EXISTS queue ON subscriptions(active,due);
       CREATE TABLE IF NOT EXISTS deliveries(d TEXT, addr TEXT, channel TEXT, state TEXT, updated INTEGER, PRIMARY KEY(d,addr));
+      CREATE TABLE IF NOT EXISTS trials(id TEXT PRIMARY KEY,addr TEXT,owner TEXT,channel TEXT,due INTEGER,state TEXT,updated INTEGER);
+      CREATE INDEX IF NOT EXISTS trial_queue ON trials(state,due);
+      CREATE INDEX IF NOT EXISTS trial_target ON trials(addr,due);
       CREATE TABLE IF NOT EXISTS reports(d TEXT PRIMARY KEY, content TEXT, mode TEXT);
 
     `);
@@ -99,21 +102,26 @@ export class LabState {
   private configured(){
     return Boolean(this.env.RECAP_API_KEY);
   }
+  private deadline(now:number) {
+    const next=this.q(`SELECT min(t) AS first FROM (
+      SELECT min(due) t FROM subscriptions WHERE active=1
+      UNION ALL SELECT min(due) FROM trials WHERE state='queued'
+      UNION ALL SELECT min(until) FROM pending
+      UNION ALL SELECT min(until) FROM sessions)`)[0]?.first;
+    return Math.max(now+1000,Math.min(Number(next)||Infinity, timestamp(beijing(now+day),'00:05')));
+  }
   private async plan(now:number) {
     // Read the earliest due item after the asynchronous alarm lookup. Never
     // postpone an alarm registered by another in-flight subscription.
     const scheduled=await this.db.getAlarm();
-    const next=this.q(`SELECT min(t) AS first FROM (
-      SELECT min(due) t FROM subscriptions WHERE active=1
-      UNION ALL SELECT min(until) FROM pending
-      UNION ALL SELECT min(until) FROM sessions)`)[0]?.first;
-    const deadline=Math.max(now+1000,Math.min(Number(next)||Infinity, timestamp(beijing(now+day),'00:05')));
+    const deadline=this.deadline(now);
     if(!scheduled || scheduled>deadline) await this.db.setAlarm(deadline);
   }
   private cleanup(now:number) {
     for(const table of ['limits','sessions','pending'])this.q('DELETE FROM '+table+' WHERE until<=?',now);
     this.q('DELETE FROM metrics WHERE d<?',beijing(now-89*day));
     this.q('DELETE FROM deliveries WHERE d<?',beijing(now-30*day));
+    this.q('DELETE FROM trials WHERE due<?',now-30*day);
     this.q('DELETE FROM reports WHERE d<?',beijing(now-1*day));
   }
   async fetch(request:Request):Promise<Response>{
@@ -142,7 +150,8 @@ export class LabState {
     const op=path.slice('/api/subscriptions/'.length);
     if(!await this.db.getAlarm())await this.plan(now);
     const prior=cookie(request,ownerCookie), handle=prior||token(), owner=await hash(handle);
-    const list=()=>this.q('SELECT channel,at,active,due,state,changed FROM subscriptions WHERE owner=? ORDER BY channel',owner);
+    const list=()=>this.q('SELECT addr,channel,at,active,due,state,changed FROM subscriptions WHERE owner=? ORDER BY channel',owner)
+      .map(({addr,...item})=>({...item,trial:this.q('SELECT id,channel,due,updated,state FROM trials WHERE owner=? AND addr=? ORDER BY rowid DESC LIMIT 1',owner,addr)[0]||null}));
     const state=()=>reply({items:list(),automatic:this.configured(),today,reportReady:Boolean(this.q('SELECT 1 FROM reports WHERE d=?',today).length)});
     if(op==='list')return state();
     if(!this.allow('change'+client,40,10*minute,now))return busy();
@@ -178,6 +187,8 @@ export class LabState {
       const at=body.at;
       this.db.transactionSync(()=>{
         this.q('DELETE FROM pending WHERE owner=?',owner);
+        // Rebinding either end must not inherit a queued trial from the previous pairing.
+        this.q("UPDATE trials SET state='cancelled',updated=? WHERE state='queued' AND (addr=? OR (owner=? AND channel=?))",now,row.addr,owner,row.channel);
         this.q('INSERT OR REPLACE INTO subscriptions VALUES(?,?,?,?,?,1,?,?,?)',row.addr,owner,row.channel,row.data,at,nextRun(at,now),'ready',now);
       });
       await this.plan(now);
@@ -186,10 +197,26 @@ export class LabState {
     if(typeof body.channel!=='string')return fail('请选择渠道。');
     const row=this.q('SELECT * FROM subscriptions WHERE owner=? AND channel=?',owner,body.channel)[0];
     if(!row)return fail('未找到订阅。',404);
-    if(op==='delete') {
+    const cancelQueued=()=>this.q("UPDATE trials SET state='cancelled',updated=? WHERE state='queued' AND addr=? AND owner=?",now,row.addr,owner);
+    if(op==='trial') {
+      if(!row.active)return fail('请先恢复订阅。');
+      // One fixed message to this browser's verified destination only. No custom
+      // content, time, URL, or recipient is accepted from the caller.
+      if(this.q("SELECT 1 FROM trials WHERE addr=? AND state='queued'",row.addr).length)return state();
+      if(this.q("SELECT 1 FROM trials WHERE addr=? AND state!='cancelled' AND due>?",row.addr,now-13*minute).length)
+        return fail('同一接收方每 15 分钟可试推一次。',429);
+      if(!this.allow('trialClient'+client,12,60*minute,now)||!this.allow('trialGlobal',120,60*minute,now))return busy();
+      const id=crypto.randomUUID().slice(0,8).toUpperCase();
+      this.q("INSERT INTO trials VALUES(?,?,?,?,?,'queued',?)",id,row.addr,owner,row.channel,now+2*minute,now);
+    } else if(op==='cancel-trial') {
+      if(typeof body.id!=='string'||!this.q("UPDATE trials SET state='cancelled',updated=? WHERE id=? AND owner=? AND addr=? AND state='queued' RETURNING id",now,body.id,owner,row.addr).length)
+        return fail('试推已处理或不存在，请刷新查看。',409);
+    } else if(op==='delete') {
+      cancelQueued();
       this.q('DELETE FROM subscriptions WHERE addr=?',row.addr);
       this.q('DELETE FROM pending WHERE addr=? OR (owner=? AND channel=?)',row.addr,owner,row.channel);
     } else if(op==='update' && isTime(body.at) && typeof body.active==='boolean'){
+      if(!body.active)cancelQueued();
       this.q('UPDATE subscriptions SET at=?,active=?,due=?,changed=? WHERE addr=?',body.at,+body.active,nextRun(body.at,now),now,row.addr);
     } else return fail('配置无效。');
     await this.plan(now);
@@ -228,7 +255,8 @@ export class LabState {
     const queues=this.q('SELECT channel,active,count(*) AS n,min(due) AS due FROM subscriptions GROUP BY channel,active');
     const deliveries=this.q('SELECT d,channel,state,count(*) AS n FROM deliveries WHERE d>=? GROUP BY d,channel,state ORDER BY d DESC',start);
     const report=this.q('SELECT d,mode,content FROM reports WHERE d=?',today)[0]||null;
-    return reply({today,start,metrics,queues,deliveries,report,automatic:this.configured(),nextAlarm:await this.db.getAlarm()});
+    const trials=this.q('SELECT id,channel,due,updated,state FROM trials WHERE due>=? ORDER BY due DESC LIMIT 30',timestamp(start,'00:00'));
+    return reply({today,start,metrics,queues,deliveries,trials,report,automatic:this.configured(),nextAlarm:await this.db.getAlarm()});
   }
 
   // Only one shared summary per Beijing trading date. Missing data is never
@@ -246,6 +274,12 @@ export class LabState {
     // A watchdog recovers the queue even after interruption during external IO.
     await this.db.setAlarm(now+2*minute);
     this.cleanup(now);
+    // Trials run through the same persisted alarm and provider adapter, but
+    // never consume the daily market request or the regular delivery slot.
+    const dueTests=this.q(`SELECT t.*,s.data FROM trials t LEFT JOIN subscriptions s
+      ON s.addr=t.addr AND s.owner=t.owner AND s.channel=t.channel AND s.active=1
+      WHERE t.state='queued' AND t.due<=? ORDER BY t.due LIMIT 4`,now);
+    await Promise.all(dueTests.map(row=>this.deliverTrial(row)));
     const rows=this.q('SELECT * FROM subscriptions WHERE active=1 AND due<=? ORDER BY due LIMIT 20',now);
     if(rows.length){
       const content=await this.report(today,now);
@@ -254,12 +288,20 @@ export class LabState {
       }
     }
     // No asynchronous work between inspecting the queue and arming it.
-    const next=this.q(`SELECT min(t) AS first FROM (
-      SELECT min(due) t FROM subscriptions WHERE active=1
-      UNION ALL SELECT min(until) FROM pending
-      UNION ALL SELECT min(until) FROM sessions)`)[0]?.first;
-    const current=Date.now();
-    await this.db.setAlarm(Math.max(current+1000,Math.min(Number(next)||Infinity,timestamp(beijing(current+day),'00:05'))));
+    await this.db.setAlarm(this.deadline(Date.now()));
+  }
+  private async deliverTrial(row:RecordRow) {
+    const {id,addr,data,due}=row;
+    const target=data ? await this.open(String(data),String(addr)).then(x=>JSON.parse(x) as Target).catch(()=>null) : null;
+    const now=Date.now();
+    const state=!data ? 'cancelled' : now-Number(due)>5*minute ? 'expired' : target ? 'unknown' : 'rejected';
+    // Cancellation, deletion, pausing or rebinding while decrypting invalidates
+    // the claim. Claim before outbound I/O to avoid resends on alarm replay.
+    const claimed=this.q("UPDATE trials SET state=?,updated=? WHERE id=? AND state='queued' RETURNING id",state,now,id);
+    if(!claimed.length || state!=='unknown' || !target)return;
+    const at=new Date(Number(due)+offset).toISOString().slice(0,19).replace('T',' ');
+    const result=await sendRecap(target,'QuantDash 量研台｜定时试推 '+id+'。计划时间 '+at+'（北京时间）。本条仅用于核对接收渠道，不含行情。',this.fetcher);
+    this.q('UPDATE trials SET state=?,updated=? WHERE id=?',result,Date.now(),id);
   }
   private async deliver(row:RecordRow,content:string|null,today:string) {
     const address=String(row.addr),at=String(row.at);

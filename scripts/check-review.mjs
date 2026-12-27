@@ -28,6 +28,19 @@ try {
       if (["confirm","update"].includes(name)) {
         items = items.filter(item=>item.channel!==channel);
         items.push({channel,at,active:Number(data.active ?? true),due:Date.UTC(2026,11,25,10,30),state:"ready"});
+      } else if (name === "trial" || name === "cancel-trial") {
+        const item = items.find(row=>row.channel===channel);
+        assert(item?.active);
+        if (name === "trial") {
+          assert.deepEqual(data, {channel});
+          assert.notEqual(item.trial?.state, "queued");
+          if (item.trial?.state === "sent") return route.fulfill({status:429,json:{error:"每个渠道每 15 分钟限一次。"}});
+          item.trial = {channel, id:"CAFE0123", state:"queued", due:Date.UTC(2026,11,25,10,32,9), updated:Date.UTC(2026,11,25,10,30,9)};
+        } else {
+          assert.deepEqual(data, {channel, id:item.trial.id});
+          assert.equal(item.trial.state,"queued");
+          item.trial.state = "cancelled";
+        }
       } else if (name === "delete") items = items.filter(item=>item.channel!==channel);
       else assert.equal(name, "list");
       return route.fulfill({json:{items,automatic:width!==320,today:"2026-12-25",reportReady:false}});
@@ -70,6 +83,9 @@ try {
     const primary = review.locator("#submit-setup"), alternate = review.locator("#alternate");
     const target = review.locator("#target"), secret = review.locator("#sign-key");
     const otp = review.locator("#code");
+    const trial = review.locator("#trial"), startTrial = review.locator("#trial-start");
+    const cancelTrial = review.locator("#trial-cancel"), refreshTrial = review.locator("#trial-refresh");
+    const trialStatus = review.locator("#trial-status");
     const modalFits = async () => {
       assert(await review.locator("#schedule,.schedule-body").evaluateAll(nodes =>
         nodes.every(el=>el.scrollWidth<=el.clientWidth+1)));
@@ -78,6 +94,7 @@ try {
       return box.y;
     };
     await target.waitFor();
+    assert(await trial.isHidden());
     assert.match(await review.locator("#schedule-desc").innerText(), width===320 ? /管理员/ : /指数/);
     if (process.env.SHOTS) await review.screenshot({path:process.env.SHOTS+"/setup-"+width+".png"});
     const top = await modalFits();
@@ -106,6 +123,7 @@ try {
       if (channel==="feishu") await secret.fill("mockSecret");
       await primary.click();
       await otp.waitFor();
+      assert(await trial.isHidden());
       assert.equal(await target.inputValue(),"");
       assert.equal(await secret.inputValue(),"");
       assert.deepEqual(subscriptions.at(-1),{name:"verify",data:{
@@ -120,9 +138,57 @@ try {
       await review.locator("#manage").waitFor();
       assert.deepEqual(subscriptions.at(-1),{name:"confirm",data:{channel,at:"18:30",code:"012345"}});
       assert.equal(await otp.inputValue(),"");
+      assert(await startTrial.isEnabled());
+      assert(await cancelTrial.isDisabled());
+      assert.match(await trialStatus.innerText(),/暂无试推记录/);
       await modalFits();
     }
     assert.equal(items.length,3);
+    assert(!subscriptions.some(item=>item.name==="trial"));
+    await review.fill("#at","19:25");
+    await startTrial.evaluate(el => { el.click(); el.click(); });
+    await trialStatus.getByText(/已排队/).waitFor();
+    assert.equal(subscriptions.filter(item=>item.name==="trial").length,1);
+    assert.deepEqual(subscriptions.at(-1),{name:"trial",data:{channel:"feishu"}});
+    assert.equal(items.at(-1).at,"18:30");
+    assert.equal(await review.inputValue("#at"),"19:25");
+    assert(await startTrial.isDisabled());
+    assert(await cancelTrial.isEnabled());
+    assert.match(await trialStatus.innerText(),/CAFE0123.*18:32:09.*北京时间/);
+    assert.equal(await modalFits(),top);
+    await trial.scrollIntoViewIfNeeded();
+    if (process.env.SHOTS) await review.screenshot({path:process.env.SHOTS+"/trial-"+width+".png"});
+    offline = true;
+    await refreshTrial.click();
+    await review.getByText("推送服务暂不可用。").waitFor();
+    assert.equal(await review.inputValue("#at"),"19:25");
+    offline = false;
+    await refreshTrial.click();
+    await review.getByText(/试推状态已更新/).waitFor();
+    assert.deepEqual(subscriptions.at(-1),{name:"list",data:{}});
+    assert.equal(await review.inputValue("#channel"),"feishu");
+    assert.equal(await review.inputValue("#at"),"19:25");
+    await cancelTrial.click();
+    await trialStatus.getByText(/已撤销/).waitFor();
+    assert.deepEqual(subscriptions.at(-1),{name:"cancel-trial",data:{channel:"feishu",id:"CAFE0123"}});
+    assert(await cancelTrial.isDisabled());
+    assert.equal(await review.inputValue("#at"),"19:25");
+    await startTrial.click();
+    await trialStatus.getByText(/已排队/).waitFor();
+    await review.selectOption("#channel","weixin");
+    assert.doesNotMatch(await trialStatus.innerText(),/CAFE0123/);
+    await review.selectOption("#channel","feishu");
+    for (const [state, label] of Object.entries({unknown:"结果未确认",rejected:"平台拒收",expired:"已过期",sent:"平台已受理"})) {
+      items.at(-1).trial.state = state;
+      await refreshTrial.click();
+      await trialStatus.getByText(new RegExp(label)).waitFor();
+      assert(await cancelTrial.isDisabled());
+      assert.equal(await modalFits(),top);
+    }
+    assert.match(await trialStatus.innerText(),/接收端核对编号/);
+    await startTrial.click();
+    await review.locator("#schedule-status").getByText(/15 分钟/).waitFor();
+    assert(!events.some(event=>event.includes("CAFE0123")));
     await review.locator("#replace").click();
     await review.locator("#replace-note").waitFor();
     await alternate.click();
@@ -132,9 +198,11 @@ try {
     assert.deepEqual(subscriptions.at(-1),{name:"update",data:{channel:"feishu",at:"19:40",active:true}});
     await review.locator("#pause").click();
     await review.getByRole("button",{name:"恢复推送"}).waitFor();
+    assert(await trial.isHidden());
     assert.equal(items.at(-1).active,0);
     await review.locator("#pause").click();
     await review.getByRole("button",{name:"暂停",exact:true}).waitFor();
+    assert(await trial.isVisible());
     await review.locator("#remove").click();
     await alternate.click();
     assert.equal(items.length,3);
