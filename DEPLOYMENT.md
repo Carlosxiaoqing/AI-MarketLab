@@ -2,13 +2,13 @@
 
 ## 每日复盘与管理统计
 
-[当前公开预览](https://daily-review.quantdash-marketlab.pages.dev/review/) 使用原项目的 `daily-review` 预览分支。`npm run deploy:review` 仅发布这个分支。现有生产部署包含本仓库暂缺的 D1 统计、后台与日报实现。保留原部署，待取回对应源代码、核对数据库绑定、统计协议、隐私开关、访问鉴权及日报回归后再更新生产。不要用预览包覆盖主站。
+[每日复盘正式入口](https://quantdash-marketlab.pages.dev/review/) 和量研台首页使用同一个 Pages 项目。2026 年 12 月 27 日发布的 `web-my5p1970` 已在生产站验证首页、复盘、下载、静态资源、健康检查和版本号。独立的 `daily-review` 分支用于上线前验收，`npm run deploy:review` 只部署该分支。
 
-生产用[只读 D1 看板](docs/lab-stats.md)核对历史汇总，预览用 `python3 scripts/lab-live.py --review` 观察独立事件。两套口径分开，预览不会写入生产库。以下功能与额度均描述此仓库的预览构建。
+当前 Worker 使用三段式事件日志，不再写入旧版 D1 统计表，也不提供旧后台和日报接口。旧库仅供[历史汇总](docs/lab-stats.md)。核对新增操作时使用[主站实时看板](docs/lab-live.md)，从接入日志流后开始计数。若需回退，旧生产部署的版本号为 `web-mxx2q1zd`，Pages 部署前缀为 `3ba81575`。
 
-预览版首页与 AI 工具直接链接到同站 `/review/`。阅读、检索和下载走静态资源。教学文件来自 `quantdash-skills` 的 `skills/market-report/scripts/demo.py --out 新目录`。只可用已复核的合成产物更新 `public/review/sample.html.txt` 和 `sample.md`，禁止放入真实报告、快照、密钥或日志。`npm run dev` 和构建均会生成在线页面，检索脚本由同源文件加载。离线 HTML 不含埋点或推送配置。
+正式站首页与 AI 工具直接链接到同站 `/review/`。阅读、检索和下载走静态资源。教学文件来自 `quantdash-skills` 的 `skills/market-report/scripts/demo.py --out 新目录`。只可用已复核的合成产物更新 `public/review/sample.html.txt` 和 `sample.md`，禁止放入真实报告、快照、密钥或日志。`npm run dev` 和构建均会生成在线页面，检索脚本由同源文件加载。离线 HTML 不含埋点或推送配置。
 
-本地运行 Pages 预览后，用 `node scripts/check-review.mjs` 验证 1280、390、320 三种屏宽、下载内容一致性、定时表单、检索、DNT 和无行情请求。用 `python3 -m unittest discover -s tests -p 'test_lab*.py'` 回归管理工具。可用 `python3 scripts/lab-live.py --review` 在已经登录 Cloudflare 的管理员电脑直接启动[实时看板](docs/lab-live.md)，也可[导入离线日志](docs/lab-dashboard.md)。
+本地运行 Pages 预览后，用 `node scripts/check-review.mjs` 验证 1280、390、320 三种屏宽、下载内容一致性、定时表单、检索、DNT 和无行情请求。用 `python3 -m unittest discover -s tests -p 'test_lab*.py'` 回归管理工具。可用 `python3 scripts/lab-live.py` 在已经登录 Cloudflare 的管理员电脑直接启动[实时看板](docs/lab-live.md)，也可[导入离线日志](docs/lab-dashboard.md)。
 
 操作上报仅接受同源 POST 和预定枚举，正文最多 96 字节。上报接口与行情独立计数，每个 Worker 实例限制每 IP 每分钟 60 次、合计 1200 次。两个行情代理各自对同一 Key 的短期摘要和来源 IP 设限，浏览器 Python 每分钟各 60 次，页面行情各 240 次。摘要只存在于实例内存的限流窗口，不写日志。触发应用层限制时返回 429 与 Retry-After。多实例、重启和不同地区会分开计数，无法保证全站硬上限。反向代理校验不代表用户身份，公开统计也不能用来计费。服务端不接收推送地址或订阅任务。
 
