@@ -124,6 +124,7 @@
   const setup = $("#setup"), settings = $("#settings"), desc = $("#schedule-desc");
   const target = $("#target"), secret = $("#sign-key"), code = $("#code");
   const primary = $("#submit-setup"), alternate = $("#alternate"), notice = $("#schedule-status");
+  const trial = $("#trial"), startTrial = $("#trial-start"), refreshTrial = $("#trial-refresh"), cancelTrial = $("#trial-cancel");
   const labels = Object.fromEntries(Array.from(channel.options, option => [option.value, option.text]));
   const hints = {
     weixin: "关注并绑定 Server酱 Turbo，用服务号接收微信消息。",
@@ -147,6 +148,18 @@
   const date = new Intl.DateTimeFormat("zh-CN", {
     timeZone:"Asia/Shanghai", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", hourCycle:"h23",
   });
+  const trialDate = new Intl.DateTimeFormat("zh-CN", {
+    timeZone:"Asia/Shanghai", year:"numeric", month:"2-digit", day:"2-digit",
+    hour:"2-digit", minute:"2-digit", second:"2-digit", hourCycle:"h23",
+  });
+  const trialStates = {
+    queued:"已排队，稍后请手动刷新状态。", sent:"平台已受理，请在接收端核对编号确认送达。",
+    unknown:"结果未确认，请在接收端核对编号。", rejected:"平台拒收，请检查接收方设置。",
+    cancelled:"已撤销，可重新排队。", expired:"已过期，未发送。",
+  };
+  // A failed response can still mean the server accepted the request. Require a
+  // fresh snapshot before allowing another mutation on that channel.
+  const needsRefresh = new Set();
   let snapshot, mode, pending, opener;
   const current = () => snapshot?.items.find(item => item.channel === channel.value);
   const clear = () => { target.value = secret.value = code.value = ""; };
@@ -158,7 +171,18 @@
     settings.disabled = !!pending || mode === "offline" || mode === "loading";
     alternate.disabled = primary.disabled = !!pending || mode === "loading";
   }
-  function render(next) {
+  function renderTrial(item) {
+    trial.hidden = mode !== "manage" || !item?.active;
+    const job = !trial.hidden && item.trial?.channel === item.channel ? item.trial : null;
+    const stale = !trial.hidden && needsRefresh.has(item.channel);
+    startTrial.disabled = trial.hidden || stale || job?.state === "queued";
+    cancelTrial.disabled = trial.hidden || stale || job?.state !== "queued";
+    $("#trial-state").classList.toggle("error", stale || ["unknown","rejected","expired"].includes(job?.state));
+    $("#trial-state").textContent = stale ? "请刷新状态，确认上次操作结果。" :
+      job ? trialStates[job.state] || "结果未确认。" : "暂无试推记录。验证码仅用于验证接收方。";
+    $("#trial-detail").textContent = job ? "编号 " + job.id + " · 计划时间 " + trialDate.format(job.due) + "（北京时间）" : "";
+  }
+  function render(next, keepPosition = false) {
     mode = next;
     clear();
     announce();
@@ -170,11 +194,12 @@
       const entry = snapshot?.items.find(row => row.channel === option.value);
       option.text = labels[option.value] + (entry && !local ? (entry.active ? " · 已订阅" : " · 已暂停") : "");
     }
-    $(".schedule-body").scrollTop = 0;
+    if (!keepPosition) $(".schedule-body").scrollTop = 0;
     $("#connect").hidden = target.disabled = next !== "connect";
     $("#signing").hidden = secret.disabled = next !== "connect" || provider !== "feishu";
     $("#verification").hidden = code.disabled = next !== "verify";
     $("#manage").hidden = next !== "manage";
+    renderTrial(item);
     $("#delete-note").hidden = next !== "remove";
     at.disabled = next === "remove";
     $("#access-note").hidden = !changing && next !== "manage";
@@ -218,10 +243,12 @@
   }
   async function request(op, payload) {
     if (pending) return;
+    const managingTrial = mode === "manage" && ["list", "trial", "cancel-trial"].includes(op);
+    const unsaved = managingTrial && at.value !== current()?.at;
     const controller = new AbortController();
     pending = controller;
     lock();
-    announce(op === "verify" ? "正在发送验证码…" : op === "list" ? "" : "正在保存…");
+    announce(managingTrial ? "正在更新试推状态…" : op === "verify" ? "正在发送验证码…" : op === "list" ? "" : "正在保存…");
     let focus;
     try {
       const response = await fetch("/api/subscriptions/" + op, {
@@ -233,18 +260,32 @@
       const data = await response.json().catch(() => null);
       if (!schedule.open || controller.signal.aborted) return;
       if (!response.ok) {
-        if (op === "list") render("offline");
+        if (managingTrial) {
+          if (op !== "list" && response.status !== 429) needsRefresh.add(channel.value);
+          renderTrial(current());
+        } else if (op === "list") render("offline");
         else if (op === "confirm" && response.status === 410) render("connect");
         announce(typeof data?.error === "string" ? data.error : "暂时无法完成操作，请重试。", true);
-        focus = mode === "verify" ? code : mode === "connect" ? target : primary;
+        focus = managingTrial ? refreshTrial : mode === "verify" ? code : mode === "connect" ? target : primary;
       } else if (op === "verify") {
         enterCode(data?.verification !== "sent");
         focus = code;
       } else {
         if (!Array.isArray(data?.items)) throw Error("Invalid response");
         snapshot = data;
-        if (op === "list" && snapshot.items.length) channel.value = snapshot.items[0].channel;
+        needsRefresh.clear();
+        if (managingTrial && current()) {
+          if (!unsaved) at.value = current().at;
+          render("manage", true);
+          if (!current().active) announce("订阅已暂停，恢复后可试推。");
+          else if (unsaved) announce("试推状态已更新，推送时间尚未保存。");
+          else if (op === "list") announce("已刷新试推状态。");
+          focus = current().active ? refreshTrial : at;
+          return;
+        }
+        if (op === "list" && !managingTrial && snapshot.items.length) channel.value = snapshot.items[0].channel;
         showChannel();
+        if (managingTrial) announce("这个渠道已取消订阅。");
         if (op === "confirm") {
           track("schedule");
           announce("已订阅，可关闭页面。");
@@ -254,6 +295,13 @@
       }
     } catch {
       if (!schedule.open || controller.signal.aborted) return;
+      if (managingTrial) {
+        if (op !== "list") needsRefresh.add(channel.value);
+        renderTrial(current());
+        announce("暂时无法确认试推状态，请手动刷新。", true);
+        focus = refreshTrial;
+        return;
+      }
       if (op === "list") render("offline");
       else if (op === "verify") enterCode(true);
       announce(op === "verify" ? "未确认发送结果，收到验证码后仍可尝试验证。" : "未能确认结果，请重新打开查看。", true);
@@ -272,6 +320,17 @@
   $("#already").addEventListener("click", () => { enterCode(false); code.focus(); });
   $("#replace").addEventListener("click", () => { render("connect"); target.focus(); });
   $("#remove").addEventListener("click", () => { render("remove"); alternate.focus(); });
+  startTrial.addEventListener("click", () => {
+    if (mode === "manage" && current()?.active && !startTrial.disabled) request("trial", { channel:channel.value });
+  });
+  refreshTrial.addEventListener("click", () => {
+    if (mode === "manage" && current()?.active) request("list", {});
+  });
+  cancelTrial.addEventListener("click", () => {
+    const job = current()?.trial;
+    if (mode === "manage" && current()?.active && !cancelTrial.disabled && job?.state === "queued")
+      request("cancel-trial", { channel:channel.value, id:job.id });
+  });
   $("#pause").addEventListener("click", () => {
     const item = current();
     request("update", { channel:channel.value, at:item.at, active:!item.active });

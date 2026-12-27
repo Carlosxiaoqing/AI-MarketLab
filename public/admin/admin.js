@@ -8,6 +8,12 @@ const names = {
 };
 const sources = {csdn:"CSDN", zhihu:"知乎", tencent:"腾讯", juejin:"掘金", blog:"博客", github:"GitHub", direct:"直接 / 未识别"};
 const channels = {feishu:"飞书", weixin:"个人微信", wecom:"企业微信"};
+const trialStates = {queued:"待发送", sent:"已受理", unknown:"结果未知", rejected:"已拒绝", cancelled:"已取消", expired:"已过期"};
+const trialClock = new Intl.DateTimeFormat("zh-CN", {
+  timeZone:"Asia/Shanghai", year:"numeric", month:"2-digit", day:"2-digit",
+  hour:"2-digit", minute:"2-digit", second:"2-digit", hourCycle:"h23",
+});
+const trialTime = ms => Number.isFinite(ms) && ms > 0 ? trialClock.format(ms) : "—";
 const clock = new Intl.DateTimeFormat("zh-CN", {timeZone:"Asia/Shanghai",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
 const time = ms => ms ? clock.format(new Date(Number(ms))) : "—";
 const fmt = value => value.toLocaleString("zh-CN");
@@ -122,6 +128,12 @@ function renderDelivery({queues, deliveries, nextAlarm}) {
   table("deliveries","投递",["渠道","已受理","结果未知","拒绝","无数据"],grouped(deliveries,"channel").map(([ch,rows]) =>
     [channels[ch] || ch,...["sent","unknown","rejected","no_data"].map(s=>sum(rows,r=>r.state===s))]));
 }
+function renderTrials(trials) {
+  const rows = Array.isArray(trials) ? trials.slice(0,30) : [];
+  table("trials","定时试推",["试推编号","渠道","状态","计划时间","结果时间"],
+    rows.map(({id,channel,state,due,updated}) => [id,channels[channel] || channel,
+      trialStates[state] || "结果未知",trialTime(due),state === "queued" ? "—" : trialTime(updated)]));
+}
 function renderReport(report) {
   const valid = report && report.d === today;
   status(today + " · 北京时间", false, "today");
@@ -142,7 +154,7 @@ function lock() {
   login.hidden = false;
   today = "";
   for (const id of ["stats","range","trend","daily","sources","features","queues","active","alarm",
-    "deliveries","today","mode","summary","automatic","receipt"]) byId(id).replaceChildren();
+    "deliveries","trials","today","mode","summary","automatic","receipt"]) byId(id).replaceChildren();
 }
 async function post(op, body) {
   const response = await fetch("/api/admin/" + op, {
@@ -168,6 +180,7 @@ async function load() {
   status((data.start === today ? today : data.start + " 至 " + today) + " · 北京时间", false, "range");
   renderUsage(data);
   renderDelivery(data);
+  renderTrials(data.trials);
   renderReport(data.report);
   status(data.automatic ? "已配置自动取数。没有正式版时，任务将尝试获取收盘指数摘要。" :
     "尚未配置自动取数。请在计划发送前上传当日正式版。",false,"automatic");

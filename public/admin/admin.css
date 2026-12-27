@@ -52,6 +52,7 @@ th{background:var(--bg);font-weight:550;color:#48566e;position:sticky;top:0;z-in
 tr>:first-child{text-align:left;position:sticky;left:0}
 tr>th:first-child{z-index:2}
 tr:hover td{background:#f8faff}
+#trials td:first-child{font-family:ui-monospace,monospace}
 summary{font-size:13px;color:#214fbd;font-weight:550;padding:10px 0 0}
 .empty{padding:22px 0;text-align:center;color:var(--sub);font-size:14px}
 #trend{margin-top:12px}
@@ -96,6 +97,15 @@ body:has(dialog[open]){overflow:hidden}
   .stats dl:nth-child(n){border:0;padding:0}
   .stats dl:nth-child(even){border-left:1px solid var(--line);padding-left:16px}
   th,td{padding:8px;font-size:12px}
+  #trials thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #trials :is(table,tbody){display:block}
+  #trials tbody tr{display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:1px solid var(--line);padding:5px 0}
+  #trials td{border:0;padding:4px;position:static}
+  #trials td:nth-child(2){text-align:center}
+  #trials td:nth-child(3){font-weight:600}
+  #trials td:nth-child(n+4){grid-column:1/-1;display:flex;justify-content:space-between}
+  #trials td:nth-child(4)::before{content:"计划时间";color:var(--sub)}
+  #trials td:nth-child(5)::before{content:"结果时间";color:var(--sub)}
   .bars{height:81px}
   #upload>*{width:100%}
   #file{font-size:14px}
