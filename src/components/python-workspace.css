@@ -141,3 +141,16 @@
   .py-switch button svg { display:none }
   .py-pages span { width:100%;order:-1;text-align:center }
 }
+
+/* Text changes after copy or while running inside fixed action slots. */
+.py-editor-actions { display:grid;grid-template-columns:80px 132px 116px;margin-left:auto }
+.py-workspace button.py-copy-output { min-width:144px }
+.py-idea .py-actions button { min-width:138px }
+@container python (max-width:540px) {
+  .py-editor-actions { width:100%;grid-template-columns:1fr 1.68fr 1.46fr }
+  .py-editor-actions button { white-space:nowrap }
+}
+@container python (max-width:390px) {
+  .py-editor-actions button svg,.py-idea .py-actions button svg { display:none }
+  .py-idea .py-actions button { min-width:118px }
+}

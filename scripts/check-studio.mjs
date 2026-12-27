@@ -1,5 +1,59 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+async function verifyTemplateLayout(dialog) {
+  const share = dialog.getByRole("button", { name: "分享模板", exact: true });
+  const load = dialog.getByRole("button", { name: "载入 Python 工作台", exact: true });
+  const switchToLive = dialog.getByRole("button", {name:"换成真实行情",exact:true});
+  const buttons = [share, load, switchToLive];
+  const centers = () => Promise.all(buttons.map(button => button.evaluate(el => {
+    const {x, y, width, height} = el.getBoundingClientRect();
+    const cx = x + width/2, cy = y + height/2;
+    return {cx, cy, clickable: el.contains(document.elementFromPoint(cx, cy))};
+  })));
+  const copy = dialog.getByRole("button", {name:"复制代码", exact:true});
+  const copyBounds = await copy.boundingBox();
+  const positions = await centers();
+  assert(positions.every(p => p.clickable));
+  const choices = dialog.getByRole("group", {name:"选择场景模板"});
+  const charts = new Set();
+  for (const [key, title, indicator] of [
+    ["average", "双均线", "MA10"],
+    ["volume", "成交量观察", "量比"],
+    ["drawdown", "回撤分析", "回撤"],
+    ["returns", "收益分布", "频数"],
+    ["strategy", "策略练习", "策略净值"],
+    ["export", "导出表格", "demo.xlsx"],
+  ]) {
+    await choices.getByText(title, {exact:true}).click();
+    assert.deepEqual(await copy.boundingBox(), copyBounds, title + " copy position changed");
+    const preview = dialog.locator('[data-preview="' + key + '"]');
+    assert((await preview.innerText()).includes(indicator), key + " should display its computation");
+    if (key !== "export") {
+      const slider = preview.getByRole("slider");
+      await slider.press("Home");
+      assert.equal(await slider.getAttribute("aria-valuenow"), "1");
+      await slider.press("End");
+      const svg = await slider.locator("svg").innerHTML();
+      assert(!svg.includes("NaN"));
+      charts.add(svg);
+    } else {
+      assert.equal(await preview.locator("tbody tr").count(), 30);
+    }
+    await dialog.locator(".studio-body").evaluate(el => el.scrollTop = el.scrollHeight);
+    assert.deepEqual(await centers(), positions, title + " actions moved while scrolling");
+    await share.click();
+    assert.equal(await dialog.evaluate(() => navigator.clipboard.readText()),
+      "https://quantdash-marketlab.pages.dev/?template=" + (key === "average" ? "average10" : key));
+    assert.deepEqual(await centers(), positions, title + " actions moved after sharing");
+    assert(await dialog.locator(".studio-body").evaluate(el => el.scrollWidth <= el.clientWidth+1));
+    await preview.getByText("原始 K 线", {exact:true}).click();
+    await preview.getByRole("slider", {name:"选择 K 线"}).waitFor();
+    assert.deepEqual(await centers(), positions, title + " actions moved in raw data view");
+  }
+  assert.equal(charts.size, 5, "each analysis must render its own result");
+  await choices.getByText("双均线", {exact:true}).click();
+}
+
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
 });
@@ -57,6 +111,7 @@ try {
     await dialog.getByText("分享模板").click();
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()),
       "https://quantdash-marketlab.pages.dev/?template=average10");
+    await verifyTemplateLayout(dialog);
     await dialog.getByText("换成真实行情").click();
     const bounds = await dialog.boundingBox();
     assert.equal(await dialog.locator("tbody").count(), 0);

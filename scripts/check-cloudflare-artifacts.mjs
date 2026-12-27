@@ -18,6 +18,12 @@ assert.ok(worker.includes(release.releaseId));
 const jsName = (await readdir(root + '/assets')).find(name => /^index-.*\.js$/.test(name));
 assert.ok((await readFile(root + '/assets/' + jsName, 'utf8')).includes(release.releaseId));
 console.log('Artifact routing, static security headers, immutable caching and frontend/API release versions: passed (' + release.releaseId + ').');
+for (const path of ['/api/subscriptions/list','/api/admin/login','/api/admin/dashboard']) assert.ok(invokesWorker(path));
+for (const path of ['/admin/index.html','/admin/admin.js','/admin/admin.css']) {
+  assert.equal(invokesWorker(path), false);
+  const content = await readFile(root + path, 'utf8');
+  assert.ok(content.length > 0 && !/LAB_MASTER|LAB_ADMIN_HASH|RECAP_API_KEY|lab-event/.test(content));
+}
 const review = await readFile(root + '/review/index.html', 'utf8');
 assert.ok(review.includes('合成教学样例') && review.includes('id="sec17"') && review.includes('id="schedule"'));
 assert.ok(!review.includes('<script>'));

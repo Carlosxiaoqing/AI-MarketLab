@@ -49,7 +49,7 @@ const next = `
     <button type="button" data-schedule aria-haspopup="dialog" hidden>定时推送</button>
   </div>
   <small role="status"></small>
-  <p class="privacy">本页操作统计仅上报动作与来源标签，不收集搜索词、凭据或推送设置。支持 DNT 与 GPC。<button type="button" id="privacy" hidden>关闭本浏览器的操作统计</button></p>
+  <p class="privacy">操作统计只含功能、操作和来源，支持 DNT 与 GPC。订阅凭据由服务端加密保存，搜索词、凭据和验证码均不进入统计。<button type="button" id="privacy" hidden>关闭本浏览器的操作统计</button></p>
 </section>`;
 const toc = report.match(/<aside>(.*?)<\/aside>/)[1];
 const [primary, appendix] = toc.replace(/<b>.*?<\/b>/, '').split('<hr>');

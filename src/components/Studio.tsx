@@ -1,4 +1,6 @@
 import { PriceBars, displayTime } from "./PriceBars";
+import { TemplatePreview } from "./TemplatePreview";
+import { decodeBars } from "../services/research";
 import { sample } from "./Launchpad";
 import { AssistantHub } from "./AssistantHub";
 import { useEffect, useRef, useState } from "react";
@@ -39,7 +41,7 @@ const templates = (days:number) => [
     "volume",
     "成交量观察",
     "对照此前五日平均成交量",
-    'df["ratio"] = df.volume / df.volume.shift().rolling(5).mean()',
+    'df["ratio"] = df.volume / df.volume.shift().rolling(5).mean().replace(0, float("nan"))',
   ],
   [
     "returns",
@@ -66,6 +68,7 @@ const preview = {
   low: sample.map(b=>b.low), close: sample.map(b=>b.close),
   volume: sample.map(b=>b.volume),
 };
+const sampleBars = sample.map((bar, i) => ({ ...bar, timestamp: preview.timestamp[i] }));
 const snapshot = [{symbol:"DEMO", timestamp:preview.timestamp[29],
   last_price:sample[29].close,prev_close:sample[28].close,volume:sample[29].volume}];
 const labels: Record<string,string> = {timestamp:"时间戳",symbol:"代码",open:"开盘",high:"最高",low:"最低",close:"收盘",volume:"成交量",prev_close:"昨收",last_price:"最新价"};
@@ -99,6 +102,7 @@ export function Studio({
   const [analysis, setAnalysis] = useState(initial.startsWith("real:") ? initial.slice(5).replace(/^average10$/,"average") : "");
   const [id, choose] = useState(analysis ? "api" :
     initial === "api" || initial === "ai" || examples.some(x=>x[0]===initial) ? initial : "average");
+  const scene = useRef(id === "api" || id === "ai" ? "average" : id);
   const content = useRef<HTMLDivElement>(null);
   useEffect(()=>{content.current?.scrollTo(0,0)},[id]);
   useEffect(()=>{
@@ -117,15 +121,16 @@ export function Studio({
   const [msg, say] = useState(""),
     [busy, setBusy] = useState(false);
   useEffect(() => {
-    if (msg !== "已复制") return;
+    if (msg !== "已复制" && !msg.startsWith("剪贴板")) return;
     const timer = window.setTimeout(() => say(""), 2400);
     return () => window.clearTimeout(timer);
   }, [msg]);
   const request = useRef<QuantDashMarketClient | null>(null);
   useEffect(() => {
     trackLab("open", id);
+    if (id !== "api" && id !== "ai") scene.current = id;
     return () => request.current?.dispose();
-  }, []);
+  }, [id]);
   useEffect(() => {
     request.current?.dispose();
     request.current = null;
@@ -196,11 +201,13 @@ export function Studio({
       const start = performance.now(),
         data = await c.playground(mode, params);
       if (request.current !== c) return;
-      if (
-        !data ||
-        (quote ? !Array.isArray(data) : !Array.isArray(data.timestamp))
-      )
-        throw new MarketApiError(422);
+      if (quote) {
+        if (!Array.isArray(data) || !data.length || data.some(row => !row || typeof row.symbol !== "string"))
+          throw new MarketApiError(422);
+      } else {
+        // Reject incomplete or duplicate points before graphing or exporting the same rows.
+        try { decodeBars(data); } catch { throw new MarketApiError(422); }
+      }
       show({ data, ms: Math.round(performance.now() - start) });
       setView("表格");
       trackLab("query", "api");
@@ -235,7 +242,7 @@ export function Studio({
               .filter((k) => Array.isArray(data[k]))
               .map((k) => [k, data[k][i]]),
           ),
-        );
+        ).sort((a: { timestamp:number }, b: { timestamp:number }) => a.timestamp - b.timestamp);
   const columns = quote
     ? ["symbol", "timestamp", "last_price", "prev_close", "volume"]
     : ["timestamp", "open", "high", "low", "close", "volume"];
@@ -249,7 +256,7 @@ export function Studio({
     trackLab("load", id);
     load(base + item[3] + "\nprint(df.tail(10))",shareId);
   }
-  const share = <button className="studio-text" onClick={()=>copy("https://quantdash-marketlab.pages.dev/?template="+shareId)}>
+  const share = <button className="studio-text studio-share" onClick={()=>copy("https://quantdash-marketlab.pages.dev/?template="+shareId)}>
     <Share2 size={15}/>{ai?"分享工具页":"分享模板"}
   </button>;
   return (
@@ -273,7 +280,7 @@ export function Studio({
             <button key={page} id={"studio-tab-"+page} role="tab"
               aria-selected={activePage===page} tabIndex={activePage===page ? 0 : -1}
               aria-controls="studio-content"
-              onClick={()=>{if (page!==activePage) choose(page)}}>
+              onClick={()=>{if (page!==activePage) choose(page === "average" ? scene.current : page)}}>
               <Icon size={16} aria-hidden/>{label}
             </button>
           ))}
@@ -308,11 +315,11 @@ export function Studio({
                 <span className="studio-badge"><CandlestickChart size={15}/>模拟数据 · 30 根日线</span>
               </div>
               <p className="studio-muted mt-1 text-sm md:hidden">{item[2]}</p>
-              <PriceBars bars={sample.map((bar,i)=>({...bar,timestamp:preview.timestamp[i]}))} />
-              <div className="studio-row">
-                <h3 className="inline-flex items-center gap-2"><Terminal size={16}/>Python 片段</h3>
-                <button className="studio-text" onClick={()=>copy(item[3])}><Copy size={14}/>复制代码</button>
-              </div>
+              <TemplatePreview key={id} id={id} title={item[1]} days={days} bars={sampleBars}
+                action={<button className="studio-text" onClick={()=>copy(item[3])}>
+                  <Copy size={14}/>复制代码
+                </button>}/>
+              <h3 className="mb-2 inline-flex items-center gap-2"><Terminal size={16}/>Python 片段</h3>
               <pre className="studio-code">{item[3]}</pre>
             </section>
           </div>
@@ -327,6 +334,18 @@ export function Studio({
                 </button>)}
               </div>
             </div>
+            <div className="studio-tabs studio-views" role="group" aria-label="选择查看方式">
+              {["表格", "JSON", "Python", "curl", "JavaScript"].map((t) => (
+                <button
+                  key={t}
+                  aria-pressed={view===t}
+                  onClick={() => setView(t)}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+
             <fieldset
               disabled={busy}
               className="studio-param-grid grid grid-cols-2 sm:grid-cols-5"
@@ -408,7 +427,7 @@ export function Studio({
                   {examples.map(([key,title])=><option key={key} value={key}>{title}{key==="average" ? " 5 / "+days : ""}</option>)}
                 </select>
               </label>
-              <button className="lab-primary" onClick={()=>load(realCode(),"")}>载入查询结果 · {selected[1]} →</button>
+              <button className="lab-primary" onClick={()=>{trackLab("load", selected[0]);load(realCode(),"")}}>载入查询结果 · {selected[1]} →</button>
 
               {selected[0]==="average" && (result ? rows.length : count)<days && <span>{days} 期均线至少需要 {days} 根 K 线。</span>}
             </div>}
@@ -422,30 +441,15 @@ export function Studio({
                 </div>
               </div>
             )}
-            <div className="studio-tabs studio-views" role="group" aria-label="选择查看方式">
-              {["表格", "JSON", "Python", "curl", "JavaScript"].map((t) => (
-                <button
-                  key={t}
-                  aria-pressed={view===t}
-                  onClick={() => setView(t)}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
-
             {snippet[view] ? (
               <div>
-                <pre className="studio-code my-3">
-                  {snippet[view]}
-                </pre>
-                <button
-                  className="lab-secondary"
-                  onClick={() => copy(snippet[view])}
-                >
-                  <Copy size={14} />
-                  复制代码
-                </button>
+                <div className="studio-row">
+                  <span className="studio-muted text-xs">{demo ? "以下代码调用真实接口，需个人 Key" : "使用环境变量读取 Key"}</span>
+                  <button className="studio-text" onClick={() => copy(snippet[view])}>
+                    <Copy size={14} />复制代码
+                  </button>
+                </div>
+                <pre className="studio-code">{snippet[view]}</pre>
               </div>
             ) : !data ? (
               <p className="studio-empty" aria-live="polite">
@@ -459,7 +463,8 @@ export function Studio({
               <>
                 {!demo && result && <p className="studio-badge mt-3" role="status">真实行情 · {symbol} · {rows.length} 条 · {result.ms} ms</p>}
                 {!quote && (
-                  <PriceBars key={result ? "live" : "demo"} bars={rows} />
+                  result ? <TemplatePreview key={selected[0] + analysis} id={selected[0]} title={selected[1]}
+                    days={days} live bars={rows} initialRaw={!analysis} /> : <PriceBars bars={rows} />
                 )}
                 <div className="studio-results mt-3 max-h-60" tabIndex={0} role="region" aria-label="行情明细">
                   <table>
@@ -491,14 +496,16 @@ export function Studio({
             )}
           </section>
         )}
-        <div className="studio-row mt-3">
+      </div>
+      <footer className="lab-actions studio-footer">
+        <div role="status" className="studio-toast">{denied && msg.includes("无权访问") ? "" : msg}</div>
+        <div className="studio-utils">
           {share}
           {api && !unbound && !demo && <button className="studio-text" onClick={openKey}>管理 Key</button>}
+          {unbound && <a className="studio-text" href={signup} onClick={()=>trackLab("signup",id)}
+            target="_blank" rel="noreferrer">获取 Key <ArrowUpRight size={15}/></a>}
         </div>
-      </div>
-      <footer className="lab-actions shrink-0 px-3 pt-3 sm:px-6">
-        <div role="status" className="studio-feedback empty:hidden">{denied && msg.includes("无权访问")?"":msg}</div>
-        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+        <div className="studio-launch">
           {!api && !ai && <>
             <button className="lab-primary" onClick={loadDemo}><Play size={15}/>载入 Python 工作台</button>
             <button className="lab-secondary" onClick={switchToReal}>换成真实行情</button>
@@ -509,10 +516,6 @@ export function Studio({
             {busy?"查询中…":unbound?"绑定个人 Key":"运行查询"}
           </button>}
           {ai && <button className="lab-secondary" onClick={()=>choose("api")}>体验 API</button>}
-          {unbound && <a className="studio-text max-sm:mx-auto sm:order-first sm:mr-auto"
-            href={signup} onClick={()=>trackLab("signup",id)} target="_blank" rel="noreferrer">
-            获取 Key <ArrowUpRight size={15}/>
-          </a>}
         </div>
       </footer>
     </dialog>

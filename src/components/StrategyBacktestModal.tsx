@@ -44,18 +44,18 @@ export const StrategyBacktestModal: React.FC<StrategyBacktestModalProps> = ({
         onKeyDown={(event) => {
           if (event.key === 'Escape') onClose();
           if (event.key === 'Tab') {
-            const elements = Array.from(dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled), textarea, [tabindex="0"]') || []);
+            const elements = Array.from(dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled), textarea, summary, [tabindex="0"]') || []);
             const first = elements[0], last = elements.at(-1);
             if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog.current)) { event.preventDefault(); last?.focus(); }
             if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
           }
         }}
-        className="bg-white border border-[#dbe1ea] rounded-2xl w-full max-w-5xl max-h-[94dvh] flex flex-col shadow-2xl outline-none">
+        className="bg-white border border-[#dbe1ea] rounded-2xl w-full max-w-5xl h-[min(850px,94dvh)] flex flex-col shadow-2xl outline-none">
         <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[#e1e5eb]">
           <div><h2 className="text-base font-bold text-[#192333]">策略教学回测</h2><p className="text-xs text-[#566276] mt-1">仅做历史行情模拟，不连接券商，不会产生真实买卖 · {stock.name} ({stock.symbol}) · {interval} · <span className={result.dataMode === 'market' ? 'text-[#255ad4]' : 'text-amber-800'}>{DATA_MODE_LABELS[result.dataMode]}</span></p></div>
           <button onClick={onClose} aria-label="关闭回测" className="p-2 rounded-lg hover:bg-[#f1f5ff]"><X className="w-5 h-5" /></button>
         </div>
-        <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-5">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] p-4 sm:p-5 space-y-5">
           <StrategyCarousel heading={<p className="text-xs text-[#566276] pt-2">选择策略，查看规则、收益与成交记录</p>} label="回测策略选择" selectedKey={template.id}>
             {STRATEGY_TEMPLATES.map((item) => <button key={item.id} onClick={() => { setSelectedId(item.id); setHover(null); }}
               aria-pressed={item.id === template.id}
@@ -63,18 +63,18 @@ export const StrategyBacktestModal: React.FC<StrategyBacktestModalProps> = ({
               <span className="text-xs text-[#255ad4]">{item.badge} · {item.difficulty}</span><strong className="block text-sm text-[#192333] mt-2">{item.title}</strong>
             </button>)}
           </StrategyCarousel>
+          <div className="backtest-switch" role="group" aria-label="回测视图">
+            {(['backtest', 'trades', 'code'] as const).map((tab) => <button key={tab} aria-pressed={activeTab === tab} onClick={() => setActiveTab(tab)}
+              className={`rounded-lg ${activeTab === tab ? 'bg-[#255ad4] text-white' : 'bg-[#f0f3f7] text-[#334158]'}`}>
+              {{ backtest: '收益曲线与指标', trades: '成交明细 (' + result.trades.length + ')', code: 'Python 源码' }[tab]}
+            </button>)}
+          </div>
           <div className="rounded-xl border border-[#e1e5eb] bg-[#f8f9fb] p-4 space-y-2">
             <h3 className="text-sm font-bold text-[#192333]">{template.title}</h3>
             <p className="text-xs text-[#334158] leading-relaxed">{template.principle}</p>
             <p className="text-xs text-amber-800">{template.caveat}</p>
           </div>
           {dataStale && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">行情暂时无法更新，当前显示上次数据。</p>}
-          <div className="flex flex-wrap gap-2 text-xs">
-            {(['backtest', 'trades', 'code'] as const).map((tab) => <button key={tab} onClick={() => setActiveTab(tab)}
-              className={`px-3 py-2 rounded-lg ${activeTab === tab ? 'bg-[#255ad4] text-white' : 'bg-[#f0f3f7] text-[#334158]'}`}>
-              {{ backtest: '收益曲线与指标', trades: '成交明细 (' + result.trades.length + ')', code: 'Python 源码' }[tab]}
-            </button>)}
-          </div>
           {activeTab === 'backtest' && (summary ? <div className="space-y-4">
               <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
               {[
@@ -92,7 +92,7 @@ export const StrategyBacktestModal: React.FC<StrategyBacktestModalProps> = ({
                 <span className="text-[#606d82]">{dates[current]}</span>
               </div>
               <svg viewBox={`0 0 ${width} ${height}`} className="w-full" role="img" aria-label="策略与持有基准收益曲线"
-                onMouseLeave={() => setHover(null)} onMouseMove={(event) => {
+                onPointerLeave={() => setHover(null)} onPointerMove={(event) => {
                   const rect = event.currentTarget.getBoundingClientRect(), svgX = (event.clientX - rect.left) / rect.width * width;
                   setHover(Math.max(0, Math.min(dates.length - 1, Math.round((svgX - left) / (width - left - right) * (dates.length - 1)))));
                 }}>
@@ -122,7 +122,7 @@ export const StrategyBacktestModal: React.FC<StrategyBacktestModalProps> = ({
             <div className="space-y-2 pt-3">{result.logs.map((line, i) => <p key={i}>{line}</p>)}</div>
           </details>
         </div>
-        <div className="px-5 py-3 border-t border-[#e1e5eb] flex justify-end">
+        <div className="shrink-0 px-5 py-3 border-t border-[#e1e5eb] flex justify-end">
           <button onClick={() => { onClose(); onOpenCodeDrawer(python); }} className="px-4 py-2 rounded-lg bg-[#255ad4] hover:bg-[#1b47ae] text-white text-xs flex items-center gap-2"><Code2 className="w-4 h-4" />载入 Python 编辑器</button>
         </div>
       </div>

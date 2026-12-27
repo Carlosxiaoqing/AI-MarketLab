@@ -50,11 +50,16 @@ export function AssistantHub({copy}:{copy:(text:string)=>void}) {
         <div className="studio-switch my-3" role="group" aria-label="选择安装环境">
           {(Object.keys(install) as (keyof typeof install)[]).map(k=><button key={k} aria-pressed={tool===k} onClick={()=>select(k)}>{k}</button>)}
         </div>
-        {tool==="Codex" && <p className="mb-2 text-sm studio-muted">推荐通过 GitHub 插件市场安装</p>}
-        {tool==="VS Code"? <><p className="mb-3 text-sm studio-muted">{install[tool]}</p>
-          <a className="lab-primary" target="_blank" rel="noreferrer" href={root+"quantdash-mcp#在-vs-code-中安装"}>打开 MCP 安装页 <ArrowUpRight size={16}/></a></> :
-          <><pre className="studio-code mb-3">{install[tool]}</pre>
-          <button className="lab-secondary" onClick={()=>{ copy(install[tool]); trackLab("install","ai"); }}><Copy size={15}/>复制安装命令</button></>}
+        <div className="studio-install">
+          {tool==="VS Code" ? <a className="lab-secondary" target="_blank" rel="noreferrer"
+            href={root+"quantdash-mcp#在-vs-code-中安装"}>打开 MCP 安装页 <ArrowUpRight size={16}/></a> :
+            <button className="lab-secondary" onClick={()=>{copy(install[tool]);trackLab("install","ai");}}>
+              <Copy size={15}/>复制安装命令
+            </button>}
+          {tool==="VS Code" ? <p className="studio-muted text-sm">{install[tool]}</p> :
+            <pre className="studio-code">{install[tool]}</pre>}
+          {tool==="Codex" && <p className="text-sm studio-muted">推荐通过 GitHub 插件市场安装</p>}
+        </div>
         {tool==="Codex" && <details className="mt-4 border-t border-[#e1e5eb] pt-3 text-sm leading-6 studio-muted">
           <summary>自动更新与版本检查</summary>
           <p className="mt-2">支持后台刷新的 Codex 会在启动后检查 GitHub 更新。新开会话使用新版。手动下载的 ZIP 需单独更新。</p>
@@ -69,8 +74,8 @@ export function AssistantHub({copy}:{copy:(text:string)=>void}) {
           <select id="studio-skill" className="studio-field mt-3 block w-full" value={selected} onChange={e=>set(Number(e.target.value))}>
             {skills.map(([key,label],i)=><option key={key} value={i}>{label}</option>)}
           </select>
+        <button className="lab-primary mt-3" onClick={()=>copy(task)}><Copy size={15}/>复制提示词</button>
         <p className="studio-prompt" aria-live="polite">{task}</p>
-        <button className="lab-primary" onClick={()=>copy(task)}><Copy size={15}/>复制提示词</button>
         <div className="mt-4 flex flex-wrap gap-x-4 border-t border-[#e1e5eb] pt-2">
           <a className={link} href={root+"quantdash-skills/tree/main/skills/"+slug} target="_blank" rel="noreferrer">{title}说明</a>
           {channels.tencent[slug] && <a className={link} href={"https://skillhub.cn/skills/user_4b50b63b/quantdash-"+slug} target="_blank" rel="noreferrer">腾讯 SkillHub ↗</a>}

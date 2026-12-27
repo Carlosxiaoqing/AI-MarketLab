@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "quantdash-marketlab-recap",
+  "main": "deploy/recap-worker.ts",
+  "compatibility_date": "2026-10-20",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "durable_objects": {
+    "bindings": [{ "name": "LAB", "class_name": "LabState" }]
+  },
+  "migrations": [{ "tag": "lab-v1", "new_sqlite_classes": ["LabState"] }]
+}

@@ -38,4 +38,4 @@ await writeFile('dist-cloudflare/_headers', headers);
 await writeFile('dist-cloudflare/_routes.json', JSON.stringify(routes, null, 2) + '\n');
 await writeFile('dist-cloudflare/release.json', JSON.stringify({ releaseId, runtimeVersion: runtime.version }) + '\n');
 console.log('静态资源直达 Pages；API 使用 Worker，版本 ' + releaseId);
-console.log('浏览器 Python 版已构建；执行在访问者设备，未启用服务端执行或账号登录。');
+console.log('Python 在访客设备运行，运营看板需管理员登录。');

@@ -5,6 +5,7 @@ import { StockSymbol, MarketType } from '../types/stock';
 import { ALL_SUPPORTED_STOCKS, searchStocksInstant, searchStocksOnline, resolveStockSymbol } from '../services/quantdashService';
 import {
   applyBoardFilter,
+  parseAShareSymbol,
   boardOverrideMessage,
   classifyStockBoard,
   type AShareBoardFilter,
@@ -32,7 +33,7 @@ export const StockSearchSelector: React.FC<StockSearchSelectorProps> = ({
   const [boardFilter, setBoardFilter] = useState<AShareBoardFilter>('all');
   const [boardHint, setBoardHint] = useState<string | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
 
   // Close dropdown on outside click
@@ -46,10 +47,14 @@ export const StockSearchSelector: React.FC<StockSearchSelectorProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  // Normalize exchange prefixes before asking the lookup service. Invalid names
+  // must not become synthetic Shenzhen tickers when a search returns no rows.
+  const term = searchTerm.trim();
+  const canonical = /^(?:SH|SZ|BJ)/i.test(term) ? parseAShareSymbol(term)?.symbol || term : term;
   // Instant local search + debounced abortable online search
   useEffect(() => {
-    const trimmed = searchTerm.trim();
-    if (!trimmed) {
+    const trimmed = canonical;
+    if (!isOpen || !trimmed) {
       setSearchResults(ALL_SUPPORTED_STOCKS);
       setIsSearching(false);
       return;
@@ -87,7 +92,7 @@ export const StockSearchSelector: React.FC<StockSearchSelectorProps> = ({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [searchTerm]);
+  }, [canonical, isOpen]);
 
   const showBoardFilter = marketFilter === 'ALL' || marketFilter === 'CN';
   const activeBoardFilter: AShareBoardFilter = showBoardFilter ? boardFilter : 'all';
@@ -114,36 +119,36 @@ export const StockSearchSelector: React.FC<StockSearchSelectorProps> = ({
     onSelectStock(selected);
     setIsOpen(false);
     setSearchTerm('');
+    triggerRef.current?.focus({ preventScroll: true });
   };
 
   const handleSelect = (stock: StockSymbol) => {
     selectStock(stock);
   };
 
+  const direct = /^(?:\d{6}(?:\.(?:SH|SZ|BJ))?|\d{5}(?:\.HK)?|[a-z]{1,5})$/i.test(canonical)
+    ? resolveStockSymbol(canonical) : null;
+  const candidate = filteredStocks[0] || (direct && (marketFilter === 'ALL' || direct.market === marketFilter)
+    && (activeBoardFilter === 'all' || parseAShareSymbol(canonical)) ? direct : null);
   const handleQueryCurrentInput = () => {
-    const term = searchTerm.trim();
-    if (!term) return;
-
-    // A complete code is never rejected by the current board filter.
-    if (filteredStocks.length > 0) {
-      selectStock(filteredStocks[0], true);
-    } else {
-      const resolved = resolveStockSymbol(term);
-      selectStock(resolved, true);
-    }
+    if (term && candidate) selectStock(candidate, true);
   };
 
   return (
-    <div className="relative min-w-0 w-full lg:w-auto lg:max-w-full" ref={dropdownRef}>
+    <div className="relative min-w-0 w-full lg:w-auto lg:max-w-full" ref={dropdownRef}
+      onKeyDown={event => {
+        if (!isOpen || event.key !== 'Escape' || event.nativeEvent.isComposing) return;
+        event.preventDefault();
+        setIsOpen(false);
+        triggerRef.current?.focus({ preventScroll: true });
+      }}>
       {/* Search Trigger Bar */}
       <div className="flex flex-wrap items-center gap-2">
         <button
+          ref={triggerRef}
           aria-expanded={isOpen}
           title="搜索或切换股票"
-          onClick={() => {
-            setIsOpen(!isOpen);
-            setTimeout(() => inputRef.current?.focus(), 50);
-          }}
+          onClick={() => setIsOpen(!isOpen)}
           className="flex items-center gap-2 sm:gap-3 px-3 py-2.5 bg-white hover:bg-[#f7f8fa] border border-[#e1e5eb] hover:border-[#a3b9ee] aria-expanded:border-[#255ad4] aria-expanded:ring-3 aria-expanded:ring-[#255ad4]/10 rounded-xl text-left transition-colors cursor-pointer w-full sm:w-auto max-w-full justify-between"
         >
           <Search aria-hidden="true" className="shrink-0 w-4 h-4 text-[#255ad4]" />
@@ -229,12 +234,11 @@ export const StockSearchSelector: React.FC<StockSearchSelectorProps> = ({
             <div className="relative">
               <Search className="w-4 h-4 text-[#556379] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
-                ref={inputRef}
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter') handleQueryCurrentInput();
+                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) handleQueryCurrentInput();
                 }}
                 aria-label="搜索股票代码、名称或拼音"
                 placeholder="股票代码、名称或拼音"
@@ -242,8 +246,9 @@ export const StockSearchSelector: React.FC<StockSearchSelectorProps> = ({
                 autoFocus
               />
               <button
+                disabled={!term || !candidate}
                 onClick={handleQueryCurrentInput}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 px-3 py-2 rounded-lg bg-[#255ad4] hover:bg-[#1c48b4] text-white text-xs font-medium flex items-center gap-1 cursor-pointer transition-colors"
+                className="disabled:opacity-50 disabled:cursor-not-allowed absolute right-1.5 top-1/2 -translate-y-1/2 px-3 py-2 rounded-lg bg-[#255ad4] hover:bg-[#1c48b4] text-white text-xs font-medium flex items-center gap-1 cursor-pointer transition-colors"
               >
                 <span>查询</span>
                 <ArrowRight className="w-3 h-3" />
@@ -347,7 +352,7 @@ export const StockSearchSelector: React.FC<StockSearchSelectorProps> = ({
             })}
 
             {/* Custom direct query row */}
-            {searchTerm.trim().length > 0 && (
+            {term && candidate && (
               <div className="p-2 border-t border-[#e1e5eb]">
                 <button
                   onClick={handleQueryCurrentInput}

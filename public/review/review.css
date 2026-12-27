@@ -141,7 +141,54 @@ dialog::backdrop{background:#19233366}
 .review-heading{position:sticky;top:0;padding:18px 0 12px;background:white;z-index:2}
 .review-heading h2{margin:0;font-size:21px}
 .review-heading button{font-size:25px;line-height:1;padding:0;width:40px;border-color:transparent}
-#schedule-desc{margin:0 0 20px}
+/* The content scrolls independently so changing channels never moves the action. */
+#schedule[open]{display:flex;flex-direction:column;padding:0;height:min(654px,94dvh);max-height:94dvh;overflow:hidden}
+#schedule .review-heading{flex:none;padding:15px var(--gutter);border-bottom:1px solid var(--line)}
+#schedule{--gutter:24px;line-height:1.55}
+#setup{display:flex;flex-direction:column;flex:1;min-height:0}
+.schedule-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:18px var(--gutter);scroll-padding-block:12px}
+#schedule-desc{font-size:14px;color:#39465a;margin:0 0 18px}
+#settings{padding:0;border:0;margin:0;min-inline-size:0}
+#settings[disabled]{opacity:.68}
+#settings .fields.single{grid-template-columns:minmax(0,1fr)}
+#time-note,#provider-help,#verify-note,#access-note{font-size:13px;margin-top:7px;color:#586475}
+#time-note{margin-bottom:18px}
+#access-note{padding-top:12px;border-top:1px solid var(--line);margin-top:14px}
+#provider-help a{white-space:nowrap}
+#schedule button:disabled{opacity:.55}
+#already,#alternate{padding-inline:0;background:transparent;border:0;color:var(--accent)}
+#already:hover,#alternate:hover{text-decoration:underline;text-underline-offset:4px}
+#already{margin-top:4px;font-size:13px}
+#alternate{color:var(--sub)}
+#code{letter-spacing:.15em}
+#code::placeholder{letter-spacing:0}
+#latest{margin:5px 0 0;color:var(--sub);font-size:13px}
+#manage .actions{gap:10px}
+#remove{color:#ac313d}
+#replace-note{padding:8px 12px;font-size:13px;margin:8px 0 0}
+#delete-note{margin:0}
+.schedule-bottom{flex:none;border-top:1px solid var(--line);padding:13px var(--gutter) max(env(safe-area-inset-bottom),13px)}
+.schedule-actions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.schedule-actions button{min-height:44px}
+#submit-setup{min-width:128px}
+#submit-setup.danger{background:#b3313c;border-color:#b3313c}
+#schedule-status{margin:0 0 8px;overflow-wrap:anywhere}
+#schedule-status.error{color:#af2737}
+#schedule .hint{margin-top:0}
+#local-guide>a{font-size:14px}
+@media(max-width:600px){
+  #schedule{--gutter:17px}
+  #schedule[open]{height:min(760px,94dvh)}
+  #schedule .fields{gap:10px}
+  #schedule-desc,#time-note{margin-bottom:13px}
+  #schedule .review-heading{padding-block:9px}
+  .schedule-body{padding-block:13px}
+  #manage .actions button{flex:1 1 auto;padding-inline:9px}
+}
+@media(max-height:510px){
+  #schedule .review-heading{padding-block:4px}
+  .schedule-bottom{padding-block:6px}
+}
 dialog pre,.hint,#task{font-size:14px;background:var(--bg);border-radius:12px;padding:14px 16px;white-space:pre-wrap;overflow-wrap:anywhere;color:#354157}
 dialog pre{font:13px/1.65 ui-monospace,monospace;user-select:all;margin-bottom:8px}
 .fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
