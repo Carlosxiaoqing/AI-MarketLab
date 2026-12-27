@@ -390,8 +390,8 @@ export default function App() {
             <h1 className="text-2xl font-semibold">行情数据</h1>
             {!apiKey && <button type="button" onClick={() => setIsKeyModalOpen(true)} className="lab-secondary">连接真实行情</button>}
             {apiKey && <div className="flex flex-wrap items-center gap-3 text-sm">
-              <span className="text-[#586963]">{apiSource}</span>
-              <button type="button" aria-pressed={isAutoPolling} onClick={() => setIsAutoPolling(value => !value)} className="text-teal-700 underline underline-offset-2">{isAutoPolling ? '暂停自动刷新' : '开启每分钟自动刷新'}</button>
+              <span className="text-[#566277]">{apiSource}</span>
+              <button type="button" aria-pressed={isAutoPolling} onClick={() => setIsAutoPolling(value => !value)} className="text-[var(--accent)] underline underline-offset-2">{isAutoPolling ? '暂停自动刷新' : '开启每分钟自动刷新'}</button>
               {quoteError && <span role="status" className="text-amber-800">{quoteError}</span>}
             </div>}
           </section>
@@ -399,21 +399,21 @@ export default function App() {
             <StockSearchSelector hasApiKey={Boolean(apiKey)} currentStock={currentStock} onSelectStock={handleSelectStock} isLoading={isLoading} />
             <div className="flex flex-wrap items-center gap-2">
               {isInReviewBasket(basket, currentStock.symbol) ? (
-                <button type="button" onClick={() => removeBasket(currentStock.symbol)} className="rounded-lg border border-emerald-500/40 bg-teal-50 px-3 py-1.5 text-xs text-teal-700 hover:bg-teal-100">
+                <button type="button" onClick={() => removeBasket(currentStock.symbol)} className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs text-[var(--accent)] hover:bg-blue-100">
                   已在本次复盘
                 </button>
               ) : (
-                <button type="button" onClick={() => addBasket(currentStock)} className="rounded-lg border border-[#d9e2df] px-3 py-1.5 text-xs text-[#25342f] hover:bg-[#e7f5f1]">
+                <button type="button" onClick={() => addBasket(currentStock)} className="rounded-lg border border-[#dbe1ea] px-3 py-1.5 text-xs text-[#232e41] hover:bg-[#eef3ff]">
                   加入本次复盘
                 </button>
               )}
               {asAShare(currentStock) && (
-                <button type="button" onClick={() => openUnusualForItem(currentStock)} className="rounded-lg border border-[#d9e2df] px-3 py-1.5 text-xs text-[#25342f] hover:bg-[#e7f5f1]">
+                <button type="button" onClick={() => openUnusualForItem(currentStock)} className="rounded-lg border border-[#dbe1ea] px-3 py-1.5 text-xs text-[#232e41] hover:bg-[#eef3ff]">
                   查看异动空间
                 </button>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-xs tabular-nums text-[#586963]">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-xs tabular-nums text-[#566277]">
               <span>开盘 {hasConfirmedQuote(currentStock) && currentStock.open > 0 ? currentStock.open.toFixed(2) : '--'}</span>
               <span>最高 {hasConfirmedQuote(currentStock) && currentStock.high > 0 ? currentStock.high.toFixed(2) : '--'}</span>
               <span>最低 {hasConfirmedQuote(currentStock) && currentStock.low > 0 ? currentStock.low.toFixed(2) : '--'}</span>
@@ -472,7 +472,7 @@ export default function App() {
             <summary>统计与隐私</summary>
           <p>仅上报预设的功能、操作和来源标签。不记录 Key、持仓、搜索词或代码。支持 DNT 和 GPC。</p>
           {metricsOff() ? <p>当前浏览器已停用操作统计。</p> :
-            <button className="py-3 text-teal-700" onClick={e=>{
+            <button className="py-3 text-[var(--accent)]" onClick={e=>{
               try { localStorage.setItem("qd_no_metrics","1"); e.currentTarget.textContent="已关闭操作统计"; }
               catch { e.currentTarget.textContent="无法保存，请开启浏览器 DNT 或 GPC"; }
             }}>关闭当前浏览器的操作统计</button>}

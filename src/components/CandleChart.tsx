@@ -512,12 +512,12 @@ export const CandleChart: React.FC<CandleChartProps> = ({
   return (
     <div
       ref={containerRef}
-      className={`bg-white border border-[#dfe6e3] rounded-2xl text-[#172521] min-w-0 ${
+      className={`bg-white border border-[#e1e5eb] rounded-2xl text-[#192333] min-w-0 ${
         isFullscreen ? 'fixed inset-2 sm:inset-4 z-50 overflow-auto shadow-xl' : 'relative overflow-hidden'
       }`}
     >
       {/* Chart Control Toolbar */}
-      <div className="chart-toolbar flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-3 sm:px-4 py-3 border-b border-[#dfe6e3]">
+      <div className="chart-toolbar flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-3 sm:px-4 py-3 border-b border-[#e1e5eb]">
         {/* Left: Timeframe Tabs */}
         <div role="group" aria-label="行情周期" className="market-periods flex w-full items-center gap-0.5 overflow-x-auto">
           {[
@@ -542,8 +542,8 @@ export const CandleChart: React.FC<CandleChartProps> = ({
                 onClick={() => onChangeInterval(tab.id as KlineInterval)}
                 className={`shrink-0 px-3 py-2 text-[13px] font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
                   isSelected
-                    ? 'bg-[#087d6b] text-white font-semibold'
-                    : 'text-[#586b64] hover:text-[#086353] hover:bg-[#eaf3f0]'
+                    ? 'bg-[#255ad4] text-white font-semibold'
+                    : 'text-[#556379] hover:text-[#2049ad] hover:bg-[#f1f4f9]'
                 }`}
               >
                 {tab.id === 'timeline' && <Activity className="w-3.5 h-3.5" />}
@@ -557,15 +557,15 @@ export const CandleChart: React.FC<CandleChartProps> = ({
         {!isTimeline ? (
           <div className="flex flex-wrap items-center gap-2 text-xs">
             {/* Chart Style Switcher (Candle vs Line) */}
-            <div className="flex flex-wrap items-center gap-0.5 bg-[#f1f5f4] p-1 rounded-lg">
-              <span className="text-[#66756f] text-[11px] px-1.5">图形</span>
+            <div className="flex flex-wrap items-center gap-0.5 bg-[#f1f4f8] p-1 rounded-lg">
+              <span className="text-[#657084] text-[11px] px-1.5">图形</span>
               <button
                 aria-pressed={chartStyle === 'candle'}
                 onClick={() => setChartStyle('candle')}
                 className={`px-2 py-1.5 text-xs rounded-md font-medium transition-colors cursor-pointer flex items-center gap-1 ${
                   chartStyle === 'candle'
-                    ? 'bg-white text-[#087d6b] shadow-xs font-semibold'
-                    : 'text-[#586b64] hover:text-[#086353]'
+                    ? 'bg-white text-[#255ad4] shadow-xs font-semibold'
+                    : 'text-[#556379] hover:text-[#2049ad]'
                 }`}
                 title="标准蜡烛K线图（含开高低收柱体与上下影线）"
               >
@@ -577,8 +577,8 @@ export const CandleChart: React.FC<CandleChartProps> = ({
                 onClick={() => setChartStyle('line')}
                 className={`px-2 py-1.5 text-xs rounded-md font-medium transition-colors cursor-pointer flex items-center gap-1 ${
                   chartStyle === 'line'
-                    ? 'bg-white text-[#087d6b] shadow-xs font-semibold'
-                    : 'text-[#586b64] hover:text-[#086353]'
+                    ? 'bg-white text-[#255ad4] shadow-xs font-semibold'
+                    : 'text-[#556379] hover:text-[#2049ad]'
                 }`}
                 title="收盘价趋势折线图"
               >
@@ -588,15 +588,15 @@ export const CandleChart: React.FC<CandleChartProps> = ({
             </div>
 
             {/* Main Overlay */}
-            <div className="flex flex-wrap items-center gap-0.5 bg-[#f1f5f4] p-1 rounded-lg">
-              <span className="text-[#66756f] text-[11px] px-1.5">主图</span>
+            <div className="flex flex-wrap items-center gap-0.5 bg-[#f1f4f8] p-1 rounded-lg">
+              <span className="text-[#657084] text-[11px] px-1.5">主图</span>
               {(['MA', 'BOLL', 'NONE'] as MainOverlay[]).map((mo) => (
                 <button
                   key={mo}
                   aria-pressed={mainOverlay === mo}
                   onClick={() => setMainOverlay(mo)}
                   className={`px-2 py-1.5 text-xs rounded-md transition-colors cursor-pointer ${
-                    mainOverlay === mo ? 'bg-white text-[#087d6b] shadow-xs font-semibold' : 'text-[#586b64] hover:text-[#086353]'
+                    mainOverlay === mo ? 'bg-white text-[#255ad4] shadow-xs font-semibold' : 'text-[#556379] hover:text-[#2049ad]'
                   }`}
                 >
                   {mo === 'MA' ? '均线(MA)' : mo === 'BOLL' ? '布林带' : '隐藏'}
@@ -605,15 +605,15 @@ export const CandleChart: React.FC<CandleChartProps> = ({
             </div>
 
             {/* Sub Indicator */}
-            <div className="flex flex-wrap items-center gap-0.5 bg-[#f1f5f4] p-1 rounded-lg">
-              <span className="text-[#66756f] text-[11px] px-1.5">副图</span>
+            <div className="flex flex-wrap items-center gap-0.5 bg-[#f1f4f8] p-1 rounded-lg">
+              <span className="text-[#657084] text-[11px] px-1.5">副图</span>
               {(['MACD', 'RSI', 'VOLUME'] as SubIndicator[]).map((si) => (
                 <button
                   key={si}
                   aria-pressed={subIndicator === si}
                   onClick={() => setSubIndicator(si)}
                   className={`px-2 py-1.5 text-xs rounded-md transition-colors cursor-pointer ${
-                    subIndicator === si ? 'bg-white text-[#087d6b] shadow-xs font-semibold' : 'text-[#586b64] hover:text-[#086353]'
+                    subIndicator === si ? 'bg-white text-[#255ad4] shadow-xs font-semibold' : 'text-[#556379] hover:text-[#2049ad]'
                   }`}
                 >
                   {si === 'MACD' ? 'MACD' : si === 'RSI' ? 'RSI' : '仅成交量'}
@@ -623,16 +623,16 @@ export const CandleChart: React.FC<CandleChartProps> = ({
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs tabular-nums">
-            <span className="flex items-center gap-1.5 text-[#172521]">
-              <span className="w-3 h-0.5 bg-[#087d6b] inline-block"></span>
+            <span className="flex items-center gap-1.5 text-[#192333]">
+              <span className="w-3 h-0.5 bg-[#255ad4] inline-block"></span>
               <span>现价分时线</span>
             </span>
             <span className="flex items-center gap-1.5 text-[#946009]">
               <span className="w-3 h-0.5 bg-[#ae730c] inline-block"></span>
               <span>当日均价线 (VWAP)</span>
             </span>
-            <span className="flex items-center gap-1.5 text-[#586b64]">
-              <span className="w-3 h-0.5 bg-[#85948e] inline-block"></span>
+            <span className="flex items-center gap-1.5 text-[#556379]">
+              <span className="w-3 h-0.5 bg-[#8792a7] inline-block"></span>
               <span>昨收平盘线: {prevClose.toFixed(2)}</span>
             </span>
           </div>
@@ -656,19 +656,19 @@ export const CandleChart: React.FC<CandleChartProps> = ({
               <span
                 className={`hidden sm:inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-lg border font-mono ${
                   active
-                    ? 'text-[#05754a] bg-[#eaf7f3] border-[#c8e8de]'
-                    : 'text-[#586b64] bg-[#f6f8f8] border-[#dfe6e3]'
+                    ? 'text-[#255ad4] bg-[#eef3ff] border-[#d2def8]'
+                    : 'text-[#556379] bg-[#f7f8fa] border-[#e1e5eb]'
                 }`}
                 title={label}
               >
-                <span className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-[#139662]' : 'bg-[#85948e]'}`} />
+                <span className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-[#255ad4]' : 'bg-[#8792a7]'}`} />
                 <span>{label}</span>
               </span>
             );
           })()}
 
 
-          <span className="hidden md:inline text-[11px] text-[#66756f]" title="图表数据来源；与上方报价时间分别显示">
+          <span className="hidden md:inline text-[11px] text-[#657084]" title="图表数据来源；与上方报价时间分别显示">
             {apiSource}
           </span>
 
@@ -677,18 +677,18 @@ export const CandleChart: React.FC<CandleChartProps> = ({
             <button
               onClick={onRefreshNow}
               disabled={isRefreshing}
-              className="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-white hover:bg-[#f6f8f8] border border-[#dfe6e3] text-[#3f554d] hover:text-[#086353] flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-white hover:bg-[#f7f8fa] border border-[#e1e5eb] text-[#425067] hover:text-[#2049ad] flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               title="重新获取报价、K 线与分时数据"
             >
-              <RefreshCw className="w-3.5 h-3.5 text-[#087d6b]" />
+              <RefreshCw className="w-3.5 h-3.5 text-[#255ad4]" />
               <span className="text-[11px]">刷新</span>
             </button>
           )}
 
           {/* Last Updated Timestamp */}
           {lastUpdatedTime && (
-            <span className="hidden xl:inline-flex items-center gap-1 text-[11px] text-[#586b64] font-mono px-2 py-0.5 rounded bg-[#f6f8f8] border border-[#dfe6e3]">
-              <Clock className="w-3 h-3 text-[#66756f]" />
+            <span className="hidden xl:inline-flex items-center gap-1 text-[11px] text-[#556379] font-mono px-2 py-0.5 rounded bg-[#f7f8fa] border border-[#e1e5eb]">
+              <Clock className="w-3 h-3 text-[#657084]" />
               <span title="最近成功拉取图表数据的时间；成交时间以图内时间为准">拉取 {lastUpdatedTime}</span>
             </span>
           )}
@@ -697,10 +697,10 @@ export const CandleChart: React.FC<CandleChartProps> = ({
           {onOpenStrategyModal && (
             <button
               onClick={onOpenStrategyModal}
-              className="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-[#e9f7f3] hover:bg-[#d5f1e8] border border-[#c8e8de] text-[#087d6b] hover:text-[#086353] flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-[#edf3ff] hover:bg-[#dfe9ff] border border-[#d2def8] text-[#255ad4] hover:text-[#2049ad] flex items-center gap-1.5 cursor-pointer transition-colors"
               title="一键运行经典量化策略回测（双均线/RSI布林/价值定投/盘口异动）"
             >
-              <Zap className="w-3.5 h-3.5 text-[#087d6b]" />
+              <Zap className="w-3.5 h-3.5 text-[#255ad4]" />
               <span className="text-[11px]">策略回测</span>
             </button>
           )}
@@ -708,27 +708,27 @@ export const CandleChart: React.FC<CandleChartProps> = ({
           {/* Color Switcher */}
           <button
             onClick={() => setIsChinaColor(!isChinaColor)}
-            className="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-white hover:bg-[#f6f8f8] border border-[#dfe6e3] text-[#3f554d] hover:text-[#086353] flex items-center gap-1.5 cursor-pointer"
+            className="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-white hover:bg-[#f7f8fa] border border-[#e1e5eb] text-[#425067] hover:text-[#2049ad] flex items-center gap-1.5 cursor-pointer"
             title="切换涨跌颜色风格"
           >
-            <Palette className="w-3.5 h-3.5 text-[#586b64]" />
+            <Palette className="w-3.5 h-3.5 text-[#556379]" />
             <span className="text-[11px]">{isChinaColor ? 'A股红涨' : '国际绿涨'}</span>
           </button>
 
           {/* Export CSV */}
           <button
             onClick={handleExportCSV}
-            className="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-white hover:bg-[#f6f8f8] border border-[#dfe6e3] text-[#3f554d] hover:text-[#086353] flex items-center gap-1.5 cursor-pointer"
+            className="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-white hover:bg-[#f7f8fa] border border-[#e1e5eb] text-[#425067] hover:text-[#2049ad] flex items-center gap-1.5 cursor-pointer"
             title="导出数据为 CSV 表格"
           >
-            <Download className="w-3.5 h-3.5 text-[#586b64]" />
+            <Download className="w-3.5 h-3.5 text-[#556379]" />
             <span className="text-[11px]">导出CSV</span>
           </button>
 
           {/* Fullscreen */}
           <button
             onClick={() => setIsFullscreen(!isFullscreen)}
-            className="p-1.5 text-[#586b64] hover:text-[#086353] hover:bg-[#eaf3f0] rounded-lg cursor-pointer"
+            className="p-1.5 text-[#556379] hover:text-[#2049ad] hover:bg-[#f1f4f9] rounded-lg cursor-pointer"
             title={isFullscreen ? '退出全屏' : '全屏看板'}
           >
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -738,52 +738,52 @@ export const CandleChart: React.FC<CandleChartProps> = ({
 
 
       {/* Stats Ribbon */}
-      <div className="px-4 py-2 bg-[#f6f8f8] border-b border-[#dfe6e3] flex flex-wrap items-center justify-between text-xs font-mono tabular-nums gap-y-2 gap-x-4 select-none">
+      <div className="px-4 py-2 bg-[#f7f8fa] border-b border-[#e1e5eb] flex flex-wrap items-center justify-between text-xs font-mono tabular-nums gap-y-2 gap-x-4 select-none">
         {isTimeline && activeMinute ? (
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[#3f554d]">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[#425067]">
             <div className="flex items-center gap-2 shrink-0">
-              <span className="px-1.5 py-0.5 rounded bg-[#eaf7f3] text-[#087d6b] text-[11px] font-semibold border border-[#c8e8de] shrink-0">
+              <span className="px-1.5 py-0.5 rounded bg-[#eef3ff] text-[#255ad4] text-[11px] font-semibold border border-[#d2def8] shrink-0">
                 分时
               </span>
-              <span className="font-mono text-[#233b33] whitespace-nowrap shrink-0 inline-block tabular-nums text-left font-medium">
+              <span className="font-mono text-[#28364c] whitespace-nowrap shrink-0 inline-block tabular-nums text-left font-medium">
                 {tradeDate && /^\d{8}$/.test(tradeDate) ? tradeDate.slice(0,4) + '-' + tradeDate.slice(4,6) + '-' + tradeDate.slice(6,8) + ' ' : ''}{activeMinute.time}
               </span>
             </div>
             <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 font-mono tabular-nums">
               <span className="inline-block whitespace-nowrap text-left">
-                <span className="text-[#66756f] font-sans">现价: </span>
+                <span className="text-[#657084] font-sans">现价: </span>
                 <strong className={activeMinute.changePercent >= 0 ? 'text-[#c93840] font-bold' : 'text-[#05754a] font-bold'}>
                   {activeMinute.price.toFixed(2)}
                 </strong>
               </span>
               <span className="inline-block whitespace-nowrap text-left">
-                <span className="text-[#66756f] font-sans">均价: </span>
+                <span className="text-[#657084] font-sans">均价: </span>
                 <strong className="text-[#946009] font-bold">{activeMinute.hasVwap === false ? '--' : activeMinute.avgPrice.toFixed(2)}</strong>
               </span>
               <span className="inline-block whitespace-nowrap text-left">
-                <span className="text-[#66756f] font-sans">涨跌: </span>
+                <span className="text-[#657084] font-sans">涨跌: </span>
                 <span className={activeMinute.changePercent >= 0 ? 'text-[#c93840]' : 'text-[#05754a]'}>
                   {activeMinute.changePercent >= 0 ? '+' : ''}{activeMinute.change.toFixed(2)} ({activeMinute.changePercent >= 0 ? '+' : ''}{activeMinute.changePercent.toFixed(2)}%)
                 </span>
               </span>
               <span className="inline-block whitespace-nowrap text-left">
-                <span className="text-[#66756f] font-sans">量: </span>
-                <span className="text-[#3f554d]">
+                <span className="text-[#657084] font-sans">量: </span>
+                <span className="text-[#425067]">
                   {formatChartVolume(activeMinute.volume, stock.market, activeMinute.volumeUnit)}
                 </span>
               </span>
 
               {/* Timeline Historical Diff to Latest Price */}
               {historyDiff && (
-                <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-md bg-white border border-[#dfe6e3] text-xs">
-                  <span className="text-[#087d6b] font-sans font-medium flex items-center gap-1">
+                <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-md bg-white border border-[#e1e5eb] text-xs">
+                  <span className="text-[#255ad4] font-sans font-medium flex items-center gap-1">
                     {lockedIndex !== null && <Lock className="w-3 h-3 text-[#946009]" />}
                     <span>距{hasConfirmedQuote(stock) ? '最新报价' : '分时末值'}:</span>
                   </span>
                   <strong className={historyDiff.isUp ? 'text-[#c93840] font-bold' : 'text-[#05754a] font-bold'}>
                     {historyDiff.diffSign}{historyDiff.priceDiff.toFixed(2)} ({historyDiff.diffSign}{historyDiff.percentDiff.toFixed(2)}%)
                   </strong>
-                  <span className="text-[#586b64] text-[11px]">
+                  <span className="text-[#556379] text-[11px]">
                     (跨越 {historyDiff.barsCount} 分钟)
                   </span>
                   {lockedIndex !== null && (
@@ -804,58 +804,58 @@ export const CandleChart: React.FC<CandleChartProps> = ({
             </div>
           </div>
         ) : activeBar ? (
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[#3f554d]">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[#425067]">
             <div className="flex items-center gap-2 shrink-0">
-              <span className="px-1.5 py-0.5 rounded bg-[#eaf7f3] text-[#087d6b] text-[11px] font-semibold border border-[#c8e8de] shrink-0">
+              <span className="px-1.5 py-0.5 rounded bg-[#eef3ff] text-[#255ad4] text-[11px] font-semibold border border-[#d2def8] shrink-0">
                 {interval.toUpperCase()} {chartStyle === 'candle' ? '蜡烛' : '折线'}
               </span>
-              <span className="font-mono text-[#233b33] whitespace-nowrap shrink-0 inline-block tabular-nums text-left font-medium">
+              <span className="font-mono text-[#28364c] whitespace-nowrap shrink-0 inline-block tabular-nums text-left font-medium">
                 {activeBar.date}
               </span>
             </div>
             <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5 font-mono tabular-nums">
               <span className="inline-block whitespace-nowrap text-left">
-                <span className="text-[#66756f] font-sans">开: </span>
-                <strong className="text-[#172521]">{activeBar.open.toFixed(2)}</strong>
+                <span className="text-[#657084] font-sans">开: </span>
+                <strong className="text-[#192333]">{activeBar.open.toFixed(2)}</strong>
               </span>
               <span className="inline-block whitespace-nowrap text-left">
-                <span className="text-[#66756f] font-sans">高: </span>
-                <strong className="text-[#172521]">{activeBar.high.toFixed(2)}</strong>
+                <span className="text-[#657084] font-sans">高: </span>
+                <strong className="text-[#192333]">{activeBar.high.toFixed(2)}</strong>
               </span>
               <span className="inline-block whitespace-nowrap text-left">
-                <span className="text-[#66756f] font-sans">低: </span>
-                <strong className="text-[#172521]">{activeBar.low.toFixed(2)}</strong>
+                <span className="text-[#657084] font-sans">低: </span>
+                <strong className="text-[#192333]">{activeBar.low.toFixed(2)}</strong>
               </span>
               <span className="inline-block whitespace-nowrap text-left">
-                <span className="text-[#66756f] font-sans">收: </span>
+                <span className="text-[#657084] font-sans">收: </span>
                 <strong className={activeBarPercent >= 0 ? 'text-[#c93840]' : 'text-[#05754a]'}>
                   {activeBar.close.toFixed(2)}
                 </strong>
               </span>
               <span className="inline-block whitespace-nowrap text-left">
-                <span className="text-[#66756f] font-sans">{activeChange?.basis === 'previousClose' ? '较前收: ' : '较开盘: '}</span>
+                <span className="text-[#657084] font-sans">{activeChange?.basis === 'previousClose' ? '较前收: ' : '较开盘: '}</span>
                 <span className={activeBarPercent >= 0 ? 'text-[#c93840]' : 'text-[#05754a]'}>
                   {activeBarPercent >= 0 ? '+' : ''}{activeBarChange.toFixed(2)} ({activeBarPercent >= 0 ? '+' : ''}{activeBarPercent.toFixed(2)}%)
                 </span>
               </span>
               <span className="inline-block whitespace-nowrap text-left">
-                <span className="text-[#66756f] font-sans">量: </span>
-                <span className="text-[#3f554d]">
+                <span className="text-[#657084] font-sans">量: </span>
+                <span className="text-[#425067]">
                   {formatChartVolume(activeBar.volume, stock.market, activeBar.volumeUnit)}
                 </span>
               </span>
 
               {/* K-line Historical Diff to Latest Price */}
               {historyDiff && (
-                <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-md bg-white border border-[#dfe6e3] text-xs">
-                  <span className="text-[#087d6b] font-sans font-medium flex items-center gap-1">
+                <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-md bg-white border border-[#e1e5eb] text-xs">
+                  <span className="text-[#255ad4] font-sans font-medium flex items-center gap-1">
                     {lockedIndex !== null && <Lock className="w-3 h-3 text-[#946009]" />}
                     <span>距{hasConfirmedQuote(stock) ? '最新报价' : '末根收盘'}:</span>
                   </span>
                   <strong className={historyDiff.isUp ? 'text-[#c93840] font-bold' : 'text-[#05754a] font-bold'}>
                     {historyDiff.diffSign}{historyDiff.priceDiff.toFixed(2)} ({historyDiff.diffSign}{historyDiff.percentDiff.toFixed(2)}%)
                   </strong>
-                  <span className="text-[#586b64] text-[11px]">
+                  <span className="text-[#556379] text-[11px]">
                     (距今 {historyDiff.barsCount} 根K线)
                   </span>
                   {lockedIndex !== null && (
@@ -891,13 +891,13 @@ export const CandleChart: React.FC<CandleChartProps> = ({
             {mainOverlay === 'BOLL' && (
               <>
                 <span className="text-[#946009]">UPPER: {activeBar.bollUpper?.toFixed(2) ?? '-'}</span>
-                <span className="text-[#3f554d]">MID: {activeBar.bollMid?.toFixed(2) ?? '-'}</span>
+                <span className="text-[#425067]">MID: {activeBar.bollMid?.toFixed(2) ?? '-'}</span>
                 <span className="text-[#186ba3]">LOWER: {activeBar.bollLower?.toFixed(2) ?? '-'}</span>
               </>
             )}
             {subIndicator === 'MACD' && (
               <>
-                <span className="text-[#087d6b]">DIF: {activeBar.dif?.toFixed(3) ?? '-'}</span>
+                <span className="text-[#255ad4]">DIF: {activeBar.dif?.toFixed(3) ?? '-'}</span>
                 <span className="text-[#946009]">DEA: {activeBar.dea?.toFixed(3) ?? '-'}</span>
                 <span className={(activeBar.macd ?? 0) >= 0 ? 'text-[#c93840]' : 'text-[#05754a]'}>
                   MACD: {activeBar.macd?.toFixed(3) ?? '-'}
@@ -913,13 +913,13 @@ export const CandleChart: React.FC<CandleChartProps> = ({
       {/* Loading Overlay: Only for cold initial load when no bars exist yet */}
       {isLoading && (isTimeline ? timelinePoints.length === 0 : liveBars.length === 0) && (
         <div className="absolute inset-0 bg-white/95 z-30 flex flex-col items-center justify-center gap-3">
-          <div className="flex items-center gap-2 text-[#087d6b]">
+          <div className="flex items-center gap-2 text-[#255ad4]">
             <Loader2 className="w-6 h-6 animate-spin" />
-            <span className="text-sm font-semibold text-[#172521]">
+            <span className="text-sm font-semibold text-[#192333]">
               正在获取【{stock.name} ({stock.symbol})】行情...
             </span>
           </div>
-          <span className="text-xs text-[#586b64] font-mono">
+          <span className="text-xs text-[#556379] font-mono">
             正在尝试可用行情来源，请稍候
           </span>
         </div>
@@ -927,14 +927,14 @@ export const CandleChart: React.FC<CandleChartProps> = ({
 
         {!isLoading && (isTimeline ? timelinePoints.length === 0 : liveBars.length === 0) && (
           <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-white text-center px-4">
-            <span className="text-base font-semibold text-[#172521]">{hasApiKey ? '暂时没有可显示的行情数据' : '先设置行情 Key，再加载体验数据'}</span>
-            <span className="max-w-md text-[13px] leading-relaxed text-[#586b64]">
+            <span className="text-base font-semibold text-[#192333]">{hasApiKey ? '暂时没有可显示的行情数据' : '先设置行情 Key，再加载体验数据'}</span>
+            <span className="max-w-md text-[13px] leading-relaxed text-[#556379]">
               {hasApiKey
                 ? `免费 A 股建议先选择日K；分钟K或实时快照可能没有权限。接口反馈：${apiSource || '暂无'}`
                 : '设置 Key 后会加载当前标的。刷新页面后需要重新输入，行情范围取决于套餐权限。'}
             </span>
-            <span className="text-xs text-[#66756f]">{isAutoPolling ? '自动刷新已开启。' : '自动刷新默认关闭；查询范围受当前套餐支持。'}</span>
-            <button onClick={onRefreshNow} disabled={isRefreshing} className="rounded-xl bg-[#087d6b] hover:bg-[#066853] px-5 py-2.5 text-sm font-medium text-white disabled:opacity-50">
+            <span className="text-xs text-[#657084]">{isAutoPolling ? '自动刷新已开启。' : '自动刷新默认关闭；查询范围受当前套餐支持。'}</span>
+            <button onClick={onRefreshNow} disabled={isRefreshing} className="rounded-xl bg-[#255ad4] hover:bg-[#1c48b4] px-5 py-2.5 text-sm font-medium text-white disabled:opacity-50">
               {isRefreshing ? '正在查询…' : hasApiKey ? '手动查询一次' : '设置行情 Key'}
             </button>
           </div>
@@ -948,8 +948,8 @@ export const CandleChart: React.FC<CandleChartProps> = ({
         >
           <defs>
             <linearGradient id="timelineGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#087d6b" stopOpacity="0.14" />
-              <stop offset="100%" stopColor="#087d6b" stopOpacity="0.0" />
+              <stop offset="0%" stopColor="#255ad4" stopOpacity="0.14" />
+              <stop offset="100%" stopColor="#255ad4" stopOpacity="0.0" />
             </linearGradient>
           </defs>
 
@@ -965,13 +965,13 @@ export const CandleChart: React.FC<CandleChartProps> = ({
                 y1={paddingTop}
                 x2={svgWidth - paddingRight}
                 y2={paddingTop}
-                stroke="#e1e9e6"
+                stroke="#e4e9f1"
                 strokeDasharray="2 2"
               />
               <text x={svgWidth - paddingRight + 6} y={paddingTop + 3} fill="#d64049" fontSize="10" fontFamily="monospace">
                 +{maxDevPct.toFixed(2)}%
               </text>
-              <text x={svgWidth - paddingRight + 45} y={paddingTop + 3} fill="#5b7068" fontSize="10" fontFamily="monospace">
+              <text x={svgWidth - paddingRight + 45} y={paddingTop + 3} fill="#5b687e" fontSize="10" fontFamily="monospace">
                 {timelineYMax.toFixed(2)}
               </text>
 
@@ -981,14 +981,14 @@ export const CandleChart: React.FC<CandleChartProps> = ({
                 y1={getTimelineYPrice(prevClose)}
                 x2={svgWidth - paddingRight}
                 y2={getTimelineYPrice(prevClose)}
-                stroke="#90a39d"
+                stroke="#9aa6bb"
                 strokeDasharray="3 3"
                 strokeWidth="1"
               />
               <text
                 x={svgWidth - paddingRight + 6}
                 y={getTimelineYPrice(prevClose) + 3}
-                fill="#627970"
+                fill="#606e85"
                 fontSize="10"
                 fontFamily="monospace"
               >
@@ -997,7 +997,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
               <text
                 x={svgWidth - paddingRight + 45}
                 y={getTimelineYPrice(prevClose) + 3}
-                fill="#627970"
+                fill="#606e85"
                 fontSize="10"
                 fontFamily="monospace"
               >
@@ -1010,13 +1010,13 @@ export const CandleChart: React.FC<CandleChartProps> = ({
                 y1={upperTimelineH}
                 x2={svgWidth - paddingRight}
                 y2={upperTimelineH}
-                stroke="#e1e9e6"
+                stroke="#e4e9f1"
                 strokeDasharray="2 2"
               />
               <text x={svgWidth - paddingRight + 6} y={upperTimelineH - 2} fill="#0b8c59" fontSize="10" fontFamily="monospace">
                 -{maxDevPct.toFixed(2)}%
               </text>
-              <text x={svgWidth - paddingRight + 45} y={upperTimelineH - 2} fill="#5b7068" fontSize="10" fontFamily="monospace">
+              <text x={svgWidth - paddingRight + 45} y={upperTimelineH - 2} fill="#5b687e" fontSize="10" fontFamily="monospace">
                 {timelineYMin.toFixed(2)}
               </text>
 
@@ -1026,7 +1026,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
                 y1={upperTimelineH + volTimelineH}
                 x2={svgWidth - paddingRight}
                 y2={upperTimelineH + volTimelineH}
-                stroke="#cad8d3"
+                stroke="#d0d7e2"
                 strokeWidth="1"
               />
 
@@ -1040,14 +1040,14 @@ export const CandleChart: React.FC<CandleChartProps> = ({
                       y1={paddingTop}
                       x2={x}
                       y2={upperTimelineH + volTimelineH}
-                      stroke="#e1e9e6"
+                      stroke="#e4e9f1"
                       strokeDasharray="2 2"
                       strokeWidth="0.8"
                     />
                     <text
                       x={x}
                       y={upperTimelineH + volTimelineH + 13}
-                      fill="#5b7068"
+                      fill="#5b687e"
                       fontSize="9.5"
                       fontFamily="monospace"
                       textAnchor={idx === 0 ? 'start' : idx === 4 ? 'end' : 'middle'}
@@ -1090,7 +1090,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
 
               {/* White Price line */}
               {timelinePricePath && (
-                <path d={timelinePricePath} fill="none" stroke="#087d6b" strokeWidth="1.9" strokeLinecap="round" />
+                <path d={timelinePricePath} fill="none" stroke="#255ad4" strokeWidth="1.9" strokeLinecap="round" />
               )}
 
               {/* Interactive Crosshair for Timeline */}
@@ -1101,7 +1101,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
                     y1={paddingTop}
                     x2={getTimelineX(effectiveIndex)}
                     y2={upperTimelineH + volTimelineH}
-                    stroke={lockedIndex === effectiveIndex ? '#99590a' : '#627970'}
+                    stroke={lockedIndex === effectiveIndex ? '#99590a' : '#606e85'}
                     strokeWidth={lockedIndex === effectiveIndex ? '1.5' : '1'}
                     strokeDasharray="3 3"
                   />
@@ -1110,7 +1110,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
                     y1={getTimelineYPrice(timelinePoints[effectiveIndex].price)}
                     x2={svgWidth - paddingRight}
                     y2={getTimelineYPrice(timelinePoints[effectiveIndex].price)}
-                    stroke={lockedIndex === effectiveIndex ? '#99590a' : '#627970'}
+                    stroke={lockedIndex === effectiveIndex ? '#99590a' : '#606e85'}
                     strokeWidth="0.8"
                     strokeDasharray="3 3"
                   />
@@ -1121,8 +1121,8 @@ export const CandleChart: React.FC<CandleChartProps> = ({
                     y={getTimelineYPrice(timelinePoints[effectiveIndex].price) - 9}
                     width={58}
                     height={18}
-                    fill="#173c34"
-                    stroke="#90a39d"
+                    fill="#1f3560"
+                    stroke="#9aa6bb"
                     strokeWidth="0.8"
                     rx="3"
                   />
@@ -1185,11 +1185,11 @@ export const CandleChart: React.FC<CandleChartProps> = ({
                       y1={y}
                       x2={svgWidth - paddingRight}
                       y2={y}
-                      stroke="#e1e9e6"
+                      stroke="#e4e9f1"
                       strokeDasharray="3 3"
                       strokeWidth="0.8"
                     />
-                    <text x={svgWidth - paddingRight + 8} y={y + 3} fill="#5b7068" fontSize="10" fontFamily="monospace">
+                    <text x={svgWidth - paddingRight + 8} y={y + 3} fill="#5b687e" fontSize="10" fontFamily="monospace">
                       {priceVal.toFixed(2)}
                     </text>
                   </g>
@@ -1197,13 +1197,13 @@ export const CandleChart: React.FC<CandleChartProps> = ({
               })}
 
               {/* Dividers */}
-              <line x1={paddingLeft} y1={mainHeight} x2={svgWidth - paddingRight} y2={mainHeight} stroke="#cad8d3" strokeWidth="1" />
+              <line x1={paddingLeft} y1={mainHeight} x2={svgWidth - paddingRight} y2={mainHeight} stroke="#d0d7e2" strokeWidth="1" />
               <line
                 x1={paddingLeft}
                 y1={mainHeight + volumeHeight}
                 x2={svgWidth - paddingRight}
                 y2={mainHeight + volumeHeight}
-                stroke="#cad8d3"
+                stroke="#d0d7e2"
                 strokeWidth="1"
               />
 
@@ -1211,7 +1211,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
               {mainOverlay === 'BOLL' && bollUpperPoints && bollLowerPoints && (
                 <path
                   d={`M ${bollUpperPoints} L ${bollLowerPoints.split(' ').reverse().join(' ')} Z`}
-                  fill="#087d6b"
+                  fill="#255ad4"
                   fillOpacity="0.08"
                 />
               )}
@@ -1221,7 +1221,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
                 <g>
                   {klineAreaPath && <path d={klineAreaPath} fill="url(#timelineGradient)" />}
                   {klineLinePath && (
-                    <path d={klineLinePath} fill="none" stroke="#087d6b" strokeWidth="2" strokeLinecap="round" />
+                    <path d={klineLinePath} fill="none" stroke="#255ad4" strokeWidth="2" strokeLinecap="round" />
                   )}
                 </g>
               )}
@@ -1356,7 +1356,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
               {mainOverlay === 'BOLL' && (
                 <>
                   {bollUpperPoints && <polyline points={bollUpperPoints} fill="none" stroke="#ae730c" strokeWidth="1.2" strokeDasharray="2 2" />}
-                  {bollMidPoints && <polyline points={bollMidPoints} fill="none" stroke="#627970" strokeWidth="1.2" />}
+                  {bollMidPoints && <polyline points={bollMidPoints} fill="none" stroke="#606e85" strokeWidth="1.2" />}
                   {bollLowerPoints && <polyline points={bollLowerPoints} fill="none" stroke="#186ba3" strokeWidth="1.2" strokeDasharray="2 2" />}
                 </>
               )}
@@ -1364,8 +1364,8 @@ export const CandleChart: React.FC<CandleChartProps> = ({
               {/* MACD Lines */}
               {subIndicator === 'MACD' && (
                 <>
-                  <line x1={paddingLeft} y1={getYSub(0)} x2={svgWidth - paddingRight} y2={getYSub(0)} stroke="#90a39d" strokeWidth="0.8" strokeDasharray="2 2" />
-                  {difPoints && <polyline points={difPoints} fill="none" stroke="#087d6b" strokeWidth="1.3" />}
+                  <line x1={paddingLeft} y1={getYSub(0)} x2={svgWidth - paddingRight} y2={getYSub(0)} stroke="#9aa6bb" strokeWidth="0.8" strokeDasharray="2 2" />
+                  {difPoints && <polyline points={difPoints} fill="none" stroke="#255ad4" strokeWidth="1.3" />}
                   {deaPoints && <polyline points={deaPoints} fill="none" stroke="#ae730c" strokeWidth="1.3" />}
                 </>
               )}
@@ -1374,7 +1374,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
               {subIndicator === 'RSI' && (
                 <>
                   <line x1={paddingLeft} y1={getYSub(80)} x2={svgWidth - paddingRight} y2={getYSub(80)} stroke="#d64049" strokeWidth="0.6" strokeDasharray="2 2" />
-                  <line x1={paddingLeft} y1={getYSub(20)} x2={svgWidth - paddingRight} y2={getYSub(20)} stroke="#0b8c59" strokeWidth="0.6" strokeDasharray="2 2" />
+                  <line x1={paddingLeft} y1={getYSub(20)} x2={svgWidth - paddingRight} y2={getYSub(20)} stroke="#7182ab" strokeWidth="0.6" strokeDasharray="2 2" />
                   {rsi6Points && <polyline points={rsi6Points} fill="none" stroke="#ae730c" strokeWidth="1.3" />}
                   {rsi12Points && <polyline points={rsi12Points} fill="none" stroke="#186ba3" strokeWidth="1.3" />}
                   {rsi24Points && <polyline points={rsi24Points} fill="none" stroke="#8055b0" strokeWidth="1.3" />}
@@ -1388,7 +1388,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
                   y1={chartHeight - 20}
                   x2={svgWidth - paddingRight}
                   y2={chartHeight - 20}
-                  stroke="#e1e9e6"
+                  stroke="#e4e9f1"
                   strokeWidth="1"
                 />
                 {xTimeTicks.map((tick, i) => (
@@ -1398,13 +1398,13 @@ export const CandleChart: React.FC<CandleChartProps> = ({
                       y1={chartHeight - 20}
                       x2={tick.x}
                       y2={chartHeight - 15}
-                      stroke="#cad8d3"
+                      stroke="#d0d7e2"
                       strokeWidth="1"
                     />
                     <text
                       x={tick.x}
                       y={chartHeight - 5}
-                      fill="#627970"
+                      fill="#606e85"
                       fontSize="9.5"
                       fontFamily="monospace"
                       textAnchor={i === 0 ? 'start' : i === xTimeTicks.length - 1 ? 'end' : 'middle'}
@@ -1423,7 +1423,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
                     y1={paddingTop}
                     x2={paddingLeft + (effectiveIndex + 0.5) * candleSlotWidth}
                     y2={chartHeight - 20}
-                    stroke={lockedIndex === effectiveIndex ? '#99590a' : '#627970'}
+                    stroke={lockedIndex === effectiveIndex ? '#99590a' : '#606e85'}
                     strokeWidth={lockedIndex === effectiveIndex ? '1.5' : '1'}
                     strokeDasharray="3 3"
                   />
@@ -1432,7 +1432,7 @@ export const CandleChart: React.FC<CandleChartProps> = ({
                     y1={getYPrice(currentBars[effectiveIndex].close)}
                     x2={svgWidth - paddingRight}
                     y2={getYPrice(currentBars[effectiveIndex].close)}
-                    stroke={lockedIndex === effectiveIndex ? '#99590a' : '#627970'}
+                    stroke={lockedIndex === effectiveIndex ? '#99590a' : '#606e85'}
                     strokeWidth="0.8"
                     strokeDasharray="3 3"
                   />
@@ -1441,8 +1441,8 @@ export const CandleChart: React.FC<CandleChartProps> = ({
                     y={getYPrice(currentBars[effectiveIndex].close) - 9}
                     width={58}
                     height={18}
-                    fill="#173c34"
-                    stroke="#90a39d"
+                    fill="#1f3560"
+                    stroke="#9aa6bb"
                     strokeWidth="0.8"
                     rx="3"
                   />
@@ -1494,14 +1494,14 @@ export const CandleChart: React.FC<CandleChartProps> = ({
                     width={116}
                     height={18}
                     fill="#ffffff"
-                    stroke={lockedIndex === effectiveIndex ? '#99590a' : '#087d6b'}
+                    stroke={lockedIndex === effectiveIndex ? '#99590a' : '#255ad4'}
                     strokeWidth="1"
                     rx="3"
                   />
                   <text
                     x={Math.max(paddingLeft, Math.min(svgWidth - paddingRight - 116, paddingLeft + (effectiveIndex + 0.5) * candleSlotWidth - 58)) + 58}
                     y={chartHeight - 7}
-                    fill={lockedIndex === effectiveIndex ? '#99590a' : '#087d6b'}
+                    fill={lockedIndex === effectiveIndex ? '#99590a' : '#255ad4'}
                     fontSize="9.5"
                     fontFamily="monospace"
                     fontWeight="bold"

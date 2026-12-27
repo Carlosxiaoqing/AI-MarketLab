@@ -7,7 +7,7 @@ export function reviewLink() {
 }
 
 export function DailyReviewLink() {
-  return <a href={reviewLink()} target="_blank" rel="noreferrer" className="daily-card">
+  return <a href={reviewLink()} target="_blank" rel="noreferrer" className="daily-card surface">
     <div>
       <strong>A 股每日复盘</strong>
       <p>完整模拟报告 · 无需注册或 Key</p>

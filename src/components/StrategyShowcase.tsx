@@ -44,7 +44,7 @@ export function StrategyShowcase({
         return <article key={template.id} className="pick surface">
           <div className="pick-top"><h4>{template.title}</h4><span>{template.difficulty}</span></div>
           <p>{template.tagline}</p>
-          {stats ? <div className={"pick-result " + (stats.strategyReturnPct >= 0 ? "gain" : "loss")}>
+          {stats ? <div className="pick-result">
             <div><span>回测收益率</span>
               <b className="font-mono">{stats.strategyReturnPct >= 0 ? '+' : ''}{stats.strategyReturnPct.toFixed(1)}%</b>
             </div>

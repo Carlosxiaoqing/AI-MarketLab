@@ -49,43 +49,43 @@ const QuickStartContent: React.FC<Omit<QuickStartModalProps, 'isOpen'>> = ({
   return (
     <ModalFrame titleId="quick-start-title" title="新手指引" closeLabel="关闭新手指引" onClose={onClose}>
       <div className="px-5 pt-5 pb-2 sm:px-6">
-        <div className="mb-2 flex justify-between text-xs text-[#66756f]">
-          <span className="font-medium text-[#087d6b]">第 {step} / {steps.length} 步</span>
+        <div className="mb-2 flex justify-between text-xs text-[#657084]">
+          <span className="font-medium text-[#255ad4]">第 {step} / {steps.length} 步</span>
           <span>可随时跳过</span>
         </div>
         <div aria-hidden="true" className="flex gap-1.5">
           {steps.map((_, index) => (
-            <span key={index} className={index < step ? 'h-1 flex-1 rounded-full bg-[#087d6b]' : 'h-1 flex-1 rounded-full bg-[#dfe6e3]'} />
+            <span key={index} className={index < step ? 'h-1 flex-1 rounded-full bg-[#255ad4]' : 'h-1 flex-1 rounded-full bg-[#e1e5eb]'} />
           ))}
         </div>
 
         <div className="pt-6 pb-3 sm:min-h-48">
           <div aria-live="polite" aria-atomic="true">
             <h3 className="text-xl leading-snug font-semibold">{current.title}</h3>
-            <p className="mt-2 text-sm leading-6 text-[#586963]">{current.body}</p>
+            <p className="mt-2 text-sm leading-6 text-[#536074]">{current.body}</p>
           </div>
           {step === 2 && (
-            <div className="mt-4 grid gap-2 text-sm font-medium text-[#087d6b] sm:grid-cols-2">
+            <div className="mt-4 grid gap-2 text-sm font-medium text-[#255ad4] sm:grid-cols-2">
               <a href="https://quantdash.net/" target="_blank" rel="noreferrer"
-                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#edf7f4] px-2 py-2 hover:bg-[#e0f1eb]">
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#eef3ff] px-2 py-2 hover:bg-[#e1eaff]">
                 注册并获取免费 Key <ExternalLink className="size-3.5" aria-hidden="true" />
               </a>
               <button type="button" onClick={onOpenKeyModal}
-                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[#dfe6e3] px-2 py-2 hover:bg-[#f6f8f8]">
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[#e1e5eb] px-2 py-2 hover:bg-[#f7f8fa]">
                 <KeyRound className="size-4" aria-hidden="true" />设置已获取的 Key
               </button>
             </div>
           )}
           {step === 3 && (
             <button type="button" onClick={onGoToPython}
-              className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#edf7f4] px-4 text-sm font-medium text-[#087d6b] hover:bg-[#e0f1eb]">
+              className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#eef3ff] px-4 text-sm font-medium text-[#255ad4] hover:bg-[#e1eaff]">
               打开 AI + Python <ArrowRight className="size-4" aria-hidden="true" />
             </button>
           )}
         </div>
 
-        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-[13px] text-[#586963]">
-          <input type="checkbox" checked={dontRemind} className="size-4 accent-[#087d6b]"
+        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-[13px] text-[#536074]">
+          <input type="checkbox" checked={dontRemind} className="size-4 accent-[#255ad4]"
             onChange={event => {
               setDontRemind(event.target.checked);
               onDontRemindChange(event.target.checked);
@@ -95,12 +95,12 @@ const QuickStartContent: React.FC<Omit<QuickStartModalProps, 'isOpen'>> = ({
         </label>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-[#dfe6e3] px-5 py-4 text-sm sm:px-6">
-        <button type="button" onClick={onClose} className="mr-auto min-h-11 min-w-11 text-left text-[#586963] hover:text-[#087d6b]">
+      <div className="flex flex-wrap items-center gap-2 border-t border-[#e1e5eb] px-5 py-4 text-sm sm:px-6">
+        <button type="button" onClick={onClose} className="mr-auto min-h-11 min-w-11 text-left text-[#536074] hover:text-[#255ad4]">
           跳过
         </button>
         {step > 1 && (
-          <button type="button" onClick={() => setStep(step - 1)} className="min-h-11 rounded-xl px-2 text-[#586963] hover:bg-[#f6f8f8] sm:px-4">
+          <button type="button" onClick={() => setStep(step - 1)} className="min-h-11 rounded-xl px-2 text-[#536074] hover:bg-[#f7f8fa] sm:px-4">
             上一步
           </button>
         )}
@@ -108,7 +108,7 @@ const QuickStartContent: React.FC<Omit<QuickStartModalProps, 'isOpen'>> = ({
           data-initial-focus
           type="button"
           onClick={step < steps.length ? () => setStep(step + 1) : onClose}
-          className="inline-flex min-h-11 w-24 items-center justify-center gap-1.5 rounded-xl bg-[#087d6b] font-medium text-white transition-colors hover:bg-[#066553] sm:w-28"
+          className="inline-flex min-h-11 w-24 items-center justify-center gap-1.5 rounded-xl bg-[#255ad4] font-medium text-white transition-colors hover:bg-[#1d46ab] sm:w-28"
         >
           {step < steps.length
             ? <>下一步 <ArrowRight className="size-4" aria-hidden="true" /></>

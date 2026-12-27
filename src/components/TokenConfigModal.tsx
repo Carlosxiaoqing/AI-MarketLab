@@ -91,7 +91,7 @@ const TokenConfigContent: React.FC<Omit<TokenConfigModalProps, 'isOpen'>> = ({
         <div>
           <div className="mb-2 flex items-center justify-between gap-2">
             <label htmlFor="quantdash-api-key" className="text-sm font-medium">API Key</label>
-            <span className={apiKey ? 'text-xs text-[#087d6b]' : 'text-xs text-[#66756f]'}>
+            <span className={apiKey ? 'text-xs text-[#255ad4]' : 'text-xs text-[#657084]'}>
               {apiKey ? 'Key 已设置' : '当前未设置 Key'}
             </span>
           </div>
@@ -122,7 +122,7 @@ const TokenConfigContent: React.FC<Omit<TokenConfigModalProps, 'isOpen'>> = ({
                 }
               }}
               placeholder="粘贴 API Key"
-              className="min-h-11 w-full rounded-xl border border-[#c8d5d0] bg-white py-2.5 pr-12 pl-3 font-mono text-base placeholder:font-sans placeholder:text-[#66756f] focus:border-[#087d6b] focus:ring-3 focus:ring-[#087d6b]/10 focus:outline-none disabled:bg-[#f6f8f8] aria-invalid:border-rose-600 sm:text-sm"
+              className="min-h-11 w-full rounded-xl border border-[#cbd3df] bg-white py-2.5 pr-12 pl-3 font-mono text-base placeholder:font-sans placeholder:text-[#657084] focus:border-[#255ad4] focus:ring-3 focus:ring-[#255ad4]/10 focus:outline-none disabled:bg-[#f7f8fa] aria-invalid:border-rose-600 sm:text-sm"
             />
             <button
               type="button"
@@ -130,7 +130,7 @@ const TokenConfigContent: React.FC<Omit<TokenConfigModalProps, 'isOpen'>> = ({
               disabled={isValidating}
               aria-label={isKeyVisible ? '隐藏 API Key' : '显示 API Key'}
               aria-pressed={isKeyVisible}
-              className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-[#66756f] hover:text-[#087d6b] disabled:opacity-50"
+              className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-[#657084] hover:text-[#255ad4] disabled:opacity-50"
             >
               {isKeyVisible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
             </button>
@@ -140,8 +140,8 @@ const TokenConfigContent: React.FC<Omit<TokenConfigModalProps, 'isOpen'>> = ({
               {validationError}{apiKey && ' 当前已保存的 Key 未更改。'}
             </p>
           )}
-          <p id="key-config-note" className="mt-3 flex items-start gap-1.5 text-[13px] leading-relaxed text-[#586963]">
-            <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-[#087d6b]" />
+          <p id="key-config-note" className="mt-3 flex items-start gap-1.5 text-[13px] leading-relaxed text-[#536074]">
+            <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-[#255ad4]" />
             Key 仅在当前页面有效，刷新后需重新输入。运行自定义 Python 代码前，需单独授权读取 Key。
           </p>
           <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 text-[13px]">
@@ -149,29 +149,29 @@ const TokenConfigContent: React.FC<Omit<TokenConfigModalProps, 'isOpen'>> = ({
               href="https://quantdash.net/"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-h-11 items-center gap-1 font-medium text-[#087d6b] hover:underline"
+              className="inline-flex min-h-11 items-center gap-1 font-medium text-[#255ad4] hover:underline"
             >
               注册并获取免费 Key <ExternalLink className="size-3.5" aria-hidden="true" />
             </a>
             {apiKey && (
               <button type="button" onClick={handleClear} disabled={isValidating}
-                className="min-h-11 text-[#586963] hover:text-rose-700 disabled:opacity-50">
+                className="min-h-11 text-[#536074] hover:text-rose-700 disabled:opacity-50">
                 清除当前 Key
               </button>
             )}
           </div>
         </div>
 
-        <div className="space-y-1 rounded-xl bg-[#f6f8f8] px-4 py-3 text-[13px] leading-relaxed text-[#586963]">
-          <p className="font-medium text-[#172521]">免费 A 股额度 <span className="font-normal text-[#66756f]">· 以账户权限为准</span></p>
+        <div className="space-y-1 rounded-xl bg-[#f7f8fa] px-4 py-3 text-[13px] leading-relaxed text-[#536074]">
+          <p className="font-medium text-[#192333]">免费 A 股额度 <span className="font-normal text-[#657084]">· 以账户权限为准</span></p>
           <p>日 K 每分钟 10 次，每次 1 只，最多查询近一年。</p>
           <p>实时快照每分钟 10 次，每次最多 5 只。</p>
         </div>
       </div>
 
-      <div className="flex items-center justify-end gap-3 border-t border-[#dfe6e3] px-5 py-4 sm:px-6">
+      <div className="flex items-center justify-end gap-3 border-t border-[#e1e5eb] px-5 py-4 sm:px-6">
         <button type="button" onClick={onClose}
-          className="min-h-11 rounded-xl px-4 text-sm text-[#586963] hover:bg-[#f6f8f8]">
+          className="min-h-11 rounded-xl px-4 text-sm text-[#536074] hover:bg-[#f7f8fa]">
           取消
         </button>
         <button
@@ -179,7 +179,7 @@ const TokenConfigContent: React.FC<Omit<TokenConfigModalProps, 'isOpen'>> = ({
           onClick={() => void handleSave()}
           disabled={savedSuccess || isValidating}
           aria-live="polite"
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#087d6b] px-5 text-sm font-medium text-white transition-colors enabled:hover:bg-[#066553] disabled:cursor-default"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#255ad4] px-5 text-sm font-medium text-white transition-colors enabled:hover:bg-[#1d46ab] disabled:cursor-default"
         >
           {savedSuccess && <Check className="size-4" aria-hidden="true" />}
           {savedSuccess ? '验证通过，已保存' : isValidating ? '正在验证…' : '验证并保存'}

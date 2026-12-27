@@ -28,24 +28,24 @@ export const OrderBookSnapshot: React.FC<OrderBookSnapshotProps> = ({
   const spread = +(bestAsk - bestBid).toFixed(2);
 
   return (
-    <div className="bg-white border border-[#dfe6e3] rounded-2xl p-4 sm:p-5">
+    <div className="bg-white border border-[#e1e5eb] rounded-2xl p-4 sm:p-5">
       {/* Top Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#dfe6e3]">
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#e1e5eb]">
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-[#eaf7f3] text-[#05754a] border border-[#c8e8de]">
+          <div className="p-2 rounded-lg bg-[#eef3ff] text-[#255ad4] border border-[#d2def8]">
             <Activity className="w-5 h-5" />
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <h2 className="text-base font-semibold text-[#172521] tracking-tight">
+              <h2 className="text-base font-semibold text-[#192333] tracking-tight">
                 {stock.name} ({stock.symbol}) 五档盘口观察（进阶）
               </h2>
-              <span className="text-xs px-2 py-0.5 rounded-full border bg-[#eaf7f3] border-[#c8e8de] text-[#05754a] font-mono flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#139662]"></span>
+              <span className="text-xs px-2 py-0.5 rounded-full border bg-[#eef3ff] border-[#d2def8] text-[#255ad4] font-mono flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#386cde]"></span>
                 <span>{orderBook?.timestamp || '实时盘口'}</span>
               </span>
             </div>
-            <p className="text-xs text-[#586b64] mt-0.5">
+            <p className="text-xs text-[#556379] mt-0.5">
               观察挂单深度、买卖力量与价差；单次快照用于观察，不提供历史收益或胜率。
             </p>
           </div>
@@ -54,9 +54,9 @@ export const OrderBookSnapshot: React.FC<OrderBookSnapshotProps> = ({
         <div className="flex items-center gap-3">
           <button
             onClick={onOpenCode}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-[#eaf3f0] text-[#233b33] text-xs border border-[#dfe6e3] transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-[#f1f4f9] text-[#28364c] text-xs border border-[#e1e5eb] transition-colors"
           >
-            <Code className="w-3.5 h-3.5 text-[#05754a]" />
+            <Code className="w-3.5 h-3.5 text-[#255ad4]" />
             <span>载入盘口查询代码</span>
           </button>
         </div>
@@ -68,12 +68,12 @@ export const OrderBookSnapshot: React.FC<OrderBookSnapshotProps> = ({
       </div>
 
       {/* Imbalance & Spread Bar */}
-      <div className="my-4 p-3 bg-[#f6f8f8] border border-[#dfe6e3] rounded-xl">
+      <div className="my-4 p-3 bg-[#f7f8fa] border border-[#e1e5eb] rounded-xl">
         <div className="flex flex-wrap gap-2 items-center justify-between text-xs mb-2">
-          <span className="text-[#05754a] font-medium">
+          <span className="text-[#255ad4] font-medium">
             买盘力量: {bidRatio}% ({totalBidVol.toLocaleString()} 股)
           </span>
-          <span className="text-[#586b64] font-mono text-[11px]">
+          <span className="text-[#556379] font-mono text-[11px]">
             买卖价差 Spread: {spread > 0 ? spread.toFixed(2) : '0.01'} 元
           </span>
           <span className="text-[#c93840] font-medium">
@@ -82,9 +82,9 @@ export const OrderBookSnapshot: React.FC<OrderBookSnapshotProps> = ({
         </div>
 
         {/* Ratio Bar */}
-        <div className="h-2 w-full bg-[#eef3f1] rounded-full overflow-hidden flex">
+        <div className="h-2 w-full bg-[#f0f3f7] rounded-full overflow-hidden flex">
           <div
-            className="h-full bg-[#139662] transition-all duration-300"
+            className="h-full bg-[#386cde] transition-all duration-300"
             style={{ width: `${bidRatio}%` }}
           />
           <div
@@ -97,10 +97,10 @@ export const OrderBookSnapshot: React.FC<OrderBookSnapshotProps> = ({
       {/* 5-Level Order Book Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Sell Book (Asks) */}
-        <div className="bg-[#f6f8f8] border border-[#dfe6e3] rounded-xl p-3">
+        <div className="bg-[#f7f8fa] border border-[#e1e5eb] rounded-xl p-3">
           <div className="text-xs font-semibold text-[#c93840] mb-2.5 flex items-center justify-between">
             <span>卖盘五档 (Asks)</span>
-            <span className="text-[#66756f] text-[11px]">挂单卖出量</span>
+            <span className="text-[#657084] text-[11px]">挂单卖出量</span>
           </div>
 
           <div className="space-y-1.5 font-mono text-xs">
@@ -109,7 +109,7 @@ export const OrderBookSnapshot: React.FC<OrderBookSnapshotProps> = ({
               return (
                 <div
                   key={idx}
-                  className="relative flex items-center justify-between px-2.5 py-1.5 rounded overflow-hidden hover:bg-[#eaf3f0]"
+                  className="relative flex items-center justify-between px-2.5 py-1.5 rounded overflow-hidden hover:bg-[#f1f4f9]"
                 >
                   {/* Depth fill background */}
                   <div
@@ -118,11 +118,11 @@ export const OrderBookSnapshot: React.FC<OrderBookSnapshotProps> = ({
                   />
 
                   <div className="flex items-center gap-3 z-10">
-                    <span className="text-[#66756f] w-10 text-[11px]">{label}</span>
+                    <span className="text-[#657084] w-10 text-[11px]">{label}</span>
                     <span className="text-[#c93840] font-semibold">{ask.price.toFixed(2)}</span>
                   </div>
 
-                  <span className="text-[#3f554d] z-10">{ask.volume.toLocaleString()}</span>
+                  <span className="text-[#425067] z-10">{ask.volume.toLocaleString()}</span>
                 </div>
               );
             })}
@@ -130,10 +130,10 @@ export const OrderBookSnapshot: React.FC<OrderBookSnapshotProps> = ({
         </div>
 
         {/* Buy Book (Bids) */}
-        <div className="bg-[#f6f8f8] border border-[#dfe6e3] rounded-xl p-3">
-          <div className="text-xs font-semibold text-[#05754a] mb-2.5 flex items-center justify-between">
+        <div className="bg-[#f7f8fa] border border-[#e1e5eb] rounded-xl p-3">
+          <div className="text-xs font-semibold text-[#255ad4] mb-2.5 flex items-center justify-between">
             <span>买盘五档 (Bids)</span>
-            <span className="text-[#66756f] text-[11px]">挂单买入量</span>
+            <span className="text-[#657084] text-[11px]">挂单买入量</span>
           </div>
 
           <div className="space-y-1.5 font-mono text-xs">
@@ -142,20 +142,20 @@ export const OrderBookSnapshot: React.FC<OrderBookSnapshotProps> = ({
               return (
                 <div
                   key={idx}
-                  className="relative flex items-center justify-between px-2.5 py-1.5 rounded overflow-hidden hover:bg-[#eaf3f0]"
+                  className="relative flex items-center justify-between px-2.5 py-1.5 rounded overflow-hidden hover:bg-[#f1f4f9]"
                 >
                   {/* Depth fill background */}
                   <div
-                    className="absolute right-0 top-0 bottom-0 bg-[#eaf7f3] pointer-events-none transition-all duration-200"
+                    className="absolute right-0 top-0 bottom-0 bg-[#eef3ff] pointer-events-none transition-all duration-200"
                     style={{ width: `${Math.min(100, Math.round(bid.ratio * 100))}%` }}
                   />
 
                   <div className="flex items-center gap-3 z-10">
-                    <span className="text-[#66756f] w-10 text-[11px]">{label}</span>
-                    <span className="text-[#05754a] font-semibold">{bid.price.toFixed(2)}</span>
+                    <span className="text-[#657084] w-10 text-[11px]">{label}</span>
+                    <span className="text-[#255ad4] font-semibold">{bid.price.toFixed(2)}</span>
                   </div>
 
-                  <span className="text-[#3f554d] z-10">{bid.volume.toLocaleString()}</span>
+                  <span className="text-[#425067] z-10">{bid.volume.toLocaleString()}</span>
                 </div>
               );
             })}

@@ -39,13 +39,13 @@ export function StrategyCarousel({ heading, children, selectedKey, label = '策�
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0">{heading}</div>
         <div className="flex shrink-0 items-center gap-2">
-          <span className="hidden sm:inline text-xs text-[#62716c] mr-1">{children.length} 个策略</span>
+          <span className="hidden sm:inline text-xs text-[#606d82] mr-1">{children.length} 个策略</span>
           <button type="button" aria-label="上一个策略" onClick={() => move(-1)} disabled={!edges.previous}
-            className="rounded-lg border border-[#dae3df] bg-white p-2 text-[#25342f] hover:bg-[#e7f5f1] disabled:opacity-45 disabled:cursor-default focus-visible:outline-2 focus-visible:outline-teal-700">
+            className="rounded-lg border border-[#dbe1ea] bg-white p-2 text-[#283448] hover:bg-[#f1f5ff] disabled:opacity-45 disabled:cursor-default focus-visible:outline-2 focus-visible:outline-[#255ad4]">
             <ChevronLeft className="h-4 w-4" />
           </button>
           <button type="button" aria-label="下一个策略" onClick={() => move(1)} disabled={!edges.next}
-            className="rounded-lg border border-[#dae3df] bg-white p-2 text-[#25342f] hover:bg-[#e7f5f1] disabled:opacity-45 disabled:cursor-default focus-visible:outline-2 focus-visible:outline-teal-700">
+            className="rounded-lg border border-[#dbe1ea] bg-white p-2 text-[#283448] hover:bg-[#f1f5ff] disabled:opacity-45 disabled:cursor-default focus-visible:outline-2 focus-visible:outline-[#255ad4]">
             <ChevronRight className="h-4 w-4" />
           </button>
         </div>

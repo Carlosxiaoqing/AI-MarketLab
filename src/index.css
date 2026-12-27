@@ -36,12 +36,12 @@
   width:min(980px,96vw);
   height:min(820px,90dvh);
   max-height:90dvh;
-  box-shadow:0 18px 65px #112c2526;
+  box-shadow:0 18px 65px #13234226;
 }
 .lab-top { height:68px }
 .lab-scroll { scrollbar-gutter:stable }
 .lab-top button:focus:not(:focus-visible),.lab-studio:focus {outline:none}
-.lab-top button:focus-visible,.lab-top select:focus-visible {outline:2px solid #087d6b;outline-offset:1px}
+.lab-top button:focus-visible,.lab-top select:focus-visible {outline:2px solid var(--accent);outline-offset:1px}
 .lab-actions { padding-bottom:max(1rem,env(safe-area-inset-bottom)) }
 body:has(dialog[open]) { overflow:hidden }
 button:not(:disabled) { cursor:pointer }
@@ -59,16 +59,16 @@ button:not(:disabled) { cursor:pointer }
  .lab-studio footer .lab-primary,.lab-studio footer .lab-secondary {padding:10px 7px}
 }
 .research { overflow-wrap:anywhere; line-height:1.6; padding-bottom:env(safe-area-inset-bottom) }
-.research label { min-width:0; color:#586a65; font-size:12px }
+.research label { min-width:0; color:#566277; font-size:12px }
 .research input,.research select,.research textarea {
   display:block; width:100%; margin-top:.3rem; padding:.6rem;
-  background:#f6f8f7; color:#172521; border:1px solid #d6dfdb;
+  background:#f7f8fa; color:#192333; border:1px solid #d9dfe8;
   border-radius:.55rem; font-size:14px;
 }
-.research a { color:#087060; font-size:13px }
+.research a { color:var(--accent); font-size:13px }
 .research a:hover { text-decoration:underline }
-.research pre { background:#f6f8f7; padding:.85rem; border-radius:.65rem; white-space:pre-wrap; color:#1e4139; font-size:12px; line-height:1.65; margin-top:.6rem }
-.research details { border:1px solid #dfe6e3; border-radius:.75rem; padding:.8rem }
+.research pre { background:#f7f8fa; padding:.85rem; border-radius:.65rem; white-space:pre-wrap; color:#22304b; font-size:12px; line-height:1.65; margin-top:.6rem }
+.research details { border:1px solid #e1e5eb; border-radius:.75rem; padding:.8rem }
 .research summary { cursor:pointer; font-weight:600 }
 .research button { cursor:pointer }
 @media(max-width:640px){.research textarea {font-size:16px}}

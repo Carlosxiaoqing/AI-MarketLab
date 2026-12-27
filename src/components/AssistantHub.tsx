@@ -55,7 +55,7 @@ export function AssistantHub({copy}:{copy:(text:string)=>void}) {
           <a className="lab-primary" target="_blank" rel="noreferrer" href={root+"quantdash-mcp#在-vs-code-中安装"}>打开 MCP 安装页 <ArrowUpRight size={16}/></a></> :
           <><pre className="studio-code mb-3">{install[tool]}</pre>
           <button className="lab-secondary" onClick={()=>{ copy(install[tool]); trackLab("install","ai"); }}><Copy size={15}/>复制安装命令</button></>}
-        {tool==="Codex" && <details className="mt-4 border-t border-[#dfe6e3] pt-3 text-sm leading-6 studio-muted">
+        {tool==="Codex" && <details className="mt-4 border-t border-[#e1e5eb] pt-3 text-sm leading-6 studio-muted">
           <summary>自动更新与版本检查</summary>
           <p className="mt-2">支持后台刷新的 Codex 会在启动后检查 GitHub 更新。新开会话使用新版。手动下载的 ZIP 需单独更新。</p>
           <p className="my-2">把检查提示词粘贴到本机 Codex。若仍是旧版，按提示刷新市场。</p>
@@ -71,7 +71,7 @@ export function AssistantHub({copy}:{copy:(text:string)=>void}) {
           </select>
         <p className="studio-prompt" aria-live="polite">{task}</p>
         <button className="lab-primary" onClick={()=>copy(task)}><Copy size={15}/>复制提示词</button>
-        <div className="mt-4 flex flex-wrap gap-x-4 border-t border-[#dfe6e3] pt-2">
+        <div className="mt-4 flex flex-wrap gap-x-4 border-t border-[#e1e5eb] pt-2">
           <a className={link} href={root+"quantdash-skills/tree/main/skills/"+slug} target="_blank" rel="noreferrer">{title}说明</a>
           {channels.tencent[slug] && <a className={link} href={"https://skillhub.cn/skills/user_4b50b63b/quantdash-"+slug} target="_blank" rel="noreferrer">腾讯 SkillHub ↗</a>}
           {channels.clawhub[slug] && <a className={link} href={"https://clawhub.ai/quantdash-net/quantdash-"+slug} target="_blank" rel="noreferrer">ClawHub ↗</a>}
