@@ -39,6 +39,10 @@ p,pre,#receipt:not(:empty){margin-top:6px}
 #login input{display:block;margin-top:6px;width:100%;font-size:16px;font-weight:400}
 #login input[readonly]{background:var(--bg);color:var(--sub)}
 #dashboard{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.subscription-title{row-gap:2px}
+.subscription-title a{padding:5px 0;font-size:13px;color:var(--accent);text-underline-offset:3px;white-space:nowrap}
+.subscription-title a:hover{text-decoration-thickness:2px}
+#active{margin-left:auto}
 .stats{display:grid;grid-template-columns:repeat(6,1fr);gap:16px}
 .stats dl+dl{border-left:1px solid var(--line);padding-left:20px}
 dt{font-size:13px;color:var(--sub)}
@@ -90,6 +94,8 @@ body:has(dialog[open]){overflow:hidden}
   h1{font-size:23px}h2{font-size:17px}
   #dashboard,.panels{gap:14px}
   .title{align-items:flex-start}
+  .subscription-title a{padding:9px 0}
+  #active{flex-basis:100%}
   .filters{width:100%}
   input,select{font-size:16px}
   select{flex:1}

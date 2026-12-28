@@ -126,9 +126,9 @@
   const primary = $("#submit-setup"), alternate = $("#alternate"), notice = $("#schedule-status");
   const trial = $("#trial"), startTrial = $("#trial-start"), refreshTrial = $("#trial-refresh"), cancelTrial = $("#trial-cancel");
   const labels = Object.fromEntries(Array.from(channel.options, option => [option.value, option.text]));
-  const hints = {
-    weixin: "关注并绑定 Server酱 Turbo，用服务号接收微信消息。",
-    wecom: "在目标企业微信群添加群机器人，复制它的 Webhook。",
+  const localHints = {
+    weixin: "在 Server酱 Turbo 确认微信服务号为接收通道，复制 SendKey。",
+    wecom: "在企业微信内部群的「消息推送」中添加自定义消息推送，复制 Webhook。",
     feishu: "在目标飞书群添加自定义机器人。若启用关键词，加入 QuantDash。",
   };
   const localKeys = {
@@ -207,11 +207,12 @@
     $("#local-guide").hidden = !local;
     commands.hidden = true;
     $("#commands [role=status]").textContent = "";
-    $("#target-label").textContent = provider === "weixin" ? "Server酱 SendKey" : labels[provider] + "群机器人 Webhook";
-    target.placeholder = provider === "weixin" ? "SCT 开头的 SendKey" : "粘贴完整的 https:// 地址";
-    $("#provider-help span").textContent = hints[provider];
-    $("#provider-help a").hidden = provider !== "weixin";
-    $("#credential").textContent = hints[provider] + "在本机设置 " + localKeys[provider] + "。";
+    $("#target-label").textContent = provider === "weixin" ? "AppKey 或 SendKey" : labels[provider] + "群 Webhook";
+    target.placeholder = provider === "weixin" ? "粘贴 SCT 开头的密钥" : "粘贴完整的 https:// 地址";
+    for (const guide of document.querySelectorAll("#provider-help [data-provider]")) {
+      guide.hidden = guide.dataset.provider !== provider;
+    }
+    $("#credential").textContent = localHints[provider] + "在本机设置 " + localKeys[provider] + "。";
     const [main, secondary] = buttons[next];
     primary.textContent = item && next === "verify" ? "确认替换订阅" : main;
     alternate.textContent = item && next === "connect" ? "返回" : secondary;
@@ -238,8 +239,10 @@
   }
   function enterCode(unknown) {
     render("verify");
-    $("#verify-note").textContent = (unknown ? "平台未确认接收，请检查消息。" : "") +
-      "请在 10 分钟内输入 " + labels[channel.value] + " 收到的验证码。";
+    const source = channel.value === "weixin"
+      ? "在微信中点开「方糖 Connect」消息卡片查看验证码。"
+      : "在接收推送的" + labels[channel.value] + "群中查看验证码。";
+    $("#verify-note").textContent = (unknown ? "平台未确认接收。" : "") + source + "请在 10 分钟内填写。";
   }
   async function request(op, payload) {
     if (pending) return;
@@ -311,6 +314,7 @@
         pending = null;
         lock();
         focus?.focus({ preventScroll:true });
+        if (focus === target || focus === code) focus.scrollIntoView({ block:"nearest", container:"nearest" });
       }
     }
   }

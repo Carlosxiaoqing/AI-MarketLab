@@ -6,7 +6,7 @@ const base = "http://127.0.0.1:8788";
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 try {
   for (const width of [1280, 390, 320]) {
-    const context = await browser.newContext({ viewport:{width,height:840},acceptDownloads:true });
+    const context = await browser.newContext({ viewport:{width,height:840},acceptDownloads:true, locale:"zh-CN" });
     const events = [], unexpected = [], errors = [], subscriptions = [];
     let items = [], offline = false;
     // No subscription request leaves Playwright, even on the local preview.
@@ -98,20 +98,64 @@ try {
     assert.match(await review.locator("#schedule-desc").innerText(), width===320 ? /管理员/ : /指数/);
     if (process.env.SHOTS) await review.screenshot({path:process.env.SHOTS+"/setup-"+width+".png"});
     const top = await modalFits();
+    const guide = review.locator("#provider-help ol:visible");
+    const paths = {
+      weixin:[/方糖 Connect.*微信服务号.*应用子密钥.*AppKey/s, "sct.ftqq.com"],
+      wecom:[/内部群.*消息推送.*自定义消息推送.*Webhook/s, "cloud.tencent.com"],
+      feishu:[/群机器人.*自定义机器人.*Webhook.*QuantDash/s, "open.feishu.cn"],
+    };
+    const capture = async name => {
+      if (!process.env.SHOTS) return;
+      // Only photograph empty forms in this isolated browser, before entering fixtures.
+      for (const field of [target,secret,otp]) assert.equal(await field.inputValue(),"");
+      await review.locator("#schedule").screenshot({path:process.env.SHOTS+"/"+name+"-"+width+".png"});
+    };
+    for (const [channel,[steps,host]] of Object.entries(paths)) {
+      await review.selectOption("#channel",channel);
+      assert.equal(await guide.count(),1);
+      assert.equal(await guide.getAttribute("data-provider"),channel);
+      assert.equal(await guide.locator("li").count(),3);
+      assert.match(await guide.innerText(),steps);
+      const helpLink = guide.getByRole("link");
+      assert.equal(new URL(await helpLink.getAttribute("href")).origin,"https://"+host);
+      assert.equal(await helpLink.getAttribute("target"),"_blank");
+      assert.match(await helpLink.getAttribute("rel"),/noreferrer/);
+      assert.equal(await secret.isVisible(),channel==="feishu");
+      assert.equal(await modalFits(),top);
+      await capture("guide-"+channel);
+    }
     await review.selectOption("#channel","feishu");
     await target.fill("should-clear");
     await secret.fill("sensitive");
     await review.selectOption("#channel","weixin");
     assert.equal(await target.inputValue(),"");
     assert.equal(await secret.inputValue(),"");
+    await review.locator("#already").focus();
+    await review.keyboard.press("Enter");
+    assert(await otp.isVisible());
+    assert.match(await review.locator("#verify-note").innerText(),/方糖 Connect/);
+    assert.equal(await guide.count(),0);
+    await alternate.click();
+    assert.equal(await guide.getAttribute("data-provider"),"weixin");
     await target.fill("wrong");
     await review.fill("#at","14:00");
     await primary.click();
     assert.deepEqual(subscriptions.map(item=>item.name),["list"]);
     await review.fill("#at","18:30");
+    if (width===320) {
+      await review.setViewportSize({width,height:460});
+      await review.locator(".schedule-body").evaluate(body=>{ body.scrollTop=0; });
+    }
     await primary.click();
     await review.getByText("请检查接收凭据").waitFor();
     assert.equal(await target.inputValue(),"wrong");
+    assert(await target.evaluate(el=>el===document.activeElement));
+    assert(await target.evaluate(el=>{
+      const bounds = el.closest(".schedule-body").getBoundingClientRect();
+      const rect = el.getBoundingClientRect();
+      return rect.top>=bounds.top && rect.bottom<=bounds.bottom;
+    }),"the field must be visible after a failed verification");
+    if (width===320) await review.setViewportSize({width,height:840});
     const fixtures = {
       weixin:"SCT0123456789", wecom:"https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=fake-wecom",
       feishu:"https://open.feishu.cn/open-apis/bot/v2/hook/fake-feishu",
@@ -124,6 +168,10 @@ try {
       await primary.click();
       await otp.waitFor();
       assert(await trial.isHidden());
+      assert.equal(await guide.count(),0);
+      const verifyNote = await review.locator("#verify-note").innerText();
+      assert.match(verifyNote,channel==="weixin" ? /方糖 Connect.*消息卡片/ : channel==="wecom" ? /企业微信群/ : /飞书群/);
+      if (channel==="weixin") await capture("verify-weixin");
       assert.equal(await target.inputValue(),"");
       assert.equal(await secret.inputValue(),"");
       assert.deepEqual(subscriptions.at(-1),{name:"verify",data:{
@@ -136,11 +184,13 @@ try {
       await otp.fill("012345");
       await primary.click();
       await review.locator("#manage").waitFor();
+      assert.equal(await guide.count(),0);
       assert.deepEqual(subscriptions.at(-1),{name:"confirm",data:{channel,at:"18:30",code:"012345"}});
       assert.equal(await otp.inputValue(),"");
       assert(await startTrial.isEnabled());
       assert(await cancelTrial.isDisabled());
       assert.match(await trialStatus.innerText(),/暂无试推记录/);
+      if (channel==="weixin") await capture("trial-ready");
       await modalFits();
     }
     assert.equal(items.length,3);
@@ -191,6 +241,7 @@ try {
     assert(!events.some(event=>event.includes("CAFE0123")));
     await review.locator("#replace").click();
     await review.locator("#replace-note").waitFor();
+    assert.equal(await guide.getAttribute("data-provider"),"feishu");
     await alternate.click();
     await review.fill("#at","19:40");
     await primary.click();
