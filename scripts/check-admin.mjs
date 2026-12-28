@@ -85,6 +85,9 @@ try {
     };
     await page.goto(origin+"/admin/");
     await el("login").waitFor();
+    const subscriptionTitle = el("dashboard").locator(".line").filter({has:el("active")});
+    const configure = subscriptionTitle.getByRole("link",{name:/配置我的推送/});
+    assert(await configure.isHidden());
     await snap("admin-login");
     const login = async password => {
       await el("password").fill(password);
@@ -95,8 +98,17 @@ try {
     assert.equal(await el("password").inputValue(),"");
     await login("offline-only");
     await el("dashboard").waitFor();
+    assert(await subscriptionTitle.getByRole("heading",{name:"订阅与推送",exact:true}).isVisible());
+    assert.equal(await el("active").innerText(),"当前启用 5 条 · 暂停 2 条");
+    assert(await configure.isVisible());
+    assert.equal(await configure.getAttribute("href"),"/review/#subscribe");
+    assert.equal(await configure.getAttribute("target"),"_blank");
+    assert.deepEqual((await configure.getAttribute("rel")).split(/\s+/).sort(),["noopener","noreferrer"]);
     assert.equal(await el("password").inputValue(),"");
     assert.equal(await page.evaluate(()=>localStorage.length + sessionStorage.length),0);
+    if (process.env.SHOTS) await subscriptionTitle.locator("..").screenshot({
+      path:resolve(process.env.SHOTS,"subscription-entry-"+width+".png")
+    });
     assert.deepEqual(await el("stats").locator("dd").allTextContents(), ["30","11","8","4","5","3"]);
     assert.deepEqual(await el("deliveries").locator("td").allTextContents(),["企业微信","1","2","3","4"]);
     const trialsSection = page.getByRole("region",{name:"定时试推记录",exact:true});
@@ -152,6 +164,7 @@ try {
     assert.equal(await el("summary").locator("svg").count(),0);
     await el("logout").click();
     await el("login").waitFor();
+    assert(await configure.isHidden());
     assert.equal(await el("summary").innerText(),"");
     assert.equal(await el("trials").innerText(),"");
     assert(calls.includes("logout"));
@@ -160,6 +173,7 @@ try {
     logged = false;
     await el("refresh").click();
     await el("login").waitFor();
+    assert(await configure.isHidden());
     assert.equal(await el("stats").innerText(),"");
     assert.equal(await el("trials").innerText(),"");
     assert.deepEqual(errors,[]);

@@ -151,14 +151,23 @@ dialog::backdrop{background:#19233366}
 #settings{padding:0;border:0;margin:0;min-inline-size:0}
 #settings[disabled]{opacity:.68}
 #settings .fields.single{grid-template-columns:minmax(0,1fr)}
-#time-note,#provider-help,#verify-note,#access-note{font-size:13px;margin-top:7px;color:#586475}
+#time-note,#verify-note,#access-note{font-size:13px;margin-top:7px;color:#586475}
 #time-note{margin-bottom:18px}
 #access-note{padding-top:12px;border-top:1px solid var(--line);margin-top:14px}
-#provider-help a{white-space:nowrap}
+#provider-help{margin-bottom:6px;background:var(--bg);border-radius:11px;padding:11px 14px;color:#39465a;font-size:14px;overflow-wrap:anywhere;text-wrap:pretty}
+#provider-help ol{margin:0;padding-left:1.45em}
+#provider-help li{padding-left:3px}
+#provider-help li+li{margin-top:5px}
+#provider-help li::marker{color:var(--accent);font-weight:600}
+#provider-help strong{color:var(--ink);font-weight:600}
+#provider-help a{white-space:nowrap;text-decoration:underline;text-decoration-color:#b5c7ef}
+#provider-help a:hover{text-decoration-color:currentColor}
 #schedule button:disabled{opacity:.55}
 #already,#alternate{padding-inline:0;background:transparent;border:0;color:var(--accent)}
 #already:hover,#alternate:hover{text-decoration:underline;text-underline-offset:4px}
-#already{margin-top:4px;font-size:13px}
+.target-heading{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
+#settings #target{margin-top:0}
+#already{font-size:13px}
 #alternate{color:var(--sub)}
 #code{letter-spacing:.15em}
 #code::placeholder{letter-spacing:0}

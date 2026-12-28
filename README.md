@@ -6,7 +6,9 @@
 
 在量研台首页或 AI 工具中点击「查看报告」即可阅读，无需注册或行情 Key。示例用 200 只虚构股票展示盘中走势、题材、事件、情绪、次日观察和逐股附录。查找「北栈智算」可跳到多处记录。下载独立 HTML 或 Markdown 后也可离线阅读。
 
-[订阅每日收盘摘要](https://quantdash-marketlab.pages.dev/review/?utm_source=github#subscribe) 支持飞书群、企业微信群和个人微信（Server酱 Turbo）。填写接收凭据，选北京时间 15:10 至 23:59，输入渠道收到的六位验证码即可。关闭网页后仍会自动推送。在原浏览器可改时间、暂停、更换接收方或取消。无需运行命令，也无需提交个人行情 Key。
+[订阅每日收盘摘要](https://quantdash-marketlab.pages.dev/review/?utm_source=github#subscribe) · [三种渠道的配置截图](docs/recap-setup.md)
+
+选择个人微信、企业微信或飞书，按页面提示填写接收凭据，选北京时间 15:10 至 23:59，输入收到的六位验证码即可。确认订阅后可点「2 分钟后试推」。关闭网页后仍会自动推送，在原浏览器可改时间、暂停、更换接收方或取消。无需运行命令或提交个人行情 Key。
 
 默认发送上证、深证、创业板收盘点位、涨跌幅和沪深成交额。若管理员已发布当日正式复盘，则发送该报告的市场统计摘要。休市或无有效数据时跳过。想生成个人完整报告，可在 [AI 工具](https://quantdash-marketlab.pages.dev/?template=ai&utm_source=github) 安装 Skill，按个人权限取数。也保留[自管推送脚本](https://github.com/quantdash-net/quantdash-alerts/blob/main/RECAP.md)。
 

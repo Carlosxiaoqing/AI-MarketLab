@@ -43,18 +43,37 @@
         </div>
         <div id="delete-note" class="hint" hidden>取消后将删除这条订阅及其推送凭据，重新订阅需要再次验证。确认取消吗？</div>
         <div id="connect" hidden>
+          <div id="provider-help">
+            <ol data-provider="weixin" hidden>
+              <li>微信扫码登录 <a href="https://sct.ftqq.com/" target="_blank" rel="noopener noreferrer">Server酱 Turbo ↗</a>，关注「方糖 Connect」。</li>
+              <li>确认「消息通道」仅选中<strong>微信服务号</strong>。</li>
+              <li>在「Key 与在线测试」为量研台创建并复制<strong>应用子密钥（AppKey）</strong>。</li>
+            </ol>
+            <ol data-provider="wecom" hidden>
+              <li>打开接收消息的企业微信内部群，点右上角「…」→ <strong>消息推送</strong>。</li>
+              <li>添加「自定义消息推送」，填写名称并保存。</li>
+              <li>复制完整的 <strong>Webhook 地址</strong>。<a href="https://cloud.tencent.com/document/product/1759/128391" target="_blank" rel="noopener noreferrer">腾讯图解 ↗</a></li>
+            </ol>
+            <ol data-provider="feishu" hidden>
+              <li>在飞书电脑端打开目标群，点「…」→ 设置 → <strong>群机器人</strong>。</li>
+              <li>点「添加机器人」→「自定义机器人」，复制 <strong>Webhook</strong>。</li>
+              <li>若设关键词，加入 <strong>QuantDash</strong>。<a href="https://open.feishu.cn/document/client-docs/bot-v3/add-custom-bot?lang=zh-CN" target="_blank" rel="noopener noreferrer">飞书图解 ↗</a></li>
+            </ol>
+          </div>
           <div class="fields single">
-            <label><span id="target-label">SendKey</span>
+            <div>
+              <div class="target-heading">
+                <label for="target" id="target-label">AppKey 或 SendKey</label>
+                <button type="button" id="already">已收到验证码</button>
+              </div>
               <input id="target" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"
                 required disabled maxlength="256" aria-describedby="provider-help">
-            </label>
+            </div>
             <label id="signing" hidden>飞书签名密钥（可选）
               <input id="sign-key" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"
                 disabled maxlength="160" placeholder="机器人开启签名校验时填写">
             </label>
           </div>
-          <p id="provider-help"><span></span> <a href="https://sct.ftqq.com/" target="_blank" rel="noreferrer">获取 SendKey ↗</a></p>
-          <button type="button" id="already">已收到验证码</button>
         </div>
         <div id="verification" hidden>
           <div class="fields single">
@@ -66,7 +85,7 @@
           <p id="verify-note"></p>
         </div>
         <p id="replace-note" class="hint" hidden>验证后，原有同渠道订阅将被替换。</p>
-        <p id="access-note" hidden>服务端加密保存凭据。用本浏览器管理，换设备或清除 Cookie 后需重新验证。</p>
+        <p id="access-note" hidden>凭据加密保存。换浏览器或清除 Cookie 后需重新验证。</p>
         <div id="local-guide" hidden>
           <p class="hint" id="credential"></p>
           <a href="https://github.com/quantdash-net/quantdash-alerts/blob/main/RECAP.md" target="_blank" rel="noreferrer">安装与配置指南 ↗</a>
