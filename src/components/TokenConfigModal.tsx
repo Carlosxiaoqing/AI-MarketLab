@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ExternalLink, ShieldCheck, Check, Eye, EyeOff } from 'lucide-react';
+import { signupUrl, trackLab } from '../services/labEvents';
 import { ModalFrame } from './ModalFrame';
 import { validateMarketApiKey } from '../services/authenticatedMarketService';
 
@@ -58,6 +59,7 @@ const TokenConfigContent: React.FC<Omit<TokenConfigModalProps, 'isOpen'>> = ({
       await validateMarketApiKey(key, controller.signal);
       if (controller.signal.aborted) return;
       onSaveKey(key);
+      trackLab("verified", "key");
       setSavedSuccess(true);
       closeTimer.current = window.setTimeout(onClose, 700);
     } catch (error) {
@@ -146,12 +148,12 @@ const TokenConfigContent: React.FC<Omit<TokenConfigModalProps, 'isOpen'>> = ({
           </p>
           <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 text-[13px]">
             <a
-              href="https://quantdash.net/"
+              href={signupUrl("key")} onClick={() => trackLab("signup", "key")}
               target="_blank"
               rel="noreferrer"
               className="inline-flex min-h-11 items-center gap-1 font-medium text-[#255ad4] hover:underline"
             >
-              注册并获取免费 Key <ExternalLink className="size-3.5" aria-hidden="true" />
+              获取 QuantDash Key <ExternalLink className="size-3.5" aria-hidden="true" />
             </a>
             {apiKey && (
               <button type="button" onClick={handleClear} disabled={isValidating}
@@ -164,7 +166,7 @@ const TokenConfigContent: React.FC<Omit<TokenConfigModalProps, 'isOpen'>> = ({
 
         <div className="space-y-1 rounded-xl bg-[#f7f8fa] px-4 py-3 text-[13px] leading-relaxed text-[#536074]">
           <p className="font-medium text-[#192333]">免费 A 股额度 <span className="font-normal text-[#657084]">· 以账户权限为准</span></p>
-          <p>日 K 每分钟 10 次，每次 1 只，最多查询近一年。</p>
+          <p>日 K 每分钟 10 次，每次 1 只。</p>
           <p>实时快照每分钟 10 次，每次最多 5 只。</p>
         </div>
       </div>

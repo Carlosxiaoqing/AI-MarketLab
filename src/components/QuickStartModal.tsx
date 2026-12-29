@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowRight, ExternalLink, KeyRound } from 'lucide-react';
+import { signupUrl, trackLab } from '../services/labEvents';
 import { ModalFrame } from './ModalFrame';
 
 interface QuickStartModalProps {
@@ -32,10 +33,10 @@ const QuickStartContent: React.FC<Omit<QuickStartModalProps, 'isOpen'>> = ({
       body: '在模板中心选择策略，用合成行情查看回测结果。也可以运行自己的 Python 代码。量研台不会自动交易。',
     },
     {
-      title: hasApiKey ? '行情 Key 已设置' : '注册并设置行情 Key',
+      title: hasApiKey ? '行情 Key 已设置' : '连接真实行情（可选）',
       body: hasApiKey
         ? '查询真实行情时会使用你的个人额度。刷新页面后，需要重新设置 Key。'
-        : '查询真实行情需要个人 Key。只想体验示例策略，可以直接进入下一步。',
+        : '量研台免注册。仅查询真实行情时需要 QuantDash Key，可跳过这一步。',
     },
     {
       title: '选择一种方式开始',
@@ -66,9 +67,9 @@ const QuickStartContent: React.FC<Omit<QuickStartModalProps, 'isOpen'>> = ({
           </div>
           {step === 2 && (
             <div className="mt-4 grid gap-2 text-sm font-medium text-[#255ad4] sm:grid-cols-2">
-              <a href="https://quantdash.net/" target="_blank" rel="noreferrer"
+              <a href={signupUrl("guide")} onClick={() => trackLab("signup", "guide")} target="_blank" rel="noreferrer"
                 className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#eef3ff] px-2 py-2 hover:bg-[#e1eaff]">
-                注册并获取免费 Key <ExternalLink className="size-3.5" aria-hidden="true" />
+                获取 QuantDash Key <ExternalLink className="size-3.5" aria-hidden="true" />
               </a>
               <button type="button" onClick={onOpenKeyModal}
                 className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[#e1e5eb] px-2 py-2 hover:bg-[#f7f8fa]">

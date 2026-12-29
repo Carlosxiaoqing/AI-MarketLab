@@ -1,7 +1,7 @@
 "use strict";
 const byId = id => document.getElementById(id);
 const names = {
-  home:"量研台首页", practice:"策略练习", python:"Python 工作台", market:"行情数据", tools:"小工具", unusual:"异动空间",
+  guide:"新手引导", key:"行情 Key 设置", home:"量研台首页", practice:"策略练习", python:"Python 工作台", market:"行情数据", tools:"小工具", unusual:"异动空间",
   finder:"站内搜索", backtest:"策略回测", review:"每日复盘", ai:"AI 工具", api:"API 调试", migration:"AKShare 迁移",
   indicators:"技术指标", cases:"策略案例", screener:"股票筛选", download:"数据导出", access:"权限与额度",
   average:"双均线", returns:"收益分布", volume:"成交量观察", strategy:"策略练习模板", drawdown:"回撤分析", export:"导出表格",
@@ -112,10 +112,13 @@ function renderUsage({metrics, start}) {
   const cols = ["首页","复盘","行情成功","Python 成功","注册外跳"];
   table("daily","每日统计",["日期",...cols],metrics.length ? dates.reverse() : []);
   table("sources","访问来源",["来源",...cols],grouped(metrics,"source").map(([s,rows])=>breakdown(sources[s] || s,rows)));
-  table("features","功能使用",["功能","打开","载入","运行成功","行情成功","注册外跳","下载","安装","推送配置"],
+  table("features","功能使用",["功能","打开","载入","运行成功","行情成功","权限不足","注册外跳","Key 验证通过","下载","安装入口点击"],
     grouped(metrics,"page").map(([k,rows])=>[names[k] || k,count(rows,"open"),count(rows,"load"),
-      k==="python" ? count(rows,"success") : count(rows,"run"),market(rows),count(rows,"signup"),
-      count(rows,"download"),count(rows,"install"),count(rows,"schedule")]));
+      k==="python" ? count(rows,"success") : count(rows,"run"),market(rows),count(rows,"denied"),
+      count(rows,"signup"),count(rows,"verified"),count(rows,"download"),count(rows,"install")]));
+  const review = metrics.filter(row => row.page === "review");
+  table("subscriptionActions","订阅操作",["网页确认","更换接收方","生成本地命令","旧版未分类"],
+    [[...["confirm","replace","command","schedule"].map(action=>count(review, action))]]);
 }
 function renderDelivery({queues, deliveries, nextAlarm}) {
   status("当前启用 " + fmt(sum(queues, q => q.active === 1)) + " 条 · 暂停 " +

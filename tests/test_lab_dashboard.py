@@ -99,11 +99,19 @@ class DashboardTests(unittest.TestCase):
             {"message": '{"lab":"query.api.github"}', "timestamp": "2026-01-03T00:00:00+08:00"},
         )))
         self.assertEqual(data["usage"], [
-            ["2026-01-02", "average", "direct", 2, 0, 0, 0, 0, 0, 0, 0, 0],
-            ["2026-01-03", "api", "github", 0, 0, 0, 1, 0, 0, 0, 0, 0],
-            ["2026-01-03", "average", "direct", 0, 0, 1, 0, 0, 0, 0, 0, 0],
+            ["2026-01-02", "average", "direct", 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            ["2026-01-03", "api", "github", 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            ["2026-01-03", "average", "direct", 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
         ])
         self.assertEqual(data["requests"], [["2026-01-03", "market", 10, 3, 1]])
+
+    def test_new_events_are_distinct(self):
+        names = ["confirm.review", "replace.review", "command.review", "verified.key",
+                 "denied.api", "success.market", "success.python", "signup.guide"]
+        rows = DASH["aggregate"](io.BytesIO(jsonl(*[{"lab": k + ".blog"} for k in names])))["usage"]
+        counts = {(page, action): n for _, page, _, *values in rows
+                  for action, n in zip(DASH["STEPS"], values) if n}
+        self.assertEqual(counts, {tuple(reversed(k.split("."))): 1 for k in names})
 
     def test_new_actions_and_undated_records(self):
         records = [{"lab": f"{step}.review.zhihu"} for step in
@@ -115,8 +123,8 @@ class DashboardTests(unittest.TestCase):
         ])
         data = DASH["aggregate"](io.BytesIO(jsonl(*records)))
         self.assertEqual(data["usage"], [
-            ["日期未知", "ai", "github", 1, 0, 0, 0, 0, 0, 0, 1, 0],
-            ["日期未知", "review", "zhihu", 1, 0, 0, 0, 1, 1, 1, 0, 1],
+            ["日期未知", "ai", "github", 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0],
+            ["日期未知", "review", "zhihu", 1, 0, 0, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0],
         ])
         self.assertFalse(data["requests"])
 
@@ -144,7 +152,7 @@ class DashboardTests(unittest.TestCase):
                     {"lab": ["not a string"]}, {"lab": "open.review.blog"})
         )
         data = DASH["aggregate"](stream)
-        self.assertEqual(data["usage"], [["日期未知", "review", "blog", 1, 0, 0, 0, 0, 0, 0, 0, 0]])
+        self.assertEqual(data["usage"], [["日期未知", "review", "blog", 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]])
 
     def cli(self, input_path, output, stdin=b""):
         return subprocess.run(
@@ -178,7 +186,7 @@ class DashboardTests(unittest.TestCase):
                 if os.name == "posix":
                     self.assertEqual(output.stat().st_mode & 0o077, 0)
                 data = json.loads(re.search(r'id="data" type="application/json">(.*?)</script>', page)[1])
-                self.assertEqual(data["usage"][0][3:], [0, 0, 0, 0, 0, 1, 0, 0, 0])
+                self.assertEqual(data["usage"][0][3:], [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0])
                 self.assertEqual(data["requests"][0][1:], ["market", 10, 3, 1])
                 outputs.append(page)
             self.assertEqual(*outputs)

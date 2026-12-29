@@ -491,6 +491,7 @@ df.to_excel("${label}.xlsx",index=False)`
       trackLab("query", id);
     } catch (e) {
       if (req.current !== client) return;
+      if (e instanceof MarketApiError && e.status === 403) trackLab("denied", id);
       report(
         e instanceof MarketApiError
           ? e.message +

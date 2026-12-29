@@ -19,6 +19,8 @@ const trials = Array.from({length:30}, (_, i) => {
   };
 });
 const metrics = [
+  ["confirm","review","blog",2], ["command","review","blog",7],
+  ["replace","review","blog",1], ["schedule","review","blog",4],
   ["open","home","github",22], ["open","home","direct",8],
   ["open","review","github",11], ["read","review","github",8],
   ["signup","home","direct",3], ["query","api","github",2],
@@ -100,6 +102,7 @@ try {
     await el("dashboard").waitFor();
     assert(await subscriptionTitle.getByRole("heading",{name:"订阅与推送",exact:true}).isVisible());
     assert.equal(await el("active").innerText(),"当前启用 5 条 · 暂停 2 条");
+    assert.deepEqual(await el("subscriptionActions").locator("tbody td").allTextContents(), ["2","1","7","4"]);
     assert(await configure.isVisible());
     assert.equal(await configure.getAttribute("href"),"/review/#subscribe");
     assert.equal(await configure.getAttribute("target"),"_blank");
@@ -123,7 +126,7 @@ try {
       ["待发送","已受理","结果未知","已拒绝","已取消","已过期"]);
     assert(await el("trials").locator(".scroll").evaluate(node=>node.scrollWidth<=node.clientWidth+1));
     if (width >= 1280) assert(await page.locator(".panels .scroll").evaluateAll(items =>
-      items.length === 2 && items.every(item => item.scrollWidth <= item.clientWidth + 1)));
+      items.length === 3 && items.every(item => item.scrollWidth <= item.clientWidth + 1)));
     await snap("admin-dashboard");
     await el("days").selectOption("1");
     await page.getByText("暂无访问来源记录").waitFor();

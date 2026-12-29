@@ -297,7 +297,8 @@ try {
     }
     await review.locator("#continue").scrollIntoViewIfNeeded();
     await review.waitForTimeout(200);
-    for (const event of ["open","download","read","schedule"]) assert(events.includes(event+".review.github"),event);
+    for (const event of ["open","download","read","confirm","command"]) assert(events.includes(event+".review.github"),event);
+    assert(!events.includes("schedule.review.github"));
     assert.equal(events.filter(e=>e==="read.review.github").length,1);
     const [direct] = await Promise.all([context.waitForEvent("page"), page.locator(".daily-subscribe").click()]);
     await direct.locator("#schedule[open]").waitFor({timeout:6000});

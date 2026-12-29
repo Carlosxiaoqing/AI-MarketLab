@@ -214,6 +214,7 @@ export function Studio({
     } catch (e) {
       if (request.current === c) {
         setDenied(e instanceof MarketApiError && e.status === 403);
+        if (e instanceof MarketApiError && e.status === 403) trackLab("denied", "api");
         say(e instanceof MarketApiError ? e.message : "查询失败，请检查网络");
       }
     } finally {
@@ -436,6 +437,11 @@ export function Studio({
                 <p>当前 Key 无法查询 {symbol} 的{quote ? "行情快照" : period + " K 线"}。请核对套餐支持的市场、接口和周期。</p>
 
                 <div className="mt-2 flex flex-wrap gap-4">
+                  {(symbol !== "600519.SH" || quote || period !== "1d" || adjust !== "none") &&
+                    <button className="underline" onClick={() => {
+                      setSymbol("600519.SH"); setPeriod("1d"); setMode("klines");
+                      setAdjust("none"); setCount(5); setAnalysis(""); setView("表格");
+                    }}>切换到单只 A 股日线</button>}
                   <button className="underline" onClick={() => choose("average")}>试用双均线模板</button>
                   <a className="underline" href="https://quantdash.net/pricing/" target="_blank" rel="noreferrer">查看套餐与权限</a>
                 </div>

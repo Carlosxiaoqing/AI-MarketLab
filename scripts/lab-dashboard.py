@@ -20,7 +20,9 @@ MAX_LINE = 2 * 1024 * 1024
 STEPS = {
     "open": "打开", "load": "载入", "run": "运行成功", "query": "查询成功",
     "signup": "注册外跳", "read": "阅读到篇末", "download": "点击下载",
-    "install": "点击安装", "schedule": "生成推送配置",
+    "install": "安装入口点击", "schedule": "旧版未分类配置", "confirm": "网页确认",
+    "command": "生成本地命令", "replace": "更换接收方", "verified": "验证通过",
+    "denied": "权限不足", "success": "运行或行情成功",
 }
 TEMPLATES = {
     "average": "双均线", "returns": "收益分布", "drawdown": "回撤分析",
@@ -32,7 +34,14 @@ TEMPLATES = {
 ALLOWED = {k: ("open", "load", "run", "query", "signup") for k in TEMPLATES}
 ALLOWED["home"] = ("open", "signup")
 ALLOWED["ai"] = ("open", "signup", "install")
-ALLOWED["review"] = ("open", "read", "download", "signup", "install", "schedule")
+ALLOWED["review"] = ("open", "read", "download", "signup", "install", "schedule", "confirm", "replace", "command")
+TEMPLATES.update({"guide":"新手引导", "key":"行情 Key 设置", "market":"行情数据", "python":"Python 工作台",
+                  "practice":"策略练习", "tools":"小工具", "unusual":"异动空间", "finder":"站内搜索", "backtest":"策略回测"})
+ALLOWED.update({"guide":("signup",), "key":("signup","verified"), "market":("open","success"), "python":("open","success")})
+for name in ("practice","tools","unusual","finder","backtest"):
+    ALLOWED[name] = ("open",)
+for name in ("api","migration","indicators","cases","screener","download","access"):
+    ALLOWED[name] += ("denied",)
 SOURCES = {
     "csdn": "CSDN", "zhihu": "知乎", "tencent": "腾讯云", "juejin": "掘金",
     "blog": "研究博客", "github": "GitHub", "direct": "直接或未识别",

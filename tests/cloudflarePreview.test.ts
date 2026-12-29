@@ -135,3 +135,15 @@ test('browser credential budget spans IPs without recording keys or charging ano
   assert.equal((await proxy('192.0.2.2','second-test-key')).status, 200);
   assert.doesNotMatch(JSON.stringify(logs), /unit-test-only|second-test-key|192\.0\.2\./);
 });
+
+test("separate verified key, subscription confirmations and local commands", async () => {
+  const {validLabEvent} = await import("../deploy/lab-events.ts");
+  for (const name of ["signup.key", "signup.guide", "verified.key", "denied.api", "denied.migration",
+    "confirm.review", "replace.review", "command.review", "schedule.review"]) {
+    assert.equal(validLabEvent(name + ".blog"), true, name);
+  }
+  for (const bad of ["verified.home.blog", "confirm.ai.blog", "replace.key.github",
+    "command.review.blog.extra", "signup.key.arbitrary", "denied.key.direct"]) {
+    assert.equal(validLabEvent(bad), false, bad);
+  }
+});

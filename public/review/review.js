@@ -246,6 +246,7 @@
   }
   async function request(op, payload) {
     if (pending) return;
+    const replacing = op === "confirm" && Boolean(current());
     const managingTrial = mode === "manage" && ["list", "trial", "cancel-trial"].includes(op);
     const unsaved = managingTrial && at.value !== current()?.at;
     const controller = new AbortController();
@@ -290,7 +291,7 @@
         showChannel();
         if (managingTrial) announce("这个渠道已取消订阅。");
         if (op === "confirm") {
-          track("schedule");
+          track(replacing ? "replace" : "confirm");
           announce("已订阅，可关闭页面。");
         } else if (op === "delete") announce("已取消订阅并删除推送凭据。");
         else if (op === "update") announce(current()?.active ? "已保存推送设置。" : "已暂停推送。");
@@ -367,7 +368,7 @@
       const instructions = $("#commands h3");
       instructions.focus({ preventScroll:true });
       instructions.scrollIntoView({ block:"start", container:"nearest" });
-      track("schedule");
+      track("command");
     }
   });
   function clearDialog() {

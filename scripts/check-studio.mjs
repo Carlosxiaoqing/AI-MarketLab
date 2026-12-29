@@ -200,6 +200,14 @@ try {
     assert.match(await warning.innerText(), /00700.HK.*1d/);
     assert.equal(await warning.getByRole("link").getAttribute("href"), "https://quantdash.net/pricing/");
     assert.equal(events.filter(e => e === "query.api.csdn").length, 1);
+    assert(events.includes("verified.key.csdn"));
+    assert(events.includes("denied.api.csdn"));
+    const beforeSwitch = events.length;
+    await warning.getByText("切换到单只 A 股日线").click();
+    await warning.waitFor({state:"hidden"});
+    assert.equal(await dialog.getByLabel("证券代码").inputValue(), "600519.SH");
+    assert.equal(events.length, beforeSwitch);
+    await dialog.getByText("运行查询").click();
     await warning.getByText("试用双均线模板").click();
     await dialog.getByText("载入 Python 工作台").waitFor();
     await warning.waitFor({state:"hidden"});
